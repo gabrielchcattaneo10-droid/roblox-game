@@ -179,7 +179,7 @@ Players.PlayerRemoving:Connect(function(player: Player)
 	testeStudio[player] = nil
 end)
 
--- PAINEL DE TESTE: só existe no Studio. Deixa ver peitoral, bíceps e deltoide em 0%, 50% e 100%.
+-- PAINEL DE TESTE: só existe no Studio. Deixa ver cada região em 0%, 50%, 100% e 200%.
 if RunService:IsStudio() then
 	local evento = Instance.new("RemoteEvent")
 	evento.Name = "TesteMusculos"
@@ -194,7 +194,7 @@ if RunService:IsStudio() then
 			return
 		end
 		local musculos = Musculos.REGIOES_TESTE[regiao]
-		if not musculos or (valor ~= 0 and valor ~= 0.5 and valor ~= 1) then
+		if not musculos or (valor ~= 0 and valor ~= 0.5 and valor ~= 1 and valor ~= 2) then
 			return
 		end
 		local t = testeStudio[player] or {}

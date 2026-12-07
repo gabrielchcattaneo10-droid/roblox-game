@@ -13,7 +13,7 @@ from PIL import Image, ImageDraw  # noqa: E402
 import gerar_molde as GM  # noqa: E402
 import molde as M  # noqa: E402
 
-ESCALA_MIN = 0.2  # igual a Pecas.ESCALA_MIN
+ESCALA_MIN = GM.ESCALA_MIN
 PELE, SHORT = np.array([224, 172, 138]), np.array([200, 35, 35])
 
 
