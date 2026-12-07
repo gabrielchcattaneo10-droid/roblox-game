@@ -36,17 +36,17 @@ Edite os arquivos em `src/` no seu editor: o Studio atualiza sozinho enquanto o 
 - `src/client/main.client.luau` → tela com os níveis
 - `src/client/pele.client.luau` → faz a pele crescer onde tem músculo (EditableMesh)
 - `src/shared/MusculosPele.luau` → dados da pele que cresce (gerado, não editar)
-- `assets/molde_100.glb` → o modelo do Gabriel (a referência do 100%)
-- `assets/corpo.glb` → corpo magro com ossos R15 (é o StarterCharacter)
-- `assets/corpo_magro.npz` → o corpo magro feito no Blender (guardado para não precisar do Blender sempre)
+- `assets/makehuman/` → corpo humano do MakeHuman (CC0, livre): corpo normal e musculoso com anatomia real
+- `assets/molde_100.glb` → o modelo do Gabriel (de onde vem a cabeça; também aparece nas imagens de comparação)
+- `assets/corpo.glb` → corpo normal com ossos R15 (é o StarterCharacter)
+- `tools/makehuman.py` → encaixa o corpo do MakeHuman no esqueleto do jogo (normal e fisiculturista)
 - `tools/gerar_molde.py` → gera o `corpo.glb` e o `MusculosPele.luau`
-- `tools/blender_magro.py` → monta no Blender o corpo magro de pessoa normal e encaixa o modelo nele
 
 ### Como os músculos funcionam
 
 O personagem nasce magro, com corpo de pessoa normal. A própria pele cresce onde há músculo (peito,
-ombros, braços, costas, abdômen, glúteo, coxas, panturrilhas), até o 100% parecido com o modelo
-(peito e ombro crescem mais para os lados, tanquinho e sulcos mais marcados), e depois continua
+ombros, braços, costas, abdômen, glúteo, coxas, panturrilhas), até o 100% de fisiculturista
+(anatomia real do MakeHuman, mais grossa; tronco em "V", tanquinho e sulcos marcados), e depois continua
 crescendo devagar. Como é a pele (com os ossos dela), nada se separa quando ele anda.
 
 Isso usa EditableMesh: no Studio ligue **Game Settings > Security > Allow Mesh / Image APIs**
@@ -70,11 +70,10 @@ Para o progresso ser salvo no Studio: publique o jogo (**File > Publish to Roblo
 - No Studio, aperte Play: aparece um painel no canto direito. Clique em 0%, 50%, 100% ou 200% de cada região
   e gire a câmera para ver de frente, de lado e de costas. "Todos" mexe em todos os músculos de uma vez.
   "Real" volta ao seu progresso de verdade.
-- Formato: corpo magro em `tools/blender_magro.py` (formas ao longo do esqueleto); regiões dos músculos,
-  `MENOS_FRENTE`, `DEFINICAO`, `TANQUINHO` e `DEPOIS_DO_100` em `tools/gerar_molde.py`. Depois de mudar, rode
-  `python3 tools/gerar_molde.py assets/corpo.glb` e importe o `corpo.glb` de novo. Se mudar o corpo magro,
-  apague `assets/corpo_magro.npz` antes (precisa do Blender: `python3 -m venv /opt/bpy-venv &&
-  /opt/bpy-venv/bin/pip install bpy`).
+- Formato: grossura de cada parte em `tools/makehuman.py` (`GROSSURA`, `TRONCO_LARGURA`); o 100%
+  (`FORCA_100`, `ENGROSSAR_100`), regiões dos músculos, `MENOS_FRENTE`, `DEFINICAO`, `TANQUINHO` e
+  `DEPOIS_DO_100` em `tools/gerar_molde.py`. Depois de mudar, rode
+  `python3 tools/gerar_molde.py assets/corpo.glb` e importe o `corpo.glb` de novo.
 - Não há limite: depois do 100% o músculo continua crescendo devagar (`Musculos.CRESCIMENTO_SEM_FIM`).
 - Velocidade, máximo e curva de cada músculo: `Musculos.PROGRESSAO` em `src/shared/Musculos.luau` (não precisa reimportar).
 - Imagens 0% / 50% / 100% / 200% / modelo, de frente, de lado e de costas: `python3 tools/ver_molde.py /tmp/ver.png`.
