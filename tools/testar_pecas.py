@@ -77,7 +77,7 @@ def testar(lista):
                 cz = -0.03  # tolerância: borda do lado de dentro do braço
                 conferir(P1[fora][:, 2].min() > cz, f"{p['nome']} 100%: aparece só na frente do braço (nada no tríceps)")
             elif "Trapezio_" in p["nome"] or "Dorsal" in p["nome"] or "Triceps" in p["nome"]:
-                conferir(P1[fora][:, 2].max() < 0.03, f"{p['nome']} 100%: aparece só atrás")
+                conferir(P1[fora][:, 2].max() < 0.2, f"{p['nome']} 100%: aparece atrás (pode passar um pouco para o lado)")
             elif "DeltoideLateral" in p["nome"]:
                 conferir(abs(media[0]) > abs(media[2]), f"{p['nome']} 100%: aparece para o lado")
     return linhas, falhas

@@ -30,11 +30,12 @@ import gerar_corpo as G  # noqa: E402
 #   prof: quanto o centro fica para dentro da pele. topo: altura acima do centro. fundo: abaixo.
 #   No tamanho máximo a peça sai (topo - prof) studs para fora da pele.
 #   O topo é uma cúpula arredondada (sem ponta): altura = topo * (1 - r^BORDA)^CURVA.
-BORDA, CURVA = 2.0, 0.6
+BORDA, CURVA = 2.0, 0.85  # CURVA maior = borda mais suave, a peça se mistura com a pele
 
 # Todas as peças crescem pouco para a frente e mais para os lados: cobrem a região do músculo.
 OVAL = [(-0.95, 0.35), (-0.6, 0.85), (0.0, 1.0), (0.6, 0.85), (0.95, 0.35), (0.95, -0.35),
         (0.6, -0.85), (0.0, -1.0), (-0.6, -0.85), (-0.95, -0.35)]
+GOMO = [(-0.95, 0.6), (-0.5, 1.0), (0.5, 1.0), (0.95, 0.6), (1.0, -0.4), (0.6, -0.95), (-0.6, -0.95), (-1.0, -0.4)]
 PECAS_DEF = [
     # Peitoral inteiro (uma peça): borda de cima reta na clavícula, canto de cima indo para o ombro,
     # borda de baixo bem redonda. Largo e baixo: cobre o peito todo.
@@ -49,34 +50,34 @@ PECAS_DEF = [
          contorno=OVAL, pico=(0.0, 0.15), meia_u=0.38, meia_v=0.4, prof=0.14, topo=0.3, fundo=0.16),
     dict(peca="DeltoideLateral", musculos=["DeltoideLateral"],
          parte="RightUpperArm", th=-90, y=1.4, normal=(-1, 0.15, 0),
-         contorno=OVAL, pico=(0.0, 0.15), meia_u=0.42, meia_v=0.44, prof=0.15, topo=0.3, fundo=0.18),
+         contorno=OVAL, pico=(0.0, 0.15), meia_u=0.46, meia_v=0.46, prof=0.15, topo=0.34, fundo=0.18),
     dict(peca="DeltoidePosterior", musculos=["DeltoidePosterior"],
          parte="RightUpperArm", th=-152, y=1.4, normal=(-0.35, 0.1, -1),
          contorno=OVAL, pico=(0.0, 0.15), meia_u=0.38, meia_v=0.4, prof=0.14, topo=0.28, fundo=0.16),
     # Bíceps: as duas cabeças bem juntas, quase uma peça só.
     dict(peca="BicepsLongo", musculos=["BicepsLongo"],
          parte="RightUpperArm", th=-12, y=0.92, normal=(-0.15, 0, 1),
-         contorno=OVAL, pico=(0.0, 0.1), meia_u=0.21, meia_v=0.44, prof=0.12, topo=0.34, fundo=0.14),
+         contorno=OVAL, pico=(0.0, 0.1), meia_u=0.24, meia_v=0.46, prof=0.12, topo=0.36, fundo=0.14),
     dict(peca="BicepsCurto", musculos=["BicepsCurto"],
          parte="RightUpperArm", th=10, y=0.9, normal=(0.08, 0, 1),
-         contorno=OVAL, pico=(0.0, 0.05), meia_u=0.19, meia_v=0.42, prof=0.12, topo=0.31, fundo=0.13),
+         contorno=OVAL, pico=(0.0, 0.05), meia_u=0.22, meia_v=0.44, prof=0.12, topo=0.33, fundo=0.13),
     # Tríceps: atrás do braço, em ferradura comprida.
     dict(peca="Triceps", musculos=["TricepsLongo", "TricepsLateral", "TricepsMedial"],
          parte="RightUpperArm", th=-170, y=0.98, normal=(-0.15, 0, -1),
          contorno=[(-0.9, 0.6), (-0.4, 1.0), (0.4, 1.0), (0.9, 0.6), (1.0, 0.0), (0.75, -0.65),
                    (0.25, -1.0), (-0.25, -1.0), (-0.75, -0.65), (-1.0, 0.0)],
-         pico=(0.0, 0.2), meia_u=0.26, meia_v=0.48, prof=0.12, topo=0.28, fundo=0.13),
+         pico=(0.0, 0.2), meia_u=0.3, meia_v=0.5, prof=0.12, topo=0.32, fundo=0.13),
     # Antebraço: frente/lado (braquiorradial + flexores) e trás (extensores). Mais grosso perto do cotovelo.
     dict(peca="AntebracoFrente", musculos=["Braquiorradial", "FlexoresAntebraco"],
          parte="RightLowerArm", th=-35, y=0.16, normal=(-0.5, 0, 1),
          contorno=[(-0.9, 0.7), (0.0, 1.0), (0.9, 0.7), (0.85, 0.0), (0.45, -0.8), (0.0, -1.0),
                    (-0.45, -0.8), (-0.85, 0.0)],
-         pico=(0.0, 0.35), meia_u=0.24, meia_v=0.38, prof=0.11, topo=0.24, fundo=0.12),
+         pico=(0.0, 0.35), meia_u=0.27, meia_v=0.4, prof=0.11, topo=0.27, fundo=0.12),
     dict(peca="AntebracoTras", musculos=["ExtensoresAntebraco"],
          parte="RightLowerArm", th=-150, y=0.16, normal=(-0.4, 0, -1),
          contorno=[(-0.9, 0.7), (0.0, 1.0), (0.9, 0.7), (0.85, 0.0), (0.45, -0.8), (0.0, -1.0),
                    (-0.45, -0.8), (-0.85, 0.0)],
-         pico=(0.0, 0.35), meia_u=0.22, meia_v=0.36, prof=0.11, topo=0.2, fundo=0.11),
+         pico=(0.0, 0.35), meia_u=0.25, meia_v=0.38, prof=0.11, topo=0.23, fundo=0.11),
     # Trapézio de cima: do pescoço até o ombro.
     dict(peca="TrapezioSuperior", musculos=["TrapezioSuperior"],
          parte="UpperTorso", th=-160, y=1.62, normal=(-0.25, 0.75, -0.6),
@@ -84,22 +85,24 @@ PECAS_DEF = [
     # Trapézio do meio das costas: uma peça só no centro, em losango.
     dict(peca="Trapezio", musculos=["Trapezio"], centro=True,
          parte="UpperTorso", th=180, y=1.3, normal=(0, 0.1, -1),
-         contorno=[(-1.0, 0.55), (-0.5, 0.95), (0.5, 0.95), (1.0, 0.55), (0.75, 0.0), (0.45, -0.6),
-                   (0.0, -0.95), (-0.45, -0.6), (-0.75, 0.0)],
-         pico=(0.0, 0.3), meia_u=0.55, meia_v=0.5, prof=0.13, topo=0.24, fundo=0.13),
+         contorno=[(-1.0, 0.6), (-0.5, 0.95), (0.5, 0.95), (1.0, 0.6), (0.85, 0.0), (0.5, -0.65),
+                   (0.0, -0.95), (-0.5, -0.65), (-0.85, 0.0)],
+         pico=(0.0, 0.3), meia_u=0.6, meia_v=0.55, prof=0.13, topo=0.26, fundo=0.13),
     # Dorsal (asa das costas): larga embaixo da axila, afinando até a cintura.
     dict(peca="Dorsal", musculos=["Dorsal"],
          parte="UpperTorso", th=-138, y=0.98, normal=(-0.55, 0, -0.85),
          contorno=[(-0.8, 0.8), (0.2, 1.0), (0.95, 0.75), (1.0, 0.2), (0.6, -0.5), (0.0, -1.0),
                    (-0.5, -0.8), (-0.9, -0.2)],
-         pico=(0.3, 0.3), meia_u=0.44, meia_v=0.55, prof=0.14, topo=0.34, fundo=0.15),
-    # Abdômen: 6 gomos (3 de cada lado), como no molde. Ficam colados na linha do meio.
-    dict(peca="AbdomenCima", musculos=["Abdomen"], parte="UpperTorso", th=-10, y=0.92, normal=(-0.05, 0, 1),
-         contorno=[(-0.95, 0.6), (-0.5, 1.0), (0.5, 1.0), (0.95, 0.6), (1.0, -0.4), (0.6, -0.95), (-0.6, -0.95), (-1.0, -0.4)], pico=(0.0, 0.0), meia_u=0.17, meia_v=0.16, prof=0.1, topo=0.21, fundo=0.08),
-    dict(peca="AbdomenMeio", musculos=["Abdomen"], parte="UpperTorso", th=-10, y=0.64, normal=(-0.05, 0, 1),
-         contorno=[(-0.95, 0.6), (-0.5, 1.0), (0.5, 1.0), (0.95, 0.6), (1.0, -0.4), (0.6, -0.95), (-0.6, -0.95), (-1.0, -0.4)], pico=(0.0, 0.0), meia_u=0.17, meia_v=0.15, prof=0.1, topo=0.21, fundo=0.08),
-    dict(peca="AbdomenBaixo", musculos=["Abdomen"], parte="UpperTorso", th=-10, y=0.37, normal=(-0.05, 0, 1),
-         contorno=[(-0.95, 0.6), (-0.5, 1.0), (0.5, 1.0), (0.95, 0.6), (1.0, -0.4), (0.6, -0.95), (-0.6, -0.95), (-1.0, -0.4)], pico=(0.0, 0.0), meia_u=0.17, meia_v=0.15, prof=0.1, topo=0.2, fundo=0.08),
+         pico=(0.3, 0.3), meia_u=0.5, meia_v=0.6, prof=0.14, topo=0.32, fundo=0.15),
+    # Abdômen: 8 gomos (4 de cada lado), como no molde. Ficam colados na linha do meio.
+    dict(peca="AbdomenCima", musculos=["Abdomen"], parte="UpperTorso", th=-10, y=0.98, normal=(-0.04, 0, 1),
+         contorno=GOMO, pico=(0.0, 0.0), meia_u=0.17, meia_v=0.12, prof=0.09, topo=0.2, fundo=0.07),
+    dict(peca="AbdomenMeio", musculos=["Abdomen"], parte="UpperTorso", th=-10, y=0.76, normal=(-0.04, 0, 1),
+         contorno=GOMO, pico=(0.0, 0.0), meia_u=0.17, meia_v=0.12, prof=0.09, topo=0.2, fundo=0.07),
+    dict(peca="AbdomenMeio2", musculos=["Abdomen"], parte="UpperTorso", th=-10, y=0.54, normal=(-0.04, 0, 1),
+         contorno=GOMO, pico=(0.0, 0.0), meia_u=0.17, meia_v=0.12, prof=0.09, topo=0.2, fundo=0.07),
+    dict(peca="AbdomenBaixo", musculos=["Abdomen"], parte="UpperTorso", th=-10, y=0.32, normal=(-0.04, 0, 1),
+         contorno=GOMO, pico=(0.0, 0.0), meia_u=0.17, meia_v=0.12, prof=0.09, topo=0.2, fundo=0.07),
     # Oblíquos: lados da cintura.
     dict(peca="Obliquos", musculos=["Obliquos"],
          parte="UpperTorso", th=-70, y=0.6, normal=(-0.9, 0, 0.4),
@@ -108,43 +111,62 @@ PECAS_DEF = [
 
 
 def ler_molde(caminho):
-    """Pontos do corpo do molde (malha 0), no sistema do corpo (frente +Z, cima +Y)."""
+    """Malha do corpo do molde (malha 0): vértices no sistema do corpo (frente +Z, cima +Y) e triângulos."""
     if not os.path.exists(caminho):
         return None
     d = open(caminho, "rb").read()
     tam = struct.unpack("<I", d[12:16])[0]
     j = json.loads(d[20:20 + tam])
     b = d[20 + tam + 8:]
-    a = j["accessors"][j["meshes"][0]["primitives"][0]["attributes"]["POSITION"]]
-    v = j["bufferViews"][a["bufferView"]]
-    P = np.frombuffer(b, np.float32, a["count"] * 3, v.get("byteOffset", 0) + a.get("byteOffset", 0))
-    P = P.reshape(-1, 3).astype(float)
+    prim = j["meshes"][0]["primitives"][0]
+
+    def acc(i, tipo, n):
+        a = j["accessors"][i]
+        v = j["bufferViews"][a["bufferView"]]
+        x = np.frombuffer(b, tipo, a["count"] * n, v.get("byteOffset", 0) + a.get("byteOffset", 0))
+        return x.reshape(-1, n) if n > 1 else x
+
+    P = acc(prim["attributes"]["POSITION"], np.float32, 3).astype(float)
+    tipo_i = {5125: np.uint32, 5123: np.uint16}[j["accessors"][prim["indices"]]["componentType"]]
+    I = acc(prim["indices"], tipo_i, 1).reshape(-1, 3).astype(np.int64)
     # molde: cima = +Z, frente = -Y, pés em z = 0  ->  nosso: cima = +Y, frente = +Z, pés em y = -2.58
-    return np.stack([P[:, 0], P[:, 2] - 2.58, -P[:, 1]], 1)
+    V = np.stack([P[:, 0], P[:, 2] - 2.58, -P[:, 1]], 1)
+    return V, I
 
 
-# O molde (modelo de referência do Gabriel) tem quase o mesmo tamanho do nosso corpo: serve para
-# conferir formato e posição (tools/comparar_molde.py). Com True, a altura das peças copia o molde ponto a ponto.
+# Com True, o topo de cada peça copia a pele do molde (raio contra os triângulos). Ficou com sulcos nas bordas
+# das peças, então fica desligado: o molde serve para comparar (tools/comparar_molde.py).
 USAR_MOLDE = False
 MOLDE = ler_molde(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "molde_100.glb"))
 
 
-def distancia_molde(P, N, raio=0.05):
-    """Para cada ponto, quanto andar na direção N até a pele do molde (NaN se não achar)."""
+def distancia_molde(P, N, tmin=-0.3, tmax=0.45):
+    """Para cada ponto, quanto andar na direção N até a pele do molde (raio contra os triângulos).
+    Pega o cruzamento mais perto do ponto (menor |t|). NaN se não cruzar."""
+    V, I = MOLDE
+    caixa_min, caixa_max = P.min(0) - 0.6, P.max(0) + 0.6
+    T = V[I]
+    centro = T.mean(1)
+    perto = np.all((centro > caixa_min) & (centro < caixa_max), axis=1)
+    T = T[perto]
+    v0, e1, e2 = T[:, 0], T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]
     saida = np.full(len(P), np.nan)
-    for k in range(0, len(P), 150):
-        p, nn = P[k:k + 150, None, :], N[k:k + 150, None, :]
-        D = MOLDE[None] - p
-        t = (D * nn).sum(-1)
-        perto = np.linalg.norm(D - t[..., None] * nn, axis=-1) < raio
-        ok = perto & (t > -0.3) & (t < 0.7)
-        ta = np.where(ok, np.abs(t), np.inf)
+    for k in range(0, len(P), 64):
+        o, dvec = P[k:k + 64, None, :], N[k:k + 64, None, :]
+        pv = np.cross(dvec, e2[None])
+        det = (e1[None] * pv).sum(-1)
+        ok = np.abs(det) > 1e-9
+        inv = np.where(ok, 1.0 / np.where(ok, det, 1), 0)
+        tv = o - v0[None]
+        u = (tv * pv).sum(-1) * inv
+        qv = np.cross(tv, e1[None])
+        v = (dvec * qv).sum(-1) * inv
+        t = (e2[None] * qv).sum(-1) * inv
+        acerto = ok & (u >= 0) & (v >= 0) & (u + v <= 1) & (t > tmin) & (t < tmax)
+        ta = np.where(acerto, np.abs(t), np.inf)
         m = ta.argmin(1)
-        tem = np.isfinite(ta[np.arange(len(m)), m])
-        t0 = t[np.arange(len(m)), m]
-        grupo = ok & (np.abs(t - t0[:, None]) < 0.04)
-        media = np.where(grupo, t, 0).sum(1) / np.maximum(grupo.sum(1), 1)
-        saida[k:k + 150] = np.where(tem, media, np.nan)
+        idx = np.arange(len(m))
+        saida[k:k + 64] = np.where(np.isfinite(ta[idx, m]), t[idx, m], np.nan)
     return saida
 
 
