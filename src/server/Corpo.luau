@@ -246,6 +246,7 @@ local function ajustarAltura(personagem: Model)
 	end
 	if menor < math.huge then
 		local altura = (raiz.Position.Y - raiz.Size.Y / 2) - menor
+		print(string.format("[Corpo] HipHeight antes %.2f, calculado pelos pés %.2f", humanoid.HipHeight, altura))
 		if altura > 0.2 and altura < 20 then
 			humanoid.HipHeight = altura
 		end
@@ -260,6 +261,11 @@ function Corpo.preparar(player: Player, personagem: Model)
 	ossosPorPersonagem[personagem] = nil
 	local temCorpoNovo = prepararOssos(personagem) ~= nil
 	if temCorpoNovo then
+		local humanoid = personagem:FindFirstChildOfClass("Humanoid")
+		if humanoid then
+			-- a escala do avatar distorce o corpo com ossos: mantém o tamanho do modelo
+			humanoid.AutomaticScalingEnabled = false
+		end
 		ajustarAltura(personagem)
 	end
 

@@ -113,7 +113,7 @@ local function treinar(player: Player, estacao: Academia.Estacao)
 		pumps[player] = pump
 	end
 	for musculo, peso in exercicio.pesos do
-		perfil.xp[musculo] = (perfil.xp[musculo] or 0) + peso
+		perfil.xp[musculo] = (perfil.xp[musculo] or 0) + peso * Musculos.PONTOS_POR_REP
 		pump[musculo] = math.min((pump[musculo] or 0) + PUMP_POR_REP * peso, 1)
 	end
 

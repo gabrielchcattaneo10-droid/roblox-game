@@ -146,7 +146,7 @@ player:GetAttributeChangedSignal("UltimaRep"):Connect(function()
 	local chave = string.match(valor, "^([^:]+)")
 	local exercicio = chave and Musculos.EXERCICIOS[chave]
 	if exercicio then
-		popup(`+1 {exercicio.nome}`, Color3.fromRGB(255, 255, 255))
+		popup(`+{Musculos.PONTOS_POR_REP} {exercicio.nome}`, Color3.fromRGB(255, 255, 255))
 	end
 end)
 

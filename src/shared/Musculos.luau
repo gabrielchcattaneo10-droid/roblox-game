@@ -75,6 +75,9 @@ Musculos.EXERCICIOS = {
 -- O crescimento desacelera com o tempo, como na vida real.
 Musculos.PONTOS_PARA_CRESCER = 300
 
+-- Multiplicador de pontos por repetição (15 = progressão rápida para testar).
+Musculos.PONTOS_POR_REP = 15
+
 Musculos.NIVEL_MAXIMO = 100
 
 -- Quanto do tamanho máximo o músculo já atingiu (0 a 1).

@@ -2,6 +2,7 @@
 -- Constrói a academia (mapa inicial) quando o servidor liga.
 -- Tudo é feito com peças simples; dá para trocar por modelos melhores depois.
 
+local Lighting = game:GetService("Lighting")
 local Workspace = game:GetService("Workspace")
 
 local Academia = {}
@@ -123,21 +124,39 @@ local function construirSala(mapa: Model)
 
 	-- Teto com luzes
 	parte({ Name = "Teto", Size = Vector3.new(94, 1, 74), CFrame = CFrame.new(0, CHAO + altura + 0.5, 0), Color = CORES.parede }, mapa)
-	for x = -30, 30, 30 do
-		for z = -24, 24, 24 do
+	-- Só algumas luminárias no teto, com luz quente e suave
+	for _, x in { -20, 20 } do
+		for _, z in { -16, 14 } do
 			local luz = parte({
 				Name = "Luminaria",
-				Size = Vector3.new(12, 0.3, 2),
+				Size = Vector3.new(8, 0.25, 1.5),
 				CFrame = CFrame.new(x, CHAO + altura - 0.15, z),
-				Color = Color3.fromRGB(255, 250, 235),
-				Material = Enum.Material.Neon,
+				Color = Color3.fromRGB(255, 244, 220),
+				Material = Enum.Material.SmoothPlastic,
 				CanCollide = false,
 			}, mapa)
-			local pontoDeLuz = Instance.new("PointLight")
-			pontoDeLuz.Range = 40
-			pontoDeLuz.Brightness = 1.2
-			pontoDeLuz.Color = Color3.fromRGB(255, 245, 225)
-			pontoDeLuz.Parent = luz
+			local luzDeCima = Instance.new("SurfaceLight")
+			luzDeCima.Face = Enum.NormalId.Bottom
+			luzDeCima.Angle = 110
+			luzDeCima.Range = 24
+			luzDeCima.Brightness = 1.4
+			luzDeCima.Color = Color3.fromRGB(255, 236, 205)
+			luzDeCima.Shadows = true
+			luzDeCima.Parent = luz
+		end
+	end
+
+	-- Ambiente mais escuro e equilibrado (sem luz estourada)
+	Lighting.Brightness = 1
+	Lighting.Ambient = Color3.fromRGB(38, 38, 44)
+	Lighting.OutdoorAmbient = Color3.fromRGB(55, 55, 62)
+	Lighting.ExposureCompensation = -0.2
+	Lighting.EnvironmentDiffuseScale = 0.3
+	Lighting.EnvironmentSpecularScale = 0.3
+	for _, efeito in Lighting:GetChildren() do
+		if efeito:IsA("BloomEffect") then
+			efeito.Intensity = 0.3
+			efeito.Threshold = 1.5
 		end
 	end
 
