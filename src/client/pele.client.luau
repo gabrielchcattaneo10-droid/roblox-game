@@ -1,10 +1,12 @@
 --!strict
 -- PELE QUE CRESCE: em cada jogador que o servidor marcou com o atributo "MusculosPele", a pele das
--- partes do corpo vai do corpo magro (0) até o 100% (1) e continua crescendo depois, músculo por músculo.
+-- partes do corpo vai do corpo comum (0) ao 50% (0.5) e ao 100% (1), região por região, e continua
+-- crescendo depois do 100% com a mesma forma.
 -- Como é a própria pele (com os ossos dela), nada se separa quando o personagem anda.
 -- Usa EditableMesh: só muda o visual, cada jogador faz isso na própria tela.
 
-local CURVA = 0.5 -- 1 = cresce igual do 0% ao 100%; menor = cresce mais rápido no começo
+local DEPOIS_DO_100 = 1.2 -- depois do 100%: a cada 100% a mais, anda 1.2x o caminho do 50% ao 100%
+local FIBRAS_A_PARTIR = 0.15 -- abaixo disso (média da parte) o mapa de fibras some: corpo comum é liso
 local AssetService = game:GetService("AssetService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -14,9 +16,11 @@ local Pele = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Musc
 type Viva = {
 	em: EditableMesh,
 	ids: { number }, -- vértices da malha
-	base: { Vector3 }, -- posição no corpo magro (espaço da malha)
-	delta: { Vector3 }, -- quanto anda até o 100% (espaço da malha)
-	extra: { Vector3 }, -- quanto anda a cada 100% a mais depois disso
+	parte: MeshPart,
+	fibras: SurfaceAppearance?, -- mapa de fibras da parte (some no corpo comum)
+	base: { Vector3 }, -- posição no 0% (espaço da malha)
+	delta: { Vector3 }, -- caminho do 0% ao 50% (espaço da malha)
+	extra: { Vector3 }, -- caminho do 50% ao 100% (espaço da malha)
 	m1: { number },
 	m2: { number },
 	mistura: { number },
@@ -132,7 +136,18 @@ local function prepararParte(parte: MeshPart): Viva?
 	end
 	local giro = melhor :: CFrame
 
-	local viva: Viva = { em = malha, ids = {}, base = {}, delta = {}, extra = {}, m1 = {}, m2 = {}, mistura = {} }
+	local viva: Viva = {
+		em = malha,
+		parte = parte,
+		fibras = parte:FindFirstChildWhichIsA("SurfaceAppearance"),
+		ids = {},
+		base = {},
+		delta = {},
+		extra = {},
+		m1 = {},
+		m2 = {},
+		mistura = {},
+	}
 	local faltando = 0
 	local normaisLivres: { [number]: boolean } = {}
 	for _, r in lista do
@@ -189,11 +204,19 @@ local function crescer(personagem: Model, vivas: { Viva })
 	end
 	for _, viva in vivas do
 		local posicoes = table.create(#viva.ids)
+		local soma = 0
 		for i = 1, #viva.ids do
 			local b = viva.mistura[i]
 			local gv = (g[viva.m1[i]] or 0) * (1 - b) + (g[viva.m2[i]] or 0) * b
-			-- até o 100% cresce rápido no começo (com 50% de treino já fica bem maior)
-			posicoes[i] = viva.base[i] + viva.delta[i] * math.min(gv, 1) ^ CURVA + viva.extra[i] * math.max(gv - 1, 0)
+			soma += gv
+			-- 0% -> 50% -> 100% pelos corpos esculpidos; depois continua na mesma direção, mais devagar
+			local ate50 = math.clamp(gv * 2, 0, 1)
+			local ate100 = math.clamp(gv * 2 - 1, 0, 1) + DEPOIS_DO_100 * math.max(gv - 1, 0)
+			posicoes[i] = viva.base[i] + viva.delta[i] * ate50 + viva.extra[i] * ate100
+		end
+		local fibras = viva.fibras
+		if fibras then
+			fibras.Parent = if soma / math.max(#viva.ids, 1) >= FIBRAS_A_PARTIR then viva.parte else nil
 		end
 		local ok = pcall(function()
 			viva.em:BatchSetValues(viva.ids, posicoes)

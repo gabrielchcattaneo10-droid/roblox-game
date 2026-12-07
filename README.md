@@ -36,18 +36,18 @@ Edite os arquivos em `src/` no seu editor: o Studio atualiza sozinho enquanto o 
 - `src/client/main.client.luau` → tela com os níveis
 - `src/client/pele.client.luau` → faz a pele crescer onde tem músculo (EditableMesh)
 - `src/shared/MusculosPele.luau` → dados da pele que cresce (gerado, não editar)
-- `assets/molde_100.glb` → o modelo do Gabriel (a referência do 100%)
-- `assets/corpo.glb` → corpo magro com ossos R15 (é o StarterCharacter)
-- `assets/corpo_magro.npz` → o corpo magro feito no Blender (guardado para não precisar do Blender sempre)
-- `tools/gerar_molde.py` → gera o `corpo.glb` e o `MusculosPele.luau`
-- `tools/blender_magro.py` → monta no Blender o corpo magro de pessoa normal e encaixa o modelo nele
+- `assets/corpo.glb` → corpo R15 com ossos e o mapa de fibras (é o StarterCharacter)
+- `assets/corpo_niveis.npz` → a mesma malha no 0%, 50% e 100% (guardada para não precisar do Blender)
+- `tools/tronco/` → o corpo esculpido por código (veja "Mudar o corpo" abaixo)
 
 ### Como os músculos funcionam
 
-O personagem nasce magro, com corpo de pessoa normal. A própria pele cresce onde há músculo (peito,
-ombros, braços, costas, abdômen, glúteo, coxas, panturrilhas), até o 100% parecido com o modelo
-(peito e ombro crescem mais para os lados, tanquinho e sulcos mais marcados), e depois continua
-crescendo devagar. Como é a pele (com os ossos dela), nada se separa quando ele anda.
+O personagem nasce com corpo de pessoa comum (0%). Cada região (peito, ombros, braços, costas,
+abdômen, glúteo, coxas, panturrilhas) cresce com o próprio treino: passa pelo corpo de 50% e chega
+no de 100% esculpidos em `tools/tronco/tronco.py`, e depois do 100% continua crescendo com a mesma
+forma. Só treinar perna deixa o personagem mais alto (`Corpo.ALTURA_PERNAS`). As fibras são um mapa
+de relevo (SurfaceAppearance) que aparece quando a parte já cresceu um pouco.
+Como é a própria pele (com os ossos dela), nada se separa quando ele anda.
 
 Isso usa EditableMesh: no Studio ligue **Game Settings > Security > Allow Mesh / Image APIs**
 (o jogo precisa estar publicado). O Output mostra `[Pele] pele pronta em 14 partes`.
@@ -70,11 +70,14 @@ Para o progresso ser salvo no Studio: publique o jogo (**File > Publish to Roblo
 - No Studio, aperte Play: aparece um painel no canto direito. Clique em 0%, 50%, 100% ou 200% de cada região
   e gire a câmera para ver de frente, de lado e de costas. "Todos" mexe em todos os músculos de uma vez.
   "Real" volta ao seu progresso de verdade.
-- Formato: corpo magro em `tools/blender_magro.py` (formas ao longo do esqueleto); regiões dos músculos,
-  `MENOS_FRENTE`, `DEFINICAO`, `TANQUINHO` e `DEPOIS_DO_100` em `tools/gerar_molde.py`. Depois de mudar, rode
-  `python3 tools/gerar_molde.py assets/corpo.glb` e importe o `corpo.glb` de novo. Se mudar o corpo magro,
-  apague `assets/corpo_magro.npz` antes (precisa do Blender: `python3 -m venv /opt/bpy-venv &&
-  /opt/bpy-venv/bin/pip install bpy`).
+- Mudar o corpo (precisa do Blender: `python3 -m venv /opt/bpy-venv && /opt/bpy-venv/bin/pip install bpy`):
+  1. `python3 -I tools/tronco/tronco.py /tmp/c0.npz 0` e `python3 -I tools/tronco/tronco.py /tmp/c50.npz 0.5`
+  2. `/opt/bpy-venv/bin/python -I tools/tronco/blender_tronco.py /tmp/c0.npz /tmp/b0 14000 --sem-fotos` (malha em quadrados)
+  3. `python3 -I tools/tronco/niveis.py /tmp/b0_retopo.npz assets/corpo_niveis.npz 0` (mesma malha no 50% e no 100%)
+  4. `/opt/bpy-venv/bin/python -I tools/tronco/blender_assar.py assets/corpo_niveis.npz /tmp/c50.npz assets/corpo_fibras.png`
+  5. `python3 -I tools/tronco/gerar_jogo.py assets/corpo_niveis.npz assets/corpo_fibras.png assets/corpo.glb`
+  6. Fotos de conferência: `/opt/bpy-venv/bin/python -I tools/tronco/blender_jogo.py assets/corpo.glb /tmp/jogo [--pose]`
+  Depois importe o `corpo.glb` de novo. Regiões e partes do R15: `tools/tronco/gerar_jogo.py`.
 - Não há limite: depois do 100% o músculo continua crescendo devagar (`Musculos.CRESCIMENTO_SEM_FIM`).
 - Velocidade, máximo e curva de cada músculo: `Musculos.PROGRESSAO` em `src/shared/Musculos.luau` (não precisa reimportar).
 - Imagens 0% / 50% / 100% / 200% / modelo, de frente, de lado e de costas: `python3 tools/ver_molde.py /tmp/ver.png`.
