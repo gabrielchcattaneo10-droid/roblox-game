@@ -13,9 +13,11 @@ import sdf as S  # noqa: E402
 
 PASSO = 0.015
 PERNAS = True
+BRACOS = True
+FIBRA = 0.007   # fundura das fibras (0 = sem fibras)
 GOMOS = 8                        # quantos gominhos do abdômen aparecem (2, 4, 6 ou 8)
-ABS_LINHAS = (1.1, 0.82, 0.54, 0.22)   # altura do meio de cada fileira de gominhos (de cima para baixo)
-ABS_SULCOS = (0.96, 0.68, 0.4)         # linhas entre as fileiras
+ABS_LINHAS = (0.78, 0.52, 0.26, 0.0)   # altura do meio de cada fileira de gominhos (de cima para baixo)
+ABS_SULCOS = (0.65, 0.39, 0.13)         # linhas entre as fileiras
 
 
 def espelhar(f):
@@ -30,6 +32,17 @@ def espelhar(f):
 def abaixo(y, h, w=0.06):
     """1 abaixo da altura h, 0 acima, com transição suave (máscara sem degrau)."""
     return 1 / (1 + np.exp((y - h) / w))
+
+
+def fibras(f, peso, fase, periodo=0.075, fundo=None):
+    """Fibras do músculo: linhas finas e paralelas (fase = posição de lado a lado das fibras)."""
+    fundo = FIBRA if fundo is None else fundo
+    return f + fundo * peso * (0.5 - 0.5 * np.cos(2 * np.pi * fase / periodo))
+
+
+def dentro(e, borda=0.04):
+    """1 dentro/na pele de um volume (e = distância até ele), 0 longe."""
+    return 1 / (1 + np.exp((e - 0.02) / borda))
 
 
 def sulco(P, f, dist, fundo, largura):
@@ -78,9 +91,60 @@ def pernas(P, Pm, f, t, L, frente, tras):
     f = sulco(P, f, np.abs(lado_x + 0.08), 0.022 * tras * abaixo(y, -1.95) * (1 - abaixo(y, -2.45)), 0.03)
     # joelho: linha embaixo da patela
     f = sulco(P, f, np.abs(y + 1.97), 0.015 * frente * abaixo(np.abs(lado_x), 0.15), 0.03)
+    # fibras: coxa (ao longo da perna), panturrilha
+    coxa = (1 - abaixo(y, -1.7)) * abaixo(y, -0.55)
+    f = fibras(f, coxa * (1 - abaixo(ax, 0.2)) * frente, lado_x + 0.08 * (y + 1.0), fundo=0.005)
+    canela = (1 - abaixo(y, -2.6)) * abaixo(y, -1.95) * tras
+    f = fibras(f, canela, lado_x - 0.05 * (y + 2.2), fundo=0.004)
     # separa as duas pernas abaixo da virilha
     fenda = 0.02 + 0.07 * np.clip((-0.6 - y) / 0.35, 0, 1)
     f = S.corte_suave(f, np.maximum(ax - fenda, y + 0.6), 0.05)
+    return f
+
+
+def bracos(P, Pm, t):
+    """Braço, antebraço e mão (lado direito espelhado). Devolve o campo só do braço."""
+    x, y, z = P[..., 0], P[..., 1], P[..., 2]
+    ax = np.abs(x)
+    E, U, C = S.elipsoide, S.uniao_suave, S.capsula
+    g = 1 + 0.25 * t
+    abre = 0.18 * t                                  # no 100% o braço abre um pouco (dorsal grande)
+    ombro = np.array([-1.32 - 0.1 * t, 1.42, 0.0])
+    cotovelo = np.array([-1.55 - abre, 0.22, -0.02])
+    punho = np.array([-1.68 - abre * 1.2, -0.88, 0.06])
+
+    def em(a, b, u, dx=0.0, dz=0.0):
+        p = a + (b - a) * u
+        return (p[0] + dx, p[1], p[2] + dz)
+    f = C(Pm, ombro, cotovelo, 0.2 * g)
+    # braço: bíceps (2 cabeças), braquial, tríceps (3 cabeças)
+    f = U(f, E(Pm, em(ombro, cotovelo, 0.5, 0.03, 0.17 * g), (0.17 * g, 0.42, 0.18 * g)), 0.12)   # bíceps
+    f = U(f, E(Pm, em(ombro, cotovelo, 0.42, -0.07, 0.14 * g), (0.12 * g, 0.36, 0.14 * g)), 0.1)  # bíceps curto
+    f = U(f, E(Pm, em(ombro, cotovelo, 0.72, -0.12, 0.05), (0.11 * g, 0.3, 0.13 * g)), 0.1)       # braquial
+    f = U(f, E(Pm, em(ombro, cotovelo, 0.45, 0.07, -0.16 * g), (0.15 * g, 0.45, 0.17 * g)), 0.12)  # tríceps longo
+    f = U(f, E(Pm, em(ombro, cotovelo, 0.38, -0.12, -0.1 * g), (0.14 * g, 0.36, 0.15 * g)), 0.1)  # tríceps lateral
+    f = U(f, E(Pm, em(ombro, cotovelo, 0.95, 0.0, -0.11), (0.09, 0.09, 0.07)), 0.08)              # cotovelo
+    # antebraço: braquiorradial, flexores, extensores, afinando no punho
+    f = U(f, C(Pm, cotovelo, punho, 0.12), 0.1)
+    f = U(f, E(Pm, em(cotovelo, punho, 0.22, -0.08, 0.06), (0.13 * g, 0.34, 0.14 * g)), 0.12)    # braquiorradial
+    f = U(f, E(Pm, em(cotovelo, punho, 0.3, 0.06, 0.06), (0.12 * g, 0.36, 0.13 * g)), 0.12)     # flexores
+    f = U(f, E(Pm, em(cotovelo, punho, 0.3, -0.04, -0.07), (0.11 * g, 0.36, 0.11 * g)), 0.12)   # extensores
+    # mão relaxada: palma achatada (virada para a coxa), dedos juntos e polegar
+    mao = punho + np.array([0.0, -0.02, 0.0])
+    f = U(f, E(Pm, mao + [0.0, -0.19, 0.01], (0.1, 0.2, 0.16)), 0.06)                          # palma
+    f = U(f, E(Pm, mao + [0.01, -0.47, 0.03], (0.085, 0.19, 0.14)), 0.05)                        # dedos
+    f = U(f, C(Pm, mao + [0.05, -0.12, 0.12], mao + [0.07, -0.34, 0.18], 0.055), 0.05)              # polegar
+    dedos = abaixo(y, mao[1] - 0.34, 0.03) * (1 - abaixo(y, mao[1] - 0.64, 0.03))
+    for k in range(3):
+        f = sulco(P, f, np.abs(z - mao[2] - 0.02 - (k - 1) * 0.07), 0.016 * dedos, 0.014)
+    # sulcos: entre bíceps e tríceps (dos lados), cabeça lateral do tríceps
+    lado = np.abs(z - 0.0) 
+    f = sulco(P, f, lado, 0.012 * (1 - abaixo(y, ombro[1] - 1.05)) * abaixo(y, ombro[1] - 0.25)
+              * abaixo(np.abs(ax - np.abs(ombro[0]) - 0.15), 0.12), 0.03)
+    # fibras do bíceps e do antebraço (ao longo do braço)
+    f = fibras(f, (1 - abaixo(y, cotovelo[1] + 0.15)) * abaixo(y, ombro[1] - 0.25) * (1 / (1 + np.exp(-z / 0.05))),
+               ax - np.abs(ombro[0]))
+    f = fibras(f, (1 - abaixo(y, punho[1] + 0.2)) * abaixo(y, cotovelo[1] - 0.1), ax - np.abs(cotovelo[0]) + 0.3 * z)
     return f
 
 
@@ -103,7 +167,7 @@ def campo(P, nivel=0.5):
     f = U(f, E(P, (0, -0.12, -0.02), (0.58, 0.4, 0.42)), 0.2)      # quadril
     f = U(f, C(P, (0, 1.8, -0.06), (0, 2.7, -0.04), 0.3 + 0.04 * t), 0.15)    # pescoço
     # --- costas: dorsais largas (asa do V), trapézio, redondo maior, eretores
-    dors = E(Pm, L((-0.78, 1.08, -0.22), (-0.9, 1.1, -0.24)), L((0.5, 0.66, 0.36), (0.62, 0.72, 0.42)))
+    dors = E(Pm, L((-0.76, 1.0, -0.2), (-0.86, 1.0, -0.22)), L((0.5, 0.76, 0.31), (0.6, 0.86, 0.35)))
     f = U(f, dors, 0.2)
     f = U(f, E(Pm, (-0.42, 0.55, -0.2), (0.3, 0.45, 0.25)), 0.2)   # dorsal descendo até a cintura
     f = U(f, C(Pm, L((-0.05, 2.02, -0.12), (-0.05, 2.1, -0.14)), L((-0.95, 1.8, -0.05), (-1.08, 1.8, -0.06)), 0.22 + 0.08 * t), 0.18)   # trapézio (pescoço -> ombro)
@@ -114,12 +178,13 @@ def campo(P, nivel=0.5):
     # --- ombros: deltoides grandes e redondos, descendo para o braço
     delt = E(Pm, L((-1.2, 1.55, 0.0), (-1.34, 1.58, 0.0)), L((0.44, 0.5, 0.5), (0.56, 0.6, 0.6)))
     f = U(f, delt, 0.16)
-    f = U(f, E(Pm, L((-1.3, 1.15, 0.0), (-1.44, 1.15, 0.0)), L((0.36, 0.42, 0.38), (0.42, 0.48, 0.44))), 0.15)   # começo do braço
+    if not BRACOS:
+        f = U(f, E(Pm, L((-1.3, 1.15, 0.0), (-1.44, 1.15, 0.0)), L((0.36, 0.42, 0.38), (0.42, 0.48, 0.44))), 0.15)
     # --- peito: dois peitorais volumosos, projetados para frente
     pec = E(Pm, L((-0.47, 1.32, 0.31), (-0.53, 1.33, 0.35)), L((0.58, 0.42, 0.29), (0.68, 0.5, 0.34)))
     f = U(f, pec, 0.12)
     # --- abdômen e oblíquos
-    f = U(f, E(P, L((0, 0.58, 0.24), (0, 0.58, 0.27)), L((0.36, 0.64, 0.24), (0.38, 0.66, 0.26))), 0.14)
+    f = U(f, E(P, L((0, 0.42, 0.24), (0, 0.42, 0.27)), L((0.36, 0.6, 0.24), (0.38, 0.62, 0.26))), 0.14)
     f = U(f, E(Pm, (-0.42, 0.4, 0.08), (0.24, 0.42, 0.3)), 0.14)
     # --- pinceladas (sulcos e volumes finos)
     frente = 1 / (1 + np.exp(-z / 0.05))
@@ -129,7 +194,7 @@ def campo(P, nivel=0.5):
     for k, h in enumerate(ABS_LINHAS):
         if k >= GOMOS // 2:
             break
-        alto = 0.13 if k < 3 else 0.17
+        alto = 0.12 if k < 3 else 0.14
         gomo = np.exp(-((ax - 0.17) / 0.13) ** 4 - ((y - h) / alto) ** 4)
         f = f - (0.03 + 0.015 * t) * gomo * frente
     # linha do meio do abdômen e entre os peitorais
@@ -155,27 +220,48 @@ def campo(P, nivel=0.5):
     trap = np.abs(E(P, (0, 1.5, -0.36), (0.42, 0.5, 0.22)))
     f = sulco(P, f, trap, 0.022 * tras, 0.035)
     # borda da dorsal (linha do V nas costas) e sulcos da escápula
-    f = sulco(P, f, np.abs(dors), 0.028 * tras * abaixo(y, 1.3), 0.035)
+    f = sulco(P, f, np.abs(dors), 0.014 * tras * abaixo(y, 0.85, 0.12), 0.05)
     f = sulco(P, f, np.abs(E(Pm, (-0.58, 1.4, -0.4), (0.36, 0.3, 0.2))), 0.02 * tras * abaixo(y, 1.38, 0.05), 0.035)
     f = sulco(P, f, np.abs(E(Pm, (-0.86, 1.3, -0.3), (0.26, 0.22, 0.2))), 0.014 * tras * abaixo(y, 1.3, 0.05), 0.035)
     # coluna e os dois eretores do lado
     f = sulco(P, f, ax, 0.045 * tras * (1 - abaixo(y, -0.1)) * abaixo(y, 1.8), 0.05)
     f = sulco(P, f, np.abs(ax - 0.29), 0.022 * tras * (1 - abaixo(y, -0.1)) * abaixo(y, 0.85), 0.04)
+    # --- fibras
+    # peitoral: fibras em leque, indo para a axila
+    fase = np.arctan2(1.55 - y, 1.05 - ax) * 0.75   # (o corte do ângulo fica fora do músculo)
+    f = fibras(f, dentro(pec) * frente * (1 - lado * 0.5), fase)
+    # deltoide: fibras descendo pelo ombro
+    fase = np.arctan2(z, ax - 0.7) * 0.55
+    f = fibras(f, dentro(delt) * (1 - abaixo(ax, 0.95)), fase)
+    # trapézio: fibras saindo do pescoço para o ombro
+    fase = np.arctan2(y - 2.3, ax) * 0.9
+    f = fibras(f, (1 - abaixo(y, 1.75)) * abaixo(y, 2.05) * tras * abaixo(ax, 1.0), fase)
+    # dorsal: fibras subindo para a axila
+    fase = np.arctan2(1.5 - y, 1.0 - ax) * 0.9
+    f = fibras(f, dentro(dors) * tras * abaixo(y, 1.35), fase, fundo=0.004)
     if PERNAS:
         f = pernas(P, Pm, f, t, L, frente, tras)
-    # --- cortes (fecha no pescoço e no começo do braço; sem pernas, fecha embaixo)
+    if BRACOS:
+        fa = bracos(P, Pm, t)
+        # junta o braço no ombro; embaixo da axila deixa uma fenda (braço solto do corpo)
+        junta = 1 - abaixo(y, 1.2, 0.05)
+        f2 = S.uniao_suave(f, fa, 0.02 + 0.12 * junta)
+        fenda = np.abs(f - fa) - 0.025
+        f = np.maximum(f2, -fenda * (1 - junta) - 1.0 * junta)
+    # --- cortes (fecha no pescoço; sem braços, no começo do braço; sem pernas, embaixo)
     if PERNAS:
         f = S.corte_suave(f, y + 3.28, 0.02)    # sola do pé
     else:
         f = S.corte_suave(f, y + 0.32, 0.06)    # embaixo
     f = S.corte_suave(f, np.maximum(2.3 + 0.12 * t - y, ax - 0.45), 0.04)           # pescoço
-    f = S.corte_suave(f, 1.5 + 0.15 * t - ax, 0.05)           # braço
+    if not BRACOS:
+        f = S.corte_suave(f, 1.5 + 0.15 * t - ax, 0.05)           # braço
     return f
 
 
 def main():
     nivel = float(sys.argv[2]) if len(sys.argv) > 2 else 0.5
-    lo, hi = np.array([-1.8, -3.35, -1.05]), np.array([1.8, 2.45, 1.1])
+    lo, hi = np.array([-2.25, -3.35, -1.05]), np.array([2.25, 2.45, 1.1])
     if not PERNAS:
         lo[1] = -0.45
     eixos = [np.arange(a, b + PASSO, PASSO) for a, b in zip(lo, hi)]

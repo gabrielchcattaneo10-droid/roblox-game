@@ -12,6 +12,7 @@ import numpy as np
 d = np.load(sys.argv[1])
 saida = sys.argv[2]
 FACES = int(sys.argv[3]) if len(sys.argv) > 3 else 8000
+TEXTURA = 2048
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene
@@ -32,7 +33,7 @@ bpy.ops.mesh.normals_make_consistent(inside=False)
 bpy.ops.object.mode_set(mode="OBJECT")
 # alisa o "degrau" dos voxels sem perder volume
 m = ob.modifiers.new("liso", "CORRECTIVE_SMOOTH")
-m.iterations, m.factor, m.use_only_smooth = 8, 0.5, True
+m.iterations, m.factor, m.use_only_smooth = 2, 0.5, True
 bpy.ops.object.modifier_apply(modifier=m.name)
 # cópia com todo o detalhe: a malha nova encosta nela no fim
 detalhe = ob.copy()
@@ -90,7 +91,6 @@ for voxel in (0.025, 0.03, 0.022, 0.035, 0.04, 0.027, 0.032, 0.045):
 m = ob.modifiers.new("encaixe", "SHRINKWRAP")
 m.target, m.wrap_method = detalhe, "NEAREST_SURFACEPOINT"
 bpy.ops.object.modifier_apply(modifier=m.name)
-bpy.data.objects.remove(detalhe)
 bpy.ops.object.shade_smooth()
 assert len(ob.data.polygons) < 1.5 * FACES, "QuadriFlow falhou"
 print("retopo:", len(ob.data.polygons), "faces,", len(ob.data.vertices), "pontos")
@@ -102,6 +102,38 @@ b = mat.node_tree.nodes["Principled BSDF"]
 b.inputs["Base Color"].default_value = (0.62, 0.62, 0.64, 1)
 b.inputs["Roughness"].default_value = 0.5
 ob.data.materials.append(mat)
+
+# fibras e detalhe fino: "assados" num mapa de normais (textura) a partir da malha detalhada
+sc.render.engine = "CYCLES"
+sc.cycles.device = "CPU"
+bpy.ops.object.mode_set(mode="EDIT")
+bpy.ops.mesh.select_all(action="SELECT")
+bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.012)
+bpy.ops.object.mode_set(mode="OBJECT")
+img = bpy.data.images.new("normais", TEXTURA, TEXTURA)
+nos = mat.node_tree.nodes
+no_img = nos.new("ShaderNodeTexImage")
+no_img.image = img
+no_img.image.colorspace_settings.name = "Non-Color"
+nos.active = no_img
+detalhe.hide_render = False
+bpy.ops.object.select_all(action="DESELECT")
+detalhe.select_set(True)
+ob.select_set(True)
+bpy.context.view_layer.objects.active = ob
+sc.render.bake.use_selected_to_active = True
+sc.render.bake.cage_extrusion = 0.04
+sc.render.bake.max_ray_distance = 0.08
+sc.render.bake.margin = 24
+bpy.ops.object.bake(type="NORMAL", normal_space="TANGENT")
+img.filepath_raw = saida + "_normal.png"
+img.file_format = "PNG"
+img.save()
+bpy.data.objects.remove(detalhe)
+nmap = nos.new("ShaderNodeNormalMap")
+mat.node_tree.links.new(no_img.outputs["Color"], nmap.inputs["Color"])
+mat.node_tree.links.new(nmap.outputs["Normal"], b.inputs["Normal"])
+ob.select_set(True)
 
 bpy.ops.export_scene.gltf(filepath=saida + ".glb", use_selection=True, export_apply=True)
 
