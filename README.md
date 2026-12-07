@@ -43,7 +43,14 @@ Edite os arquivos em `src/` no seu editor: o Studio atualiza sozinho enquanto o 
 
 ### Como os músculos funcionam
 
-O personagem nasce magro. Cada músculo (peitoral, 3 do ombro, bíceps, tríceps, antebraço, trapézio,
+**Jeito atual ("pele", `Corpo.MODO_MUSCULOS`):** a própria pele do personagem cresce onde há músculo,
+do corpo magro até ficar igual ao modelo, e continua crescendo depois. Como é a pele (com os ossos dela),
+nada se separa quando ele anda. Isso usa EditableMesh: no Studio ligue
+**Game Settings > Security > Allow Mesh / Image APIs** (o jogo precisa estar publicado). O Output mostra
+`[Pele] pele pronta em 8 partes`. Os dados ficam em `src/shared/MusculosPele.luau` (gerado) e o código em
+`src/client/pele.client.luau`.
+
+**Jeito antigo ("pecas", reserva):** O personagem nasce magro. Cada músculo (peitoral, 3 do ombro, bíceps, tríceps, antebraço, trapézio,
 dorsal, abdômen, oblíquos) é uma peça sólida recortada do modelo. Ela começa bem pequena, escondida
 dentro do corpo, e cresce por igual conforme você treina. Com 100% fica exatamente igual ao modelo.
 A cor é a da sua pele.
