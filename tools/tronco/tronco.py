@@ -13,6 +13,7 @@ import sdf as S  # noqa: E402
 
 PASSO = 0.015
 PERNAS = True
+DEFINICAO = [1.0]   # 0 no começo (sem linhas), 1 a partir do 50%; muda com o nível em campo()
 BRACOS = True
 FIBRA = 0.007   # fundura das fibras (0 = sem fibras)
 GOMOS = 8                        # quantos gominhos do abdômen aparecem (2, 4, 6 ou 8)
@@ -36,7 +37,7 @@ def abaixo(y, h, w=0.06):
 
 def fibras(f, peso, fase, periodo=0.075, fundo=None):
     """Fibras do músculo: linhas finas e paralelas (fase = posição de lado a lado das fibras)."""
-    fundo = FIBRA if fundo is None else fundo
+    fundo = (FIBRA if fundo is None else fundo) * DEFINICAO[0]
     return f + fundo * peso * (0.5 - 0.5 * np.cos(2 * np.pi * fase / periodo))
 
 
@@ -46,6 +47,7 @@ def dentro(e, borda=0.04):
 
 
 def sulco(P, f, dist, fundo, largura):
+    fundo = fundo * DEFINICAO[0]
     """Pincelada de sulco: afunda a pele ao longo de uma linha (dist = distância até a linha)."""
     return f + fundo * np.exp(-(dist / largura) ** 2)
 
@@ -148,7 +150,58 @@ def bracos(P, Pm, t):
     return f
 
 
+def normal(P):
+    """Corpo de pessoa comum (0%): mesmo esqueleto, sem músculo marcado, cintura quase da largura do peito."""
+    x, y, z = P[..., 0], P[..., 1], P[..., 2]
+    Pm = P.copy()
+    Pm[..., 0] = -np.abs(x)
+    E, U, C = S.elipsoide, S.uniao_suave, S.capsula
+    f = E(P, (0, 1.2, -0.03), (0.8, 0.72, 0.44))                           # peito
+    f = U(f, E(P, (0, 1.55, -0.04), (0.95, 0.38, 0.4)), 0.25)              # parte de cima, mais larga
+    f = U(f, E(P, (0, 0.42, 0.0), (0.64, 0.62, 0.41)), 0.3)                # barriga
+    f = U(f, E(P, (0, -0.15, -0.02), (0.64, 0.42, 0.42)), 0.25)            # quadril
+    f = U(f, C(P, (0, 1.8, -0.06), (0, 2.7, -0.04), 0.27), 0.15)           # pescoço
+    f = U(f, C(Pm, (-0.15, 1.85, -0.05), (-1.18, 1.58, 0.0), 0.24), 0.25)    # caimento do ombro
+    f = U(f, E(Pm, (-1.27, 1.45, 0.0), (0.3, 0.36, 0.31)), 0.25)           # ombro
+    ombro, cotovelo, punho = (-1.32, 1.42, 0.0), (-1.55, 0.22, -0.02), (-1.68, -0.88, 0.06)
+    braco = C(Pm, ombro, cotovelo, 0.185)
+    braco = U(braco, E(Pm, (-1.42, 0.85, 0.02), (0.2, 0.45, 0.21)), 0.12)   # volume do braço
+    braco = U(braco, C(Pm, cotovelo, punho, 0.125), 0.1)
+    braco = U(braco, E(Pm, (cotovelo[0] - 0.03, -0.05, 0.03), (0.12, 0.34, 0.12)), 0.1)   # antebraço
+    mao = np.array(punho) + [0.0, -0.02, 0.0]
+    braco = U(braco, E(Pm, mao + [0.0, -0.19, 0.01], (0.09, 0.19, 0.15)), 0.06)
+    braco = U(braco, E(Pm, mao + [0.01, -0.46, 0.03], (0.08, 0.18, 0.13)), 0.05)
+    braco = U(braco, C(Pm, mao + [0.05, -0.12, 0.11], mao + [0.07, -0.33, 0.17], 0.05), 0.05)
+    junta = 1 - abaixo(y, 1.2, 0.05)
+    f = U(f, braco, 0.02 + 0.12 * junta)
+    if PERNAS:
+        f = U(f, E(Pm, (-0.3, -0.38, -0.2), (0.34, 0.32, 0.24)), 0.28)   # glúteo
+        perna = C(Pm, (-0.42, -0.4, -0.02), (-0.46, -1.8, 0.02), 0.19)
+        perna = U(perna, E(Pm, (-0.45, -0.85, 0.0), (0.3, 0.65, 0.3)), 0.2)     # coxa afinando no joelho
+        perna = U(perna, E(Pm, (-0.46, -1.82, 0.05), (0.18, 0.16, 0.18)), 0.1)      # joelho
+        perna = U(perna, C(Pm, (-0.46, -1.88, 0.0), (-0.46, -3.0, -0.03), 0.15), 0.12)
+        perna = U(perna, E(Pm, (-0.46, -2.25, -0.08), (0.17, 0.4, 0.17)), 0.16)    # panturrilha
+        perna = U(perna, E(Pm, (-0.46, -3.13, 0.16), (0.19, 0.13, 0.36)), 0.1)     # pé
+        f = U(f, perna, 0.2)
+        fenda = 0.02 + 0.07 * np.clip((-0.6 - y) / 0.35, 0, 1)
+        f = S.corte_suave(f, np.maximum(np.abs(x) - fenda, y + 0.6), 0.05)
+        f = S.corte_suave(f, y + 3.28, 0.02)
+    f = S.corte_suave(f, np.maximum(2.3 - y, np.abs(x) - 0.45), 0.04)
+    return f
+
+
 def campo(P, nivel=0.5):
+    """Abaixo de 50%: mistura o corpo de 50% com o corpo comum (0%)."""
+    if nivel >= 0.5:
+        DEFINICAO[0] = 1.0
+        return campo_musculoso(P, nivel)
+    w = 1 - nivel / 0.5
+    DEFINICAO[0] = float(nivel / 0.5) ** 1.5
+    f = campo_musculoso(P, 0.5)
+    return (1 - w) * f + w * normal(P)
+
+
+def campo_musculoso(P, nivel=0.5):
     """nivel 0.5 = o tronco aprovado (50%); 1.0 = 100% (bem maior)."""
     t = (nivel - 0.5) / 0.5
 
@@ -196,7 +249,7 @@ def campo(P, nivel=0.5):
             break
         alto = 0.12 if k < 3 else 0.14
         gomo = np.exp(-((ax - 0.17) / 0.13) ** 4 - ((y - h) / alto) ** 4)
-        f = f - (0.03 + 0.015 * t) * gomo * frente
+        f = f - (0.03 + 0.015 * t) * DEFINICAO[0] * gomo * frente
     # linha do meio do abdômen e entre os peitorais
     f = sulco(P, f, ax, 0.05 * frente * (1 - abaixo(y, -0.1)) * abaixo(y, 1.75), 0.035)
     # linhas do tanquinho (entre as fileiras de gominhos)
