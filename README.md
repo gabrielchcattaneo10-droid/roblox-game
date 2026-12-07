@@ -54,7 +54,7 @@ cresce por igual conforme você treina. Quando fica grande, sai para fora do cor
    e arraste para dentro de **StarterPlayer**.
 3. Músculos: **Import 3D** de novo > escolha `assets/musculos.glb` (Rig Type: **No Rig**, Studs).
    Renomeie o modelo para `Musculos` e arraste para dentro de **ServerStorage**. Não mexa nas peças dentro dele.
-4. Salve (**Ctrl+S**) e aperte **Play**. No Output deve aparecer `[Músculos] peças encontradas: 14 de 14`.
+4. Salve (**Ctrl+S**) e aperte **Play**. No Output deve aparecer `[Músculos] peças encontradas: 12 de 12`.
 
 Para treinar: chegue perto de um aparelho e segure **E**. Cada aparelho treina músculos diferentes
 (a lista está em `src/shared/Musculos.luau`).

@@ -22,45 +22,56 @@ import numpy as np  # noqa: E402
 import gerar_corpo as G  # noqa: E402
 
 # ---------------------------------------------------------------------------
-# Formato de cada cabeça. Contorno em (lateral, cima), de -1 a 1 (lateral = para fora do corpo).
-# pico: onde o músculo é mais grosso. meia_u/meia_v: meia largura e meia altura no tamanho máximo (studs).
-# prof: quanto o centro da peça fica para dentro da pele (studs).
-# topo: altura da peça acima do centro no tamanho máximo. fundo: abaixo do centro.
-# No tamanho máximo a peça sai (topo - prof) studs para fora da pele.
-FORMAS = {
-    # leque: largo perto da axila, borda de baixo arredondada
-    "PeitoralEsternal": dict(
-        contorno=[(-1.0, 0.55), (-0.4, 0.75), (0.3, 0.85), (0.85, 0.85), (1.05, 0.45), (0.95, -0.1),
-                  (0.6, -0.65), (0.1, -0.95), (-0.5, -0.95), (-0.95, -0.6), (-1.05, 0.0)],
-        pico=(0.2, -0.15), meia_u=0.42, meia_v=0.36, prof=0.18, topo=0.46, fundo=0.2),
-    # faixa embaixo da clavícula
-    "PeitoralClavicular": dict(
-        contorno=[(-1.0, 0.35), (-0.3, 0.75), (0.5, 0.8), (1.05, 0.55), (1.0, -0.2), (0.3, -0.7),
-                  (-0.5, -0.75), (-1.05, -0.35)],
-        pico=(0.1, 0.0), meia_u=0.38, meia_v=0.2, prof=0.14, topo=0.3, fundo=0.14),
-    # bíceps: oval comprido, mais grosso no meio-alto, afina no cotovelo
-    "BicepsLongo": dict(
-        contorno=[(-0.7, 0.75), (0.0, 1.0), (0.7, 0.75), (0.95, 0.1), (0.7, -0.6), (0.15, -1.0),
-                  (-0.15, -1.0), (-0.7, -0.6), (-0.95, 0.1)],
-        pico=(0.0, 0.1), meia_u=0.2, meia_v=0.42, prof=0.12, topo=0.36, fundo=0.15),
-    "BicepsCurto": dict(
-        contorno=[(-0.7, 0.75), (0.0, 1.0), (0.7, 0.75), (0.95, 0.1), (0.7, -0.6), (0.15, -1.0),
-                  (-0.15, -1.0), (-0.7, -0.6), (-0.95, 0.1)],
-        pico=(0.0, 0.0), meia_u=0.19, meia_v=0.4, prof=0.12, topo=0.32, fundo=0.14),
-    # deltoide: gota, larga em cima e pontuda embaixo
-    "DeltoideAnterior": dict(
-        contorno=[(-0.9, 0.55), (-0.3, 1.0), (0.4, 1.0), (0.95, 0.5), (0.7, -0.25), (0.15, -1.0),
-                  (-0.15, -1.0), (-0.75, -0.25)],
-        pico=(0.0, 0.25), meia_u=0.28, meia_v=0.32, prof=0.13, topo=0.34, fundo=0.15),
-    "DeltoideLateral": dict(
-        contorno=[(-0.9, 0.55), (-0.3, 1.0), (0.4, 1.0), (0.95, 0.5), (0.7, -0.25), (0.15, -1.0),
-                  (-0.15, -1.0), (-0.75, -0.25)],
-        pico=(0.0, 0.2), meia_u=0.3, meia_v=0.34, prof=0.14, topo=0.4, fundo=0.16),
-    "DeltoidePosterior": dict(
-        contorno=[(-0.9, 0.55), (-0.3, 1.0), (0.4, 1.0), (0.95, 0.5), (0.7, -0.25), (0.15, -1.0),
-                  (-0.15, -1.0), (-0.75, -0.25)],
-        pico=(0.0, 0.25), meia_u=0.28, meia_v=0.32, prof=0.13, topo=0.32, fundo=0.14),
-}
+# Cada peça (lado direito; o esquerdo é espelhado):
+#   musculos: quais músculos fazem ela crescer (média dos que estiverem na lista)
+#   parte, th, y, normal: onde fica no corpo (th: 0 = frente, -90 = lado direito, 180 = costas)
+#   contorno: formato visto de frente, em (lateral, cima) de -1 a 1 (lateral = para fora do corpo)
+#   pico: onde é mais grosso. meia_u / meia_v: meia largura e meia altura no tamanho máximo (studs)
+#   prof: quanto o centro fica para dentro da pele. topo: altura acima do centro. fundo: abaixo.
+#   No tamanho máximo a peça sai (topo - prof) studs para fora da pele.
+#   O topo é uma cúpula arredondada (sem ponta): altura = topo * (1 - r^BORDA)^CURVA.
+BORDA, CURVA = 2.4, 0.5
+
+OVAL = [(-0.95, 0.35), (-0.6, 0.85), (0.0, 1.0), (0.6, 0.85), (0.95, 0.35), (0.95, -0.35),
+        (0.6, -0.85), (0.0, -1.0), (-0.6, -0.85), (-0.95, -0.35)]
+PECAS_DEF = [
+    # Peitoral inteiro (uma peça): borda de cima reta na clavícula, canto de cima indo para o ombro,
+    # borda de baixo bem redonda, mais grosso embaixo e para fora (como na foto de referência).
+    dict(peca="Peitoral", musculos=["PeitoralEsternal", "PeitoralClavicular"],
+         parte="UpperTorso", th=-27, y=1.22, normal=(-0.12, 0.0, 1),
+         contorno=[(-1.0, 0.85), (-0.3, 0.95), (0.45, 0.95), (0.9, 0.8), (1.08, 0.45), (1.0, -0.05),
+                   (0.7, -0.55), (0.25, -0.88), (-0.3, -0.98), (-0.8, -0.85), (-1.05, -0.4), (-1.05, 0.3)],
+         pico=(0.1, -0.2), meia_u=0.5, meia_v=0.42, prof=0.22, topo=0.58, fundo=0.22),
+    # Ombro: 3 peças ovais e redondas que juntas formam a "bola" do ombro.
+    dict(peca="DeltoideAnterior", musculos=["DeltoideAnterior"],
+         parte="RightUpperArm", th=-25, y=1.4, normal=(-0.35, 0.1, 1),
+         contorno=OVAL, pico=(0.0, 0.15), meia_u=0.36, meia_v=0.38, prof=0.17, topo=0.4, fundo=0.18),
+    dict(peca="DeltoideLateral", musculos=["DeltoideLateral"],
+         parte="RightUpperArm", th=-90, y=1.4, normal=(-1, 0.15, 0),
+         contorno=OVAL, pico=(0.0, 0.15), meia_u=0.4, meia_v=0.42, prof=0.18, topo=0.46, fundo=0.2),
+    dict(peca="DeltoidePosterior", musculos=["DeltoidePosterior"],
+         parte="RightUpperArm", th=-155, y=1.4, normal=(-0.35, 0.1, -1),
+         contorno=OVAL, pico=(0.0, 0.15), meia_u=0.36, meia_v=0.38, prof=0.17, topo=0.38, fundo=0.18),
+    # Bíceps: duas cabeças ovais e compridas.
+    dict(peca="BicepsLongo", musculos=["BicepsLongo"],
+         parte="RightUpperArm", th=-25, y=0.92, normal=(-0.25, 0, 1),
+         contorno=OVAL, pico=(0.0, 0.1), meia_u=0.2, meia_v=0.42, prof=0.13, topo=0.38, fundo=0.15),
+    dict(peca="BicepsCurto", musculos=["BicepsCurto"],
+         parte="RightUpperArm", th=18, y=0.9, normal=(0.12, 0, 1),
+         contorno=OVAL, pico=(0.0, 0.05), meia_u=0.19, meia_v=0.4, prof=0.13, topo=0.34, fundo=0.14),
+]
+
+
+def lados():
+    """Lado direito (D) e esquerdo espelhado (E) de cada peça."""
+    for d in PECAS_DEF:
+        n = np.array(d["normal"], float)
+        yield "D", dict(d, dir=n / np.linalg.norm(n))
+        e = dict(d, parte=d["parte"].replace("Right", "Left"), th=-d["th"])
+        n2 = n * np.array([-1, 1, 1])
+        yield "E", dict(e, dir=n2 / np.linalg.norm(n2))
+
+
 N_VOLTA = 56   # pontos em volta do contorno
 N_ANEIS = 14   # anéis do pico até a borda
 
@@ -82,10 +93,8 @@ def catmull_rom_fechado(pontos, n):
 def pecas():
     """Uma peça por cabeça de músculo (lado direito e esquerdo)."""
     saida = []
-    for cab in G.todos_musculos():
-        forma = FORMAS.get(cab["musculo"])
-        if not forma:
-            continue
+    for lado_corpo, cab in lados():
+        forma = cab
         f = G.FORMAS[cab["parte"]]
         c = G.ponto_superficie(f, cab["th"], cab["y"])
         n = cab["dir"]
@@ -111,7 +120,7 @@ def pecas():
         verts, tris = [], []
         # metade de cima (topo) e de baixo (fundo); a borda (r = 1) é compartilhada
         aneis = []
-        for lado, altura, expo in (("topo", forma["topo"], 1.0), ("fundo", -forma["fundo"], 0.5)):
+        for lado, altura, expo in (("topo", forma["topo"], CURVA), ("fundo", -forma["fundo"], 0.5)):
             idx_lado = []
             for i in range(N_ANEIS + 1):
                 r = i / N_ANEIS
@@ -121,7 +130,7 @@ def pecas():
                 linha = []
                 for j in range(N_VOLTA if i > 0 else 1):
                     lc = pico + r * (contorno[j] - pico) if i > 0 else pico
-                    h = altura * max(0.0, 1 - r ** 2) ** expo  # topo em sino: sai da pele suave
+                    h = altura * max(0.0, 1 - r ** BORDA) ** expo  # cúpula redonda, sem ponta
                     w = h + profundidade_pele(lc[0], lc[1])  # acompanha a curva do corpo
                     p = ancora + eu * (lc[0] * sinal_lat * meia_u) + ev * (lc[1] * meia_v) + n * w
                     linha.append(len(verts))
@@ -143,8 +152,8 @@ def pecas():
                         tris.extend([t1, t2])
         P = np.array(verts)
         I = G.orientar(P, np.array(tris, dtype=np.uint32))
-        nome = f"Peca_{cab['osso'][2:]}"  # ex.: Peca_PeitoralEsternal_D
-        saida.append(dict(nome=nome, musculo=cab["musculo"], parte=cab["parte"], ancora=ancora,
+        nome = f"Peca_{cab['peca']}_{lado_corpo}"  # ex.: Peca_Peitoral_D
+        saida.append(dict(nome=nome, musculos=cab["musculos"], parte=cab["parte"], ancora=ancora,
                           P=P, I=I, N=G.normais(P, I)))
     return saida
 
@@ -220,14 +229,15 @@ def escrever_luau(caminho, lista):
         "-- ARQUIVO GERADO por tools/gerar_pecas.py — não edite à mão.",
         "-- Posições no sistema do ARQUIVO (frente = +Z, direita do personagem = -X), em studs.",
         "",
-        "export type Peca = { peca: string, musculo: string, parte: string, ancora: Vector3 }",
+        "export type Peca = { peca: string, musculos: { string }, parte: string, ancora: Vector3 }",
         "",
         "local M = {}",
         "",
         "M.PECAS = {",
     ]
     for p in lista:
-        linhas.append(f'\t{{ peca = "{p["nome"]}", musculo = "{p["musculo"]}", parte = "{p["parte"]}", '
+        lista_m = ", ".join(f'"{x}"' for x in p["musculos"])
+        linhas.append(f'\t{{ peca = "{p["nome"]}", musculos = {{ {lista_m} }}, parte = "{p["parte"]}", '
                       f'ancora = {v3(p["ancora"])} }},')
     linhas += ["} :: { Peca }", "", "-- Onde fica o osso de cada parte do corpo (mesmo arquivo do corpo.glb).", "M.OSSOS = {"]
     partes = sorted({p["parte"] for p in lista})

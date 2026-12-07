@@ -96,12 +96,33 @@ end
 -- Cor do short de academia (o quadril inteiro do corpo novo é o short).
 local COR_SHORT = Color3.fromRGB(200, 35, 35) -- short vermelho
 
+local travas: { [BasePart]: RBXScriptConnection } = setmetatable({}, { __mode = "k" }) :: any
+
+-- Pinta a parte e não deixa ninguém trocar a cor depois (o Roblox às vezes aplica
+-- as cores do avatar depois que o personagem nasce: era isso que deixava a perna escura).
+local function travarCor(parte: BasePart, cor: Color3)
+	parte.Color = cor
+	local antiga = travas[parte]
+	if antiga then
+		antiga:Disconnect()
+	end
+	travas[parte] = parte:GetPropertyChangedSignal("Color"):Connect(function()
+		if parte.Color:ToHex() ~= cor:ToHex() then
+			parte.Color = cor
+		end
+	end)
+end
+
 local function pintar(personagem: Model, cor: Color3)
 	local temCorpoNovo = corpoNovo[personagem] == true
+	local cores = personagem:FindFirstChildOfClass("BodyColors")
+	if cores then
+		cores:Destroy() -- as cores do avatar não valem no nosso corpo
+	end
 	for _, parte in personagem:GetChildren() do
 		if parte:IsA("BasePart") and parte.Name ~= "HumanoidRootPart" then
 			if temCorpoNovo and parte.Name ~= "Head" then
-				-- textura/aparência antiga deixaria a parte com outra cor (ex.: perna escura)
+				-- textura/aparência antiga deixaria a parte com outra cor
 				for _, aparencia in parte:GetChildren() do
 					if aparencia:IsA("SurfaceAppearance") then
 						aparencia:Destroy()
@@ -113,14 +134,8 @@ local function pintar(personagem: Model, cor: Color3)
 					end)
 				end
 			end
-			parte.Color = if temCorpoNovo and parte.Name == "LowerTorso" then COR_SHORT else cor
+			travarCor(parte, if temCorpoNovo and parte.Name == "LowerTorso" then COR_SHORT else cor)
 		end
-	end
-	local cores = personagem:FindFirstChildOfClass("BodyColors")
-	if cores then
-		cores.HeadColor3, cores.TorsoColor3 = cor, cor
-		cores.LeftArmColor3, cores.RightArmColor3 = cor, cor
-		cores.LeftLegColor3, cores.RightLegColor3 = cor, cor
 	end
 	Pecas.pintar(personagem, cor)
 end
@@ -271,8 +286,11 @@ function Corpo.preparar(player: Player, personagem: Model)
 	end
 	tirarRoupas(personagem)
 	local cor = corDaPele(desc)
-	Pecas.montar(personagem, cor)
 	pintar(personagem, cor)
+	local okPecas, erroPecas = pcall(Pecas.montar, personagem, cor)
+	if not okPecas then
+		warn("[Corpo] erro ao montar os músculos:", erroPecas)
+	end
 	print("[Corpo] personagem pronto. Corpo novo:", temCorpoNovo)
 	task.delay(3, function()
 		if personagem.Parent then
