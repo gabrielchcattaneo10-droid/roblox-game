@@ -27,6 +27,7 @@ type Ativa = {
 	ancora: Vector3, -- ponto fixo do crescimento, no sistema da peça (tamanho máximo)
 	tamanho: Vector3,
 	escala: number,
+	corpo: number, -- escala do personagem inteiro (Model:GetScale) usada da última vez
 }
 
 local moldes: { [string]: Molde }? = nil
@@ -107,14 +108,16 @@ local function juntaNaParte(personagem: Model, parte: BasePart, nome: string): (
 	return MEIA_VOLTA * (osso - centro), "centro da parte"
 end
 
-local function ajustar(item: Ativa, escala: number)
-	if math.abs(escala - item.escala) < 1e-3 then
+local function ajustar(item: Ativa, escala: number, corpo: number?)
+	local s = corpo or item.corpo
+	if math.abs(escala - item.escala) < 1e-3 and math.abs(s - item.corpo) < 1e-4 then
 		return
 	end
 	item.escala = escala
-	item.peca.Size = item.tamanho * escala
-	-- o ponto âncora fica parado: o resto cresce em volta dele
-	item.solda.C0 = item.c0 * CFrame.new(item.ancora * (1 - escala))
+	item.corpo = s
+	item.peca.Size = item.tamanho * escala * s
+	-- o ponto âncora fica parado: o resto cresce em volta dele (tudo vezes o tamanho do corpo)
+	item.solda.C0 = CFrame.new(item.c0.Position * s) * item.c0.Rotation * CFrame.new(item.ancora * (1 - escala) * s)
 end
 
 -- Coloca as peças (pequenas) no personagem. Chamar quando ele nasce.
@@ -169,8 +172,9 @@ function Pecas.montar(personagem: Model, cor: Color3)
 			ancora = ancora,
 			tamanho = molde.tamanho,
 			escala = -1,
+			corpo = 1,
 		}
-		ajustar(item, Pecas.ESCALA_MIN)
+		ajustar(item, Pecas.ESCALA_MIN, personagem:GetScale())
 		peca.Parent = pasta
 		table.insert(ativas, item)
 	end
@@ -196,7 +200,7 @@ function Pecas.aplicar(personagem: Model, fracoes: { [string]: number }, pump: {
 		end
 		local g = math.max(soma / math.max(#item.musculos, 1), 0)
 		local escala = Pecas.ESCALA_MIN + (1 - Pecas.ESCALA_MIN) * g -- sem limite: continua crescendo
-		ajustar(item, escala)
+		ajustar(item, escala, personagem:GetScale())
 	end
 end
 
