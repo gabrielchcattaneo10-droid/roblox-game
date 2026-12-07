@@ -85,6 +85,36 @@ function Musculos.fracao(xp: number): number
 	return 1 - math.exp(-math.max(xp, 0) / Musculos.PONTOS_PARA_CRESCER)
 end
 
+-- Progressão de cada músculo (o formato e a direção do crescimento ficam em tools/gerar_corpo.py).
+--   velocidade: 1 = normal, 2 = cresce duas vezes mais rápido
+--   maximo:     tamanho máximo (1 = 100% do que o osso foi feito para crescer)
+--   curva:      1 = cresce rápido no começo; 1.5 = começa devagar e acelera (curva em S suave)
+export type Progressao = { velocidade: number, maximo: number, curva: number }
+Musculos.PROGRESSAO_PADRAO = { velocidade = 1, maximo = 1, curva = 1 } :: Progressao
+Musculos.PROGRESSAO = {
+	PeitoralClavicular = { velocidade = 0.8, maximo = 1, curva = 1.2 },
+	PeitoralEsternal = { velocidade = 1, maximo = 1, curva = 1.2 },
+	BicepsLongo = { velocidade = 1, maximo = 1, curva = 1.1 },
+	BicepsCurto = { velocidade = 1, maximo = 1, curva = 1.1 },
+	DeltoideAnterior = { velocidade = 1, maximo = 1, curva = 1.1 },
+	DeltoideLateral = { velocidade = 0.8, maximo = 1, curva = 1.2 },
+	DeltoidePosterior = { velocidade = 0.7, maximo = 1, curva = 1.2 },
+} :: { [string]: Progressao }
+
+-- Tamanho visual do músculo (0 = como nasceu, 1 = máximo), usando a progressão dele.
+function Musculos.tamanho(musculo: string, xp: number): number
+	local p = Musculos.PROGRESSAO[musculo] or Musculos.PROGRESSAO_PADRAO
+	local f = 1 - math.exp(-math.max(xp, 0) * p.velocidade / Musculos.PONTOS_PARA_CRESCER)
+	return p.maximo * f ^ p.curva
+end
+
+-- Regiões do painel de teste (só no Studio).
+Musculos.REGIOES_TESTE = {
+	Peitoral = { "PeitoralClavicular", "PeitoralEsternal" },
+	Biceps = { "BicepsLongo", "BicepsCurto" },
+	Deltoide = { "DeltoideAnterior", "DeltoideLateral", "DeltoidePosterior" },
+} :: { [string]: { string } }
+
 function Musculos.nivelDaFracao(fracao: number): number
 	return 1 + math.floor((Musculos.NIVEL_MAXIMO - 1) * math.clamp(fracao, 0, 1))
 end

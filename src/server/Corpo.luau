@@ -104,7 +104,7 @@ local function tirarRoupas(personagem: Model)
 end
 
 -- Cor do short de academia (o quadril inteiro do corpo novo é o short).
-local COR_SHORT = Color3.fromRGB(30, 32, 38)
+local COR_SHORT = Color3.fromRGB(200, 35, 35) -- short vermelho
 
 local function pintar(personagem: Model, cor: Color3)
 	local temCorpoNovo = ossosPorPersonagem[personagem] ~= nil

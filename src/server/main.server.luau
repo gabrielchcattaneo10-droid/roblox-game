@@ -4,6 +4,7 @@
 -- mandando "ganhei 1000 de força", porque o cliente não envia nada disso).
 
 local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
@@ -25,11 +26,15 @@ local PUMP_QUEDA = 0.08 -- quanto o inchaço cai a cada 1,5 s
 local ultimaRep: { [Player]: number } = {}
 local pumps: { [Player]: { [string]: number } } = {}
 local contadorReps: { [Player]: number } = {}
+local testeStudio: { [Player]: { [string]: number } } = {} -- painel de teste (só no Studio)
 
-local function fracoes(perfil: Dados.Perfil): { [string]: number }
+local function fracoes(player: Player, perfil: Dados.Perfil): { [string]: number }
 	local resultado = {}
 	for id, xp in perfil.xp do
-		resultado[id] = Musculos.fracao(xp)
+		resultado[id] = Musculos.tamanho(id, xp)
+	end
+	for id, valor in testeStudio[player] or {} do
+		resultado[id] = valor
 	end
 	return resultado
 end
@@ -40,7 +45,7 @@ local function atualizarCorpo(player: Player)
 	if not perfil or not personagem then
 		return
 	end
-	Corpo.aplicar(personagem, fracoes(perfil), pumps[player] or {})
+	Corpo.aplicar(personagem, fracoes(player, perfil), pumps[player] or {})
 end
 
 -- Copia o progresso para atributos do jogador (a tela lê daqui) e para o placar.
@@ -171,7 +176,35 @@ Players.PlayerRemoving:Connect(function(player: Player)
 	ultimaRep[player] = nil
 	pumps[player] = nil
 	contadorReps[player] = nil
+	testeStudio[player] = nil
 end)
+
+-- PAINEL DE TESTE: só existe no Studio. Deixa ver peitoral, bíceps e deltoide em 0%, 50% e 100%.
+if RunService:IsStudio() then
+	local evento = Instance.new("RemoteEvent")
+	evento.Name = "TesteMusculos"
+	evento.Parent = ReplicatedStorage
+	evento.OnServerEvent:Connect(function(player: Player, regiao: unknown, valor: unknown)
+		if regiao == "Real" then
+			testeStudio[player] = nil
+			atualizarCorpo(player)
+			return
+		end
+		if typeof(regiao) ~= "string" or typeof(valor) ~= "number" then
+			return
+		end
+		local musculos = Musculos.REGIOES_TESTE[regiao]
+		if not musculos or (valor ~= 0 and valor ~= 0.5 and valor ~= 1) then
+			return
+		end
+		local t = testeStudio[player] or {}
+		testeStudio[player] = t
+		for _, musculo in musculos do
+			t[musculo] = valor
+		end
+		atualizarCorpo(player)
+	end)
+end
 
 Dados.aoCarregar(function(player: Player, perfil: Dados.Perfil)
 	publicar(player, perfil)

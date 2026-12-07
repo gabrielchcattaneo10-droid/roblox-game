@@ -57,3 +57,12 @@ Para treinar: chegue perto de um aparelho e segure **E**. Cada aparelho treina m
 
 Para o progresso ser salvo no Studio: publique o jogo (**File > Publish to Roblox**) e ligue
 **Game Settings > Security > Enable Studio Access to API Services**.
+
+## Testar o crescimento (protótipo: peitoral, bíceps, deltoide)
+- No Studio, aperte Play: aparece um painel no canto direito. Clique em 0%, 50% ou 100% de cada região
+  e gire a câmera para ver de frente, de lado e de costas. "Real" volta ao seu progresso de verdade.
+- Direção e formato de cada músculo: `tools/gerar_corpo.py` (lista `m(...)`: frente, medial, lateral, cima, baixo,
+  inclinacao, inicial, suavidade). Depois de mudar, rode `python3 tools/gerar_corpo.py assets/corpo.glb src/server/MusculosOssos.luau`
+  e importe o `corpo.glb` de novo.
+- Velocidade, máximo e curva de cada músculo: `Musculos.PROGRESSAO` em `src/shared/Musculos.luau` (não precisa reimportar).
+- Testes automáticos: `python3 tools/testar_musculos.py --imagens /tmp/testes`.
