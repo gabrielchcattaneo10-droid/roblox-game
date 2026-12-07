@@ -1,16 +1,14 @@
 --!strict
--- Corpo do personagem com músculos integrados à pele.
+-- Corpo do personagem.
 --
--- O corpo vem de assets/corpo.glb (importado no Studio como StarterPlayer > StarterCharacter).
--- Ele tem um osso em cada cabeça de músculo. Mover o osso para fora empurra a pele
--- daquela região de forma suave: é a mesma malha e a mesma cor, sem peças coladas.
---
--- Aqui também: tirar as roupas do avatar (fica só o short de academia), usar a cor
--- de pele do jogador em tudo e colocar a cabeça/rosto/cabelo do avatar no corpo.
+-- O corpo vem de assets/corpo.glb (importado no Studio como StarterPlayer > StarterCharacter):
+-- pele lisa, cor da pele do jogador, short vermelho e a cabeça do avatar.
+-- Os músculos são peças sólidas com formato real (Pecas.luau): nascem pequenas DENTRO do corpo
+-- e crescem por igual com o treino, até saírem para fora.
 
 local Players = game:GetService("Players")
 
-local OSSOS = require(script.Parent:WaitForChild("MusculosOssos"))
+local Pecas = require(script.Parent:WaitForChild("Pecas"))
 
 local Corpo = {}
 
@@ -34,16 +32,7 @@ local ROUPAS: { [Enum.AccessoryType]: boolean } = {
 	[Enum.AccessoryType.Shoulder] = true,
 }
 
-type OssoPronto = {
-	bone: Bone,
-	musculo: string,
-	repouso: CFrame,
-	deslocaLocal: Vector3,
-	eixoLocal: Vector3,
-	angulo: number,
-}
-
-local ossosPorPersonagem: { [Model]: { OssoPronto } } = setmetatable({}, { __mode = "k" }) :: any
+local corpoNovo: { [Model]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 local descricoes: { [number]: HumanoidDescription } = {}
 local avisouSemCorpo = false
 
@@ -107,7 +96,7 @@ end
 local COR_SHORT = Color3.fromRGB(200, 35, 35) -- short vermelho
 
 local function pintar(personagem: Model, cor: Color3)
-	local temCorpoNovo = ossosPorPersonagem[personagem] ~= nil
+	local temCorpoNovo = corpoNovo[personagem] == true
 	for _, parte in personagem:GetChildren() do
 		if parte:IsA("BasePart") and parte.Name ~= "HumanoidRootPart" then
 			parte.Color = if temCorpoNovo and parte.Name == "LowerTorso" then COR_SHORT else cor
@@ -119,6 +108,7 @@ local function pintar(personagem: Model, cor: Color3)
 		cores.LeftArmColor3, cores.RightArmColor3 = cor, cor
 		cores.LeftLegColor3, cores.RightLegColor3 = cor, cor
 	end
+	Pecas.pintar(personagem, cor)
 end
 
 -- Coloca a cabeça do avatar do jogador (com rosto e cabelo) no nosso corpo.
@@ -191,71 +181,20 @@ local function trocarCabeca(personagem: Model, player: Player)
 	modelo:Destroy()
 end
 
-local function prepararOssos(personagem: Model): { OssoPronto }?
-	local raiz = personagem:FindFirstChild("HumanoidRootPart")
-	if not raiz or not raiz:IsA("BasePart") then
-		return nil
-	end
-	local lista: { OssoPronto } = {}
-	for _, info in OSSOS do
-		local bone = personagem:FindFirstChild(info.osso, true)
-		if not bone or not bone:IsA("Bone") then
-			continue
-		end
-		-- direção pensada no sistema do personagem -> sistema do osso pai
-		local pai = bone.Parent
-		local cframePai: CFrame
-		if pai and pai:IsA("Bone") then
-			cframePai = pai.WorldCFrame
-		elseif pai and pai:IsA("BasePart") then
-			cframePai = pai.CFrame
-		else
-			continue
-		end
-		local function paraPai(v: Vector3): Vector3
-			return cframePai:VectorToObjectSpace(raiz.CFrame:VectorToWorldSpace(v))
-		end
-		table.insert(lista, {
-			bone = bone,
-			musculo = info.musculo,
-			repouso = bone.CFrame,
-			deslocaLocal = paraPai(info.desloca),
-			eixoLocal = paraPai(info.eixo),
-			angulo = info.angulo,
-		})
-	end
-	-- diagnóstico no Output
-	local nomes = {}
-	local totalBones = 0
+-- O corpo novo (assets/corpo.glb) tem ossos (Bones). O corpo padrão do Roblox não tem.
+local function detectarCorpoNovo(personagem: Model): boolean
+	local total = 0
 	for _, d in personagem:GetDescendants() do
 		if d:IsA("Bone") then
-			totalBones += 1
-			if #nomes < 6 then
-				table.insert(nomes, d.Name)
-			end
+			total += 1
 		end
 	end
-	print(
-		string.format(
-			"[Corpo] ossos de músculo encontrados: %d de %d. Bones no personagem: %d (ex.: %s)",
-			#lista,
-			#OSSOS,
-			totalBones,
-			table.concat(nomes, ", ")
-		)
-	)
-	if #lista == 0 then
-		if not avisouSemCorpo then
-			avisouSemCorpo = true
-			warn(
-				"[Corpo] O personagem não tem os ossos de músculo. Importe assets/corpo.glb e coloque "
-					.. "em StarterPlayer com o nome StarterCharacter (veja o README)."
-			)
-		end
-		return nil
+	print(string.format("[Corpo] bones no personagem: %d", total))
+	if total == 0 and not avisouSemCorpo then
+		avisouSemCorpo = true
+		warn("[Corpo] Corpo novo não encontrado. Importe assets/corpo.glb como StarterPlayer > StarterCharacter (veja o README).")
 	end
-	ossosPorPersonagem[personagem] = lista
-	return lista
+	return total > 0
 end
 
 -- Ajusta a altura do quadril para os pés tocarem o chão (evita pernas flutuando).
@@ -285,9 +224,8 @@ end
 function Corpo.preparar(player: Player, personagem: Model)
 	personagem:WaitForChild("HumanoidRootPart", 10)
 	personagem:WaitForChild("UpperTorso", 10)
-	-- guarda a posição de repouso dos ossos antes de qualquer mudança
-	ossosPorPersonagem[personagem] = nil
-	local temCorpoNovo = prepararOssos(personagem) ~= nil
+	local temCorpoNovo = detectarCorpoNovo(personagem)
+	corpoNovo[personagem] = temCorpoNovo or nil
 	if temCorpoNovo then
 		local humanoid = personagem:FindFirstChildOfClass("Humanoid")
 		if humanoid then
@@ -304,7 +242,9 @@ function Corpo.preparar(player: Player, personagem: Model)
 		warn("[Corpo] não deu para trocar a cabeça:", erro)
 	end
 	tirarRoupas(personagem)
-	pintar(personagem, corDaPele(desc))
+	local cor = corDaPele(desc)
+	Pecas.montar(personagem, cor)
+	pintar(personagem, cor)
 	print("[Corpo] personagem pronto. Corpo novo:", temCorpoNovo)
 end
 
@@ -316,19 +256,7 @@ end
 
 -- fracoes: quanto cada músculo já cresceu (0 a 1). pump: inchaço atual (0 a 1).
 function Corpo.aplicar(personagem: Model, fracoes: { [string]: number }, pump: { [string]: number })
-	local lista = ossosPorPersonagem[personagem]
-	if not lista then
-		return
-	end
-	for _, item in lista do
-		if item.bone.Parent == nil then
-			continue
-		end
-		local g = math.clamp((fracoes[item.musculo] or 0) + (pump[item.musculo] or 0) * PUMP_EXTRA, 0, 1.1)
-		-- o osso anda e inclina: o músculo inteiro cresce (largura, altura e volume)
-		local giro = if item.angulo > 0 then CFrame.fromAxisAngle(item.eixoLocal, item.angulo * g) else CFrame.identity
-		item.bone.CFrame = CFrame.new(item.repouso.Position + item.deslocaLocal * g) * giro * item.repouso.Rotation
-	end
+	Pecas.aplicar(personagem, fracoes, pump, PUMP_EXTRA)
 end
 
 Players.PlayerRemoving:Connect(function(player: Player)
