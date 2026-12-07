@@ -117,7 +117,9 @@ Musculos.REGIOES_TESTE = {
 	Triceps = { "TricepsLongo", "TricepsLateral", "TricepsMedial" },
 	Antebraco = { "Braquiorradial", "FlexoresAntebraco", "ExtensoresAntebraco" },
 } :: { [string]: { string } }
-Musculos.ORDEM_TESTE = { "Peitoral", "Biceps", "Deltoide", "Costas", "Triceps", "Antebraco" }
+-- "Todos" = todos os músculos do jogo de uma vez.
+Musculos.REGIOES_TESTE.Todos = table.clone(Musculos.LISTA)
+Musculos.ORDEM_TESTE = { "Todos", "Peitoral", "Biceps", "Deltoide", "Costas", "Triceps", "Antebraco" }
 
 function Musculos.nivelDaFracao(fracao: number): number
 	return 1 + math.floor((Musculos.NIVEL_MAXIMO - 1) * math.clamp(fracao, 0, 1))

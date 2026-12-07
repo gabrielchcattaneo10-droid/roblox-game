@@ -54,7 +54,7 @@ cresce por igual conforme você treina. Quando fica grande, sai para fora do cor
    e arraste para dentro de **StarterPlayer**.
 3. Músculos: **Import 3D** de novo > escolha `assets/musculos.glb` (Rig Type: **No Rig**, Studs).
    Renomeie o modelo para `Musculos` e arraste para dentro de **ServerStorage**. Não mexa nas peças dentro dele.
-4. Salve (**Ctrl+S**) e aperte **Play**. No Output deve aparecer `[Músculos] peças encontradas: 31 de 31`.
+4. Salve (**Ctrl+S**) e aperte **Play**. No Output deve aparecer `[Músculos] peças encontradas: 33 de 33`.
 
 Para treinar: chegue perto de um aparelho e segure **E**. Cada aparelho treina músculos diferentes
 (a lista está em `src/shared/Musculos.luau`).
@@ -64,7 +64,8 @@ Para o progresso ser salvo no Studio: publique o jogo (**File > Publish to Roblo
 
 ## Testar o crescimento (protótipo: peitoral, bíceps, deltoide)
 - No Studio, aperte Play: aparece um painel no canto direito. Clique em 0%, 50% ou 100% de cada região
-  e gire a câmera para ver de frente, de lado e de costas. "Real" volta ao seu progresso de verdade.
+  e gire a câmera para ver de frente, de lado e de costas. "Todos" mexe em todos os músculos de uma vez.
+  "Real" volta ao seu progresso de verdade.
 - Formato e tamanho de cada peça: `FORMAS` em `tools/gerar_pecas.py` (contorno, pico, meia_u, meia_v,
   prof = quanto fica para dentro, topo = altura). Depois de mudar, rode
   `python3 tools/gerar_pecas.py assets/musculos.glb src/server/MusculosPecas.luau` e importe o `musculos.glb` de novo.
