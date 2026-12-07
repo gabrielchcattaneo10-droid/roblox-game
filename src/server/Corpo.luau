@@ -230,6 +230,28 @@ local function prepararOssos(personagem: Model): { OssoPronto }?
 	return lista
 end
 
+-- Ajusta a altura do quadril para os pés tocarem o chão (evita pernas flutuando).
+local function ajustarAltura(personagem: Model)
+	local humanoid = personagem:FindFirstChildOfClass("Humanoid")
+	local raiz = personagem:FindFirstChild("HumanoidRootPart")
+	if not humanoid or not raiz or not raiz:IsA("BasePart") then
+		return
+	end
+	local menor = math.huge
+	for _, nome in { "LeftFoot", "RightFoot" } do
+		local pe = personagem:FindFirstChild(nome)
+		if pe and pe:IsA("BasePart") then
+			menor = math.min(menor, pe.Position.Y - pe.Size.Y / 2)
+		end
+	end
+	if menor < math.huge then
+		local altura = (raiz.Position.Y - raiz.Size.Y / 2) - menor
+		if altura > 0.2 and altura < 20 then
+			humanoid.HipHeight = altura
+		end
+	end
+end
+
 -- Chamar quando o personagem nasce. Pode demorar um pouco (baixa o avatar).
 function Corpo.preparar(player: Player, personagem: Model)
 	personagem:WaitForChild("HumanoidRootPart", 10)
@@ -237,6 +259,9 @@ function Corpo.preparar(player: Player, personagem: Model)
 	-- guarda a posição de repouso dos ossos antes de qualquer mudança
 	ossosPorPersonagem[personagem] = nil
 	local temCorpoNovo = prepararOssos(personagem) ~= nil
+	if temCorpoNovo then
+		ajustarAltura(personagem)
+	end
 
 	local desc = descricaoDoJogador(player)
 	tirarRoupas(personagem)
