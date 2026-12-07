@@ -224,6 +224,26 @@ local function prepararOssos(personagem: Model): { OssoPronto }?
 			angulo = info.angulo,
 		})
 	end
+	-- diagnóstico no Output
+	local nomes = {}
+	local totalBones = 0
+	for _, d in personagem:GetDescendants() do
+		if d:IsA("Bone") then
+			totalBones += 1
+			if #nomes < 6 then
+				table.insert(nomes, d.Name)
+			end
+		end
+	end
+	print(
+		string.format(
+			"[Corpo] ossos de músculo encontrados: %d de %d. Bones no personagem: %d (ex.: %s)",
+			#lista,
+			#OSSOS,
+			totalBones,
+			table.concat(nomes, ", ")
+		)
+	)
 	if #lista == 0 then
 		if not avisouSemCorpo then
 			avisouSemCorpo = true
@@ -279,11 +299,13 @@ function Corpo.preparar(player: Player, personagem: Model)
 
 	local desc = descricaoDoJogador(player)
 	tirarRoupas(personagem)
-	if temCorpoNovo then
-		trocarCabeca(personagem, player)
-		tirarRoupas(personagem)
+	local ok, erro = pcall(trocarCabeca, personagem, player)
+	if not ok then
+		warn("[Corpo] não deu para trocar a cabeça:", erro)
 	end
+	tirarRoupas(personagem)
 	pintar(personagem, corDaPele(desc))
+	print("[Corpo] personagem pronto. Corpo novo:", temCorpoNovo)
 end
 
 -- Chamar de novo se o Roblox colocar roupas depois (CharacterAppearanceLoaded).
