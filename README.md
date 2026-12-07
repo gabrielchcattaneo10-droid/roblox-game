@@ -30,40 +30,35 @@ Edite os arquivos em `src/` no seu editor: o Studio atualiza sozinho enquanto o 
 
 - `src/server/Academia.luau` → constrói a academia e os 9 aparelhos (aparece quando você aperta **Play**)
 - `src/server/Corpo.luau` → corpo do personagem: tira as roupas, usa a cor de pele e a cabeça do avatar e faz os músculos crescerem
-- `src/server/Pecas.luau` → os músculos sólidos: coloca cada peça dentro do corpo e faz ela crescer
-- `src/server/MusculosPecas.luau` → onde fica cada peça (gerado, não editar)
 - `src/server/Dados.luau` → salva o progresso de cada jogador
 - `src/server/main.server.luau` → liga tudo e cuida do treino
 - `src/shared/Musculos.luau` → regras: lista de músculos, o que cada aparelho treina, velocidade de crescimento
 - `src/client/main.client.luau` → tela com os níveis
-- `assets/molde_100.glb` → o modelo do Gabriel: é assim que o personagem fica com 100% dos músculos
-- `assets/corpo.glb` → corpo magro (o modelo encolhido onde tem músculo) com ossos R15
-- `assets/musculos.glb` → as peças de músculo: o topo de cada uma é a pele do modelo
-- `tools/gerar_molde.py` → script que gera os dois arquivos a partir do modelo
+- `src/client/pele.client.luau` → faz a pele crescer onde tem músculo (EditableMesh)
+- `src/shared/MusculosPele.luau` → dados da pele que cresce (gerado, não editar)
+- `assets/molde_100.glb` → o modelo do Gabriel (a referência do 100%)
+- `assets/corpo.glb` → corpo magro com ossos R15 (é o StarterCharacter)
+- `assets/corpo_magro.npz` → o corpo magro feito no Blender (guardado para não precisar do Blender sempre)
+- `tools/gerar_molde.py` → gera o `corpo.glb` e o `MusculosPele.luau`
+- `tools/blender_magro.py` → monta no Blender o corpo magro de pessoa normal e encaixa o modelo nele
 
 ### Como os músculos funcionam
 
-**Jeito atual ("pele", `Corpo.MODO_MUSCULOS`):** a própria pele do personagem cresce onde há músculo,
-do corpo magro até ficar igual ao modelo, e continua crescendo depois. Como é a pele (com os ossos dela),
-nada se separa quando ele anda. Isso usa EditableMesh: no Studio ligue
-**Game Settings > Security > Allow Mesh / Image APIs** (o jogo precisa estar publicado). O Output mostra
-`[Pele] pele pronta em 8 partes`. Os dados ficam em `src/shared/MusculosPele.luau` (gerado) e o código em
-`src/client/pele.client.luau`.
+O personagem nasce magro, com corpo de pessoa normal. A própria pele cresce onde há músculo (peito,
+ombros, braços, costas, abdômen, glúteo, coxas, panturrilhas), até o 100% parecido com o modelo
+(peito e ombro crescem mais para os lados, tanquinho e sulcos mais marcados), e depois continua
+crescendo devagar. Como é a pele (com os ossos dela), nada se separa quando ele anda.
 
-**Jeito antigo ("pecas", reserva):** O personagem nasce magro. Cada músculo (peitoral, 3 do ombro, bíceps, tríceps, antebraço, trapézio,
-dorsal, abdômen, oblíquos) é uma peça sólida recortada do modelo. Ela começa bem pequena, escondida
-dentro do corpo, e cresce por igual conforme você treina. Com 100% fica exatamente igual ao modelo.
-A cor é a da sua pele.
+Isso usa EditableMesh: no Studio ligue **Game Settings > Security > Allow Mesh / Image APIs**
+(o jogo precisa estar publicado). O Output mostra `[Pele] pele pronta em 14 partes`.
 
 ### Colocar o corpo e os músculos no jogo (só uma vez, ou quando eles mudarem)
 
-1. Apague o **StarterPlayer > StarterCharacter** antigo e o **ServerStorage > Musculos** antigo (se existirem).
+1. Apague o **StarterPlayer > StarterCharacter** antigo (e o **ServerStorage > Musculos**, se existir).
 2. Corpo: aba **Home** > **Import 3D** > escolha `~/Documentos/roblox-game/assets/corpo.glb`.
    Confira **Rig Type = R15** e **Studs**, clique em **Import**. Renomeie o modelo para `StarterCharacter`
    e arraste para dentro de **StarterPlayer**.
-3. Músculos: **Import 3D** de novo > escolha `assets/musculos.glb` (Rig Type: **No Rig**, Studs).
-   Renomeie o modelo para `Musculos` e arraste para dentro de **ServerStorage**. Não mexa nas peças dentro dele.
-4. Salve (**Ctrl+S**) e aperte **Play**. No Output deve aparecer `[Músculos] peças encontradas: 26 de 26`.
+3. Salve (**Ctrl+S**) e aperte **Play**.
 
 Para treinar: chegue perto de um aparelho e segure **E**. Cada aparelho treina músculos diferentes
 (a lista está em `src/shared/Musculos.luau`).
@@ -72,14 +67,14 @@ Para o progresso ser salvo no Studio: publique o jogo (**File > Publish to Roblo
 **Game Settings > Security > Enable Studio Access to API Services**.
 
 ## Testar o crescimento
-- No Studio, aperte Play: aparece um painel no canto direito. Clique em 0%, 50% ou 100% de cada região
+- No Studio, aperte Play: aparece um painel no canto direito. Clique em 0%, 50%, 100% ou 200% de cada região
   e gire a câmera para ver de frente, de lado e de costas. "Todos" mexe em todos os músculos de uma vez.
   "Real" volta ao seu progresso de verdade.
-- Região e quanto cada músculo encolhe no corpo magro: `MUSCULOS` em `tools/gerar_molde.py` (alvo, normal,
-  meia_u, meia_v, murchar). Depois de mudar, rode
-  `python3 tools/gerar_molde.py assets/corpo.glb assets/musculos.glb src/server/MusculosPecas.luau`
-  e importe o `corpo.glb` e o `musculos.glb` de novo.
-- Tamanho inicial (escondido): `Pecas.ESCALA_MIN` em `src/server/Pecas.luau`. Não há limite: depois do modelo
-  o músculo continua crescendo devagar (`Musculos.CRESCIMENTO_SEM_FIM`).
+- Formato: corpo magro em `tools/blender_magro.py` (formas ao longo do esqueleto); regiões dos músculos,
+  `MENOS_FRENTE`, `DEFINICAO`, `TANQUINHO` e `DEPOIS_DO_100` em `tools/gerar_molde.py`. Depois de mudar, rode
+  `python3 tools/gerar_molde.py assets/corpo.glb` e importe o `corpo.glb` de novo. Se mudar o corpo magro,
+  apague `assets/corpo_magro.npz` antes (precisa do Blender: `python3 -m venv /opt/bpy-venv &&
+  /opt/bpy-venv/bin/pip install bpy`).
+- Não há limite: depois do 100% o músculo continua crescendo devagar (`Musculos.CRESCIMENTO_SEM_FIM`).
 - Velocidade, máximo e curva de cada músculo: `Musculos.PROGRESSAO` em `src/shared/Musculos.luau` (não precisa reimportar).
-- Imagens 0% / 50% / 100% / modelo, de frente, de lado e de costas: `python3 tools/ver_molde.py /tmp/ver.png`.
+- Imagens 0% / 50% / 100% / 200% / modelo, de frente, de lado e de costas: `python3 tools/ver_molde.py /tmp/ver.png`.
