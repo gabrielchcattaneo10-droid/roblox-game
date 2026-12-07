@@ -168,7 +168,7 @@ task.spawn(function()
 	local caixa = Instance.new("Frame")
 	caixa.AnchorPoint = Vector2.new(1, 0)
 	caixa.Position = UDim2.new(1, -12, 0, 60)
-	caixa.Size = UDim2.fromOffset(230, 150)
+	caixa.Size = UDim2.fromOffset(230, 260)
 	caixa.BackgroundColor3 = Color3.fromRGB(20, 20, 24)
 	caixa.BackgroundTransparency = 0.25
 	caixa.Parent = gui
@@ -193,7 +193,7 @@ task.spawn(function()
 			(b :: any).Activated:Connect(aoClicar)
 		end
 	end
-	for _, regiao in { "Peitoral", "Biceps", "Deltoide" } do
+	for _, regiao in Musculos.ORDEM_TESTE do
 		botao(regiao, Color3.new(), nil)
 		for _, valor in { 0, 0.5, 1 } do
 			botao(`{valor * 100}%`, Color3.fromRGB(60, 90, 160), function()
