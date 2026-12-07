@@ -35,7 +35,7 @@ Edite os arquivos em `src/` no seu editor: o Studio atualiza sozinho enquanto o 
 - `src/server/main.server.luau` → liga tudo e cuida do treino
 - `src/shared/Musculos.luau` → regras: lista de músculos, o que cada aparelho treina, velocidade de crescimento
 - `src/client/main.client.luau` → tela com os níveis
-- `assets/corpo.glb` → corpo 3D único (pele lisa + short de academia) com um osso em cada cabeça de músculo
+- `assets/corpo.glb` → corpo 3D único (pele + short de academia no quadril) com ossos em cada cabeça de músculo
 - `tools/gerar_corpo.py` → script que gera o `corpo.glb` e o `MusculosOssos.luau`
 
 ### Como os músculos funcionam
