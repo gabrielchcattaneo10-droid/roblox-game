@@ -100,6 +100,7 @@ MUSCULOS = [
          alvo=(-0.65, 3.85, 0.1), normal=(-0.9, 0, 0.35), meia_u=0.25, meia_v=0.32, contorno=OVAL, murchar=0.2),
 ]
 LIMIAR = 0.004       # abaixo disso a pele não afunda (studs)
+MISTURA_JUNTAS = 16  # quanto a pele mistura os ossos perto das juntas (dobra lisa ao andar)
 LISO = 80            # vezes que os amassados do corpo magro são apagados
 ALISAR = 60          # vezes que o corpo magro é alisado sem encolher
 FOLGA_BAIXO = 0.03   # o fundo da peça fica um pouco para dentro do corpo magro
@@ -217,7 +218,7 @@ def pesos_pele(partes, arestas, n):
     idx = {p: i for i, p in enumerate(PARTES)}
     W = np.zeros((n, len(PARTES)))
     W[np.arange(n), [idx[p] for p in partes]] = 1.0
-    W = M.suavizar(W, arestas, n, 4)
+    W = M.suavizar(W, arestas, n, MISTURA_JUNTAS)
     lista = []
     for k in range(n):
         top = np.argsort(-W[k])[:4]

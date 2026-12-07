@@ -10,6 +10,7 @@ local Players = game:GetService("Players")
 local StarterPlayer = game:GetService("StarterPlayer")
 
 local Pecas = require(script.Parent:WaitForChild("Pecas"))
+local Musculos = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Musculos"))
 
 local Corpo = {}
 
@@ -227,6 +228,9 @@ local function diagnostico(personagem: Model)
 	for _, p in personagem:GetChildren() do
 		if p:IsA("BasePart") and p.Name ~= "HumanoidRootPart" then
 			local extra = if p:FindFirstChildWhichIsA("SurfaceAppearance") then " +SurfaceAppearance" else ""
+			if p:IsA("MeshPart") and not p.HasSkinnedMesh then
+				extra ..= " SEM-PELE-ELASTICA"
+			end
 			table.insert(partes, string.format("%s=%s%s", p.Name, p.Color:ToHex(), extra))
 		end
 	end
@@ -306,7 +310,19 @@ function Corpo.limparRoupas(player: Player, personagem: Model)
 end
 
 -- fracoes: quanto cada músculo já cresceu (0 a 1). pump: inchaço atual (0 a 1).
+-- Quanto o personagem inteiro cresce junto com os músculos (0.25 = 25% maior com tudo em 100%).
+Corpo.CRESCIMENTO_CORPO = 0.25
+
 function Corpo.aplicar(personagem: Model, fracoes: { [string]: number }, pump: { [string]: number })
+	-- o corpo todo acompanha os músculos (média de todos, sem contar o pump)
+	local soma = 0
+	for _, musculo in Musculos.LISTA do
+		soma += fracoes[musculo] or 0
+	end
+	local alvo = 1 + Corpo.CRESCIMENTO_CORPO * soma / math.max(#Musculos.LISTA, 1)
+	if math.abs(personagem:GetScale() - alvo) > 0.005 then
+		personagem:ScaleTo(alvo)
+	end
 	Pecas.aplicar(personagem, fracoes, pump, PUMP_EXTRA)
 end
 
