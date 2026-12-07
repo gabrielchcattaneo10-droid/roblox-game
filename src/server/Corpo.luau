@@ -14,6 +14,12 @@ local Musculos = require(game:GetService("ReplicatedStorage"):WaitForChild("Shar
 
 local Corpo = {}
 
+-- Como os músculos aparecem:
+--   "pele"  = a própria pele cresce (sem emendas ao andar). Precisa de EditableMesh: no Studio,
+--             Game Settings > Security > "Allow Mesh / Image APIs" ligado.
+--   "pecas" = peças sólidas soldadas por cima do corpo (jeito antigo, reserva).
+Corpo.MODO_MUSCULOS = "pele"
+
 -- Inchaço depois do treino ("pump"): soma até isso à fração do músculo.
 local PUMP_EXTRA = 0.12
 
@@ -291,9 +297,14 @@ function Corpo.preparar(player: Player, personagem: Model)
 	tirarRoupas(personagem)
 	local cor = corDaPele(desc)
 	pintar(personagem, cor)
-	local okPecas, erroPecas = pcall(Pecas.montar, personagem, cor)
-	if not okPecas then
-		warn("[Corpo] erro ao montar os músculos:", erroPecas)
+	if Corpo.MODO_MUSCULOS == "pele" then
+		-- a pele cresce no próprio jogador (src/client/pele.client.luau): nada de peças por cima
+		personagem:SetAttribute("MusculosPele", true)
+	else
+		local okPecas, erroPecas = pcall(Pecas.montar, personagem, cor)
+		if not okPecas then
+			warn("[Corpo] erro ao montar os músculos:", erroPecas)
+		end
 	end
 	print("[Corpo] personagem pronto. Corpo novo:", temCorpoNovo)
 	task.delay(3, function()
@@ -309,7 +320,7 @@ function Corpo.limparRoupas(player: Player, personagem: Model)
 	pintar(personagem, corDaPele(descricaoDoJogador(player)))
 end
 
--- fracoes: quanto cada músculo já cresceu (0 a 1). pump: inchaço atual (0 a 1).
+-- fracoes: quanto cada músculo já cresceu (0 = magro, 1 = igual ao modelo, depois continua). pump: inchaço (0 a 1).
 -- Quanto o personagem inteiro cresce junto com os músculos (0.25 = 25% maior com tudo em 100%).
 Corpo.CRESCIMENTO_CORPO = 0.25
 
@@ -323,7 +334,18 @@ function Corpo.aplicar(personagem: Model, fracoes: { [string]: number }, pump: {
 	if math.abs(personagem:GetScale() - alvo) > 0.005 then
 		personagem:ScaleTo(alvo)
 	end
-	Pecas.aplicar(personagem, fracoes, pump, PUMP_EXTRA)
+	if Corpo.MODO_MUSCULOS == "pele" then
+		-- cada jogador lê estes valores e faz a pele crescer
+		for _, musculo in Musculos.LISTA do
+			local valor = (fracoes[musculo] or 0) + (pump[musculo] or 0) * PUMP_EXTRA
+			valor = math.floor(valor * 1000 + 0.5) / 1000
+			if personagem:GetAttribute("M_" .. musculo) ~= valor then
+				personagem:SetAttribute("M_" .. musculo, valor)
+			end
+		end
+	else
+		Pecas.aplicar(personagem, fracoes, pump, PUMP_EXTRA)
+	end
 end
 
 Players.PlayerRemoving:Connect(function(player: Player)

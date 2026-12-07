@@ -107,6 +107,7 @@ FOLGA_BAIXO = 0.03   # o fundo da peça fica um pouco para dentro do corpo magro
 SOBRA = 0.012        # quanto a faixa emprestada do vizinho fica afundada
 ESCALA_MIN = 0.2     # igual a Pecas.ESCALA_MIN (tamanho com 0%)
 N_VOLTA = 56
+ESCALA_PELE = 10000  # posições da pele em décimos de milésimo de stud
 LIMITE_TRIANGULOS = 20000  # máximo por malha no Roblox
 
 
@@ -288,7 +289,7 @@ def construir():
         mapa = -np.ones(len(V), np.int64)
         mapa[usados] = np.arange(len(usados))
         corpo[nome] = dict(P=base[usados], N=Nb[usados], I=mapa[sel].astype(np.uint32),
-                           pesos=[pesos[k] for k in usados])
+                           pesos=[pesos[k] for k in usados], idx=usados)
     Vh, Ih = malhas["Roblox_Style_Head"]
     corpo["Head"] = dict(P=Vh, N=M.normais(Vh, Ih), I=Ih.astype(np.uint32), pesos=[[("Head", 1.0)]] * len(Vh))
 
@@ -321,7 +322,7 @@ def construir():
         ancora = ancora_dentro(base[usados].mean(0), -Ns[usados].mean(0), P, base, Nbase)
         lista.append(dict(nome=f"Peca_{m['peca']}_{m['lado']}", musculos=m["musculos"], parte=m["parte"],
                           ancora=ancora, P=P, I=Ip, N=normais_peca(P, Ip, N[usados])))
-    return corpo, lista, dict(V=V, I=I, base=base, afunda=afunda)
+    return corpo, lista, dict(V=V, I=I, base=base, afunda=afunda, W=W, musculos=musculos)
 
 
 def escrever_luau(caminho, lista, corpo):
@@ -361,17 +362,79 @@ def escrever_luau(caminho, lista, corpo):
         fp.write("\n".join(linhas))
 
 
+def escrever_pele(caminho, corpo, info):
+    """Dados para a pele crescer no jogo (src/shared/MusculosPele.luau).
+
+    Para cada parte do corpo, cada ponto da pele que cresce: posição no corpo magro, quanto anda até
+    ficar igual ao modelo (100%) e os 2 músculos que mandam nele. Tudo em base64 (inteiros de 16 bits).
+    """
+    import base64
+    V, base, W = info["V"], info["base"], info["W"]
+    grupos = info["musculos"]
+    linhas = [
+        "--!strict",
+        "-- ARQUIVO GERADO por tools/gerar_molde.py — não edite à mão.",
+        "-- Pele que cresce: para cada parte, registros de 15 bytes (base64):",
+        "--   x, y, z do corpo magro e dx, dy, dz até o modelo (int16, / ESCALA), músculo 1, músculo 2 (u8, índice",
+        "--   em GRUPOS a partir de 1) e mistura (u8, 0 = só o 1, 255 = só o 2). Posições no sistema do ARQUIVO.",
+        "",
+        "local M = {}",
+        "",
+        f"M.ESCALA = {ESCALA_PELE}",
+        "",
+        "-- Cada grupo cresce com a média destes músculos.",
+        "M.GRUPOS = {",
+    ]
+    for g in grupos:
+        lista_m = ", ".join(f'"{x}"' for x in g["musculos"])
+        linhas.append(f'\t{{ nome = "{g["peca"]}_{g["lado"]}", musculos = {{ {lista_m} }} }},')
+    linhas += ["} :: { { nome: string, musculos: { string } } }", "", "M.PARTES = {"]
+    total = 0
+    for nome, d in corpo.items():
+        if "idx" not in d:
+            continue
+        idx = d["idx"]
+        delta = V[idx] - base[idx]
+        mexe = np.linalg.norm(delta, axis=1) > LIMIAR
+        if not mexe.any():
+            continue
+        ids = idx[mexe]
+        w = W[ids]
+        top = np.argsort(-w, axis=1)[:, :2]
+        w1 = w[np.arange(len(ids)), top[:, 0]]
+        w2 = w[np.arange(len(ids)), top[:, 1]]
+        mistura = np.where(w1 + w2 > 0, w2 / np.maximum(w1 + w2, 1e-9), 0)
+        reg = np.zeros(len(ids), dtype=[("p", "<i2", 3), ("d", "<i2", 3), ("m", "u1", 2), ("b", "u1")])
+        reg["p"] = np.round(base[ids] * ESCALA_PELE)
+        reg["d"] = np.round(delta[mexe] * ESCALA_PELE)
+        reg["m"] = top + 1
+        reg["b"] = np.round(mistura * 255)
+        texto = base64.b64encode(reg.tobytes()).decode()
+        P = d["P"]
+        mn, mx = P.min(0), P.max(0)
+        linhas.append(f'\t{nome} = {{ n = {len(ids)}, minimo = Vector3.new({mn[0]:.4f}, {mn[1]:.4f}, {mn[2]:.4f}), '
+                      f'maximo = Vector3.new({mx[0]:.4f}, {mx[1]:.4f}, {mx[2]:.4f}),')
+        linhas.append(f'\t\tdados = "{texto}" }},')
+        total += len(ids)
+    linhas += ["} :: { [string]: { n: number, minimo: Vector3, maximo: Vector3, dados: string } }", "", "return M", ""]
+    with open(caminho, "w") as fp:
+        fp.write("\n".join(linhas))
+    return total
+
+
 def main():
     corpo_glb, musc_glb, luau = sys.argv[1:4]
-    corpo, lista, _ = construir()
+    corpo, lista, info = construir()
     G.OSSOS = OSSOS
     G.escrever_glb(corpo_glb, corpo, [])
     GP.escrever_glb(musc_glb, lista)
     escrever_luau(luau, lista, corpo)
+    raiz = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+    n = escrever_pele(os.path.join(raiz, "src", "shared", "MusculosPele.luau"), corpo, info)
+    print(f"  pele que cresce: {n} pontos")
     for nome, d in corpo.items():
         print(f"  {nome}: {len(d['I'])} triângulos")
     # conferências: limite do Roblox por malha e nomes de músculo existentes no jogo
-    raiz = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
     regras = open(os.path.join(raiz, "src", "shared", "Musculos.luau")).read()
     for d in list(corpo.values()) + lista:
         assert len(d["I"]) < LIMITE_TRIANGULOS, "malha com triângulos demais para o Roblox"
