@@ -1,14 +1,11 @@
-"""Gera o corpo do personagem (corpo.glb): um corpo R15 liso, com pele única
-e um osso em cada cabeça de músculo. Mover um osso de músculo para fora
-empurra a pele daquela região de forma suave, sem emendas.
-
-Também gera src/shared/MusculosOssos.luau com a direção e o deslocamento
-máximo de cada osso de músculo.
+"""Gera o corpo do personagem (corpo.glb): um corpo R15 liso, com pele única e short.
+Os músculos são peças sólidas à parte (tools/gerar_pecas.py). A lista MUSCULOS abaixo
+diz onde cada músculo fica no corpo (usada pelas peças).
 
 Convenção do arquivo (exigida pelo Roblox): personagem olha para +Z, cima = +Y.
 A direita do personagem fica em -X. Unidades em studs.
 
-Uso: python3 tools/gerar_corpo.py <arquivo.glb> <arquivo_luau> [pasta_previa]
+Uso: python3 tools/gerar_corpo.py <arquivo.glb>
 """
 import io
 import json
@@ -406,8 +403,13 @@ def construir_short(perna):
         del FORMAS["_short"]
 
 
+# Os músculos agora são peças sólidas (tools/gerar_pecas.py) que crescem por inteiro.
+# Com False, o corpo não tem ossos de músculo: a pele fica lisa e não é puxada.
+OSSOS_DE_MUSCULO = False
+
+
 def construir_corpo():
-    cabecas = todos_musculos()
+    cabecas = todos_musculos() if OSSOS_DE_MUSCULO else []
     partes = {}
     tr_base = transformacoes_base(cabecas)
     for nome in FORMAS:
@@ -597,10 +599,11 @@ def escrever_luau(caminho, cabecas):
 
 
 def main():
-    glb, luau = sys.argv[1], sys.argv[2]
+    glb = sys.argv[1]
     partes, cabecas = construir_corpo()
     escrever_glb(glb, partes, cabecas)
-    escrever_luau(luau, cabecas)
+    if len(sys.argv) > 2:
+        escrever_luau(sys.argv[2], cabecas)
     tris = sum(len(d["I"]) for d in partes.values())
     nossos = sum(len(c["ossos"]) for c in cabecas)
     print(f"{len(partes)} partes, {tris} triângulos, {nossos} ossos de músculo")

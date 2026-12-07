@@ -1,0 +1,188 @@
+--!strict
+-- Músculos sólidos: cada cabeça de músculo é uma peça com formato real (assets/musculos.glb).
+-- Ela nasce bem pequena DENTRO do corpo e cresce por igual (mesma proporção em tudo)
+-- a partir de um ponto fixo lá dentro. Quando cresce bastante, sai para fora e aparece.
+--
+-- Precisa das peças importadas no Studio: Import 3D de assets/musculos.glb, e o modelo
+-- vai para ServerStorage com o nome "Musculos" (veja o README).
+
+local ServerStorage = game:GetService("ServerStorage")
+
+local Dados = require(script.Parent:WaitForChild("MusculosPecas"))
+
+local Pecas = {}
+
+-- Tamanho da peça: ESCALA_MIN com 0 pontos (escondida), 1 com o músculo no máximo.
+Pecas.ESCALA_MIN = 0.2
+-- Limite de segurança (Musculos.PROGRESSAO.maximo pode passar de 1).
+Pecas.ESCALA_LIMITE = 1.8
+
+-- Arquivo (frente = +Z) -> personagem (frente = -Z): meia-volta em Y.
+local MEIA_VOLTA = CFrame.Angles(0, math.pi, 0)
+
+type Molde = { peca: MeshPart, noArquivo: CFrame, tamanho: Vector3 }
+type Ativa = {
+	peca: MeshPart,
+	solda: Weld,
+	musculo: string,
+	c0: CFrame, -- lugar da peça (tamanho máximo) em relação à parte do corpo
+	ancora: Vector3, -- ponto fixo do crescimento, no sistema da peça (tamanho máximo)
+	tamanho: Vector3,
+	escala: number,
+}
+
+local moldes: { [string]: Molde }? = nil
+local avisou = false
+local ativasPorPersonagem: { [Model]: { Ativa } } = setmetatable({}, { __mode = "k" }) :: any
+
+local function avisar(texto: string)
+	if not avisou then
+		avisou = true
+		warn("[Músculos] " .. texto)
+	end
+end
+
+local function parteDe(pasta: Instance, nome: string): BasePart?
+	local p = pasta:FindFirstChild(nome, true)
+	return if p and p:IsA("BasePart") then p else nil
+end
+
+-- Lê as peças em ServerStorage.Musculos e descobre como o Roblox posicionou o arquivo
+-- (usando as 3 peças de referência Ref_O, Ref_X e Ref_Y).
+local function carregarMoldes(): { [string]: Molde }?
+	if moldes then
+		return moldes
+	end
+	local pasta = ServerStorage:FindFirstChild("Musculos")
+	if not pasta then
+		avisar("Não achei ServerStorage > Musculos. Importe assets/musculos.glb (veja o README).")
+		return nil
+	end
+	local refO, refX, refY = parteDe(pasta, "Ref_O"), parteDe(pasta, "Ref_X"), parteDe(pasta, "Ref_Y")
+	if not refO or not refX or not refY then
+		avisar("As peças Ref_O, Ref_X e Ref_Y não estão em ServerStorage > Musculos. Importe o musculos.glb de novo.")
+		return nil
+	end
+	local o = refO.Position
+	local vx = refX.Position - o
+	local vy = refY.Position - o
+	local k = vx.Magnitude / (Dados.REFERENCIAS.Ref_X - Dados.REFERENCIAS.Ref_O).Magnitude
+	if k < 1e-3 then
+		avisar("Peças de referência no mesmo lugar: importe o musculos.glb de novo.")
+		return nil
+	end
+	local arquivo = CFrame.fromMatrix(o, vx.Unit, vy.Unit)
+	local lista: { [string]: Molde } = {}
+	local achadas = 0
+	for _, info in Dados.PECAS do
+		local p = pasta:FindFirstChild(info.peca, true)
+		if p and p:IsA("MeshPart") then
+			local rel = arquivo:ToObjectSpace(p.CFrame)
+			lista[info.peca] = {
+				peca = p,
+				noArquivo = rel.Rotation + rel.Position / k,
+				tamanho = p.Size / k,
+			}
+			achadas += 1
+		end
+	end
+	print(string.format("[Músculos] peças encontradas: %d de %d (escala da importação %.2f)", achadas, #Dados.PECAS, k))
+	moldes = lista
+	return lista
+end
+
+local function acharBone(personagem: Model, nome: string): Bone?
+	for _, d in personagem:GetDescendants() do
+		if d:IsA("Bone") and d.Name == nome then
+			return d
+		end
+	end
+	return nil
+end
+
+local function ajustar(item: Ativa, escala: number)
+	if math.abs(escala - item.escala) < 1e-3 then
+		return
+	end
+	item.escala = escala
+	item.peca.Size = item.tamanho * escala
+	-- o ponto âncora fica parado: o resto cresce em volta dele
+	item.solda.C0 = item.c0 * CFrame.new(item.ancora * (1 - escala))
+end
+
+-- Coloca as peças (pequenas) no personagem. Chamar quando ele nasce.
+function Pecas.montar(personagem: Model, cor: Color3)
+	local antiga = personagem:FindFirstChild("MusculosPecas")
+	if antiga then
+		antiga:Destroy()
+	end
+	ativasPorPersonagem[personagem] = nil
+	local m = carregarMoldes()
+	if not m then
+		return
+	end
+	local pasta = Instance.new("Folder")
+	pasta.Name = "MusculosPecas"
+	local ativas: { Ativa } = {}
+	for _, info in Dados.PECAS do
+		local molde = m[info.peca]
+		local parte = personagem:FindFirstChild(info.parte)
+		if not molde or not parte or not parte:IsA("BasePart") then
+			continue
+		end
+		-- sistema do arquivo -> sistema da parte, usando o osso da parte como referência
+		local bone = acharBone(personagem, info.parte)
+		local ossoNaParte = if bone then parte.CFrame:PointToObjectSpace(bone.WorldPosition) else Vector3.zero
+		local arquivoParaParte = CFrame.new(ossoNaParte) * MEIA_VOLTA * CFrame.new(-Dados.OSSOS[info.parte])
+		local c0 = arquivoParaParte * molde.noArquivo
+		local ancora = c0:PointToObjectSpace(arquivoParaParte * info.ancora)
+
+		local peca = molde.peca:Clone()
+		peca.Name = info.peca
+		peca.Anchored = false
+		peca.CanCollide = false
+		peca.CanTouch = false
+		peca.CanQuery = false
+		peca.Massless = true
+		peca.Color = cor
+		peca.Material = parte.Material
+		local solda = Instance.new("Weld")
+		solda.Part0 = parte
+		solda.Part1 = peca
+		solda.Parent = peca
+		local item: Ativa = {
+			peca = peca,
+			solda = solda,
+			musculo = info.musculo,
+			c0 = c0,
+			ancora = ancora,
+			tamanho = molde.tamanho,
+			escala = -1,
+		}
+		ajustar(item, Pecas.ESCALA_MIN)
+		peca.Parent = pasta
+		table.insert(ativas, item)
+	end
+	pasta.Parent = personagem
+	ativasPorPersonagem[personagem] = ativas
+end
+
+function Pecas.pintar(personagem: Model, cor: Color3)
+	for _, item in ativasPorPersonagem[personagem] or {} do
+		item.peca.Color = cor
+	end
+end
+
+-- fracoes: tamanho de cada músculo (0 a 1, ou mais se o máximo passar de 1). pump: inchaço (0 a 1).
+function Pecas.aplicar(personagem: Model, fracoes: { [string]: number }, pump: { [string]: number }, pumpExtra: number)
+	for _, item in ativasPorPersonagem[personagem] or {} do
+		if item.peca.Parent == nil then
+			continue
+		end
+		local g = math.max((fracoes[item.musculo] or 0) + (pump[item.musculo] or 0) * pumpExtra, 0)
+		local escala = math.min(Pecas.ESCALA_MIN + (1 - Pecas.ESCALA_MIN) * g, Pecas.ESCALA_LIMITE)
+		ajustar(item, escala)
+	end
+end
+
+return Pecas
