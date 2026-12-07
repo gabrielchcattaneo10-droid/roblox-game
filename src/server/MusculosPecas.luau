@@ -30,6 +30,13 @@ M.OSSOS = {
 	UpperTorso = Vector3.new(0.0000, 0.2000, 0.0000),
 } :: { [string]: Vector3 }
 
+-- Centro da caixa de cada parte do corpo (o Roblox costuma pôr a origem da parte aí).
+M.CENTROS = {
+	LeftUpperArm = Vector3.new(1.0237, 1.0900, 0.0000),
+	RightUpperArm = Vector3.new(-1.0237, 1.0900, 0.0000),
+	UpperTorso = Vector3.new(0.0000, 1.0600, 0.0394),
+} :: { [string]: Vector3 }
+
 -- Peças de referência (para medir a importação).
 M.REFERENCIAS = {
 	Ref_O = Vector3.new(0.0000, 0.0000, 0.0000),

@@ -91,13 +91,22 @@ local function carregarMoldes(): { [string]: Molde }?
 	return lista
 end
 
-local function acharBone(personagem: Model, nome: string): Bone?
+-- Onde fica a junta da parte (o "osso" dela no arquivo), no sistema da própria parte.
+-- 1) junta Motor6D que move a parte (C1); 2) Bone com o nome da parte; 3) centro da caixa da parte.
+local function juntaNaParte(personagem: Model, parte: BasePart, nome: string): (Vector3, string)
 	for _, d in personagem:GetDescendants() do
-		if d:IsA("Bone") and d.Name == nome then
-			return d
+		if d:IsA("Motor6D") and d.Part1 == parte then
+			return d.C1.Position, "Motor6D " .. d.Name
 		end
 	end
-	return nil
+	for _, d in personagem:GetDescendants() do
+		if d:IsA("Bone") and d.Name == nome then
+			return parte.CFrame:PointToObjectSpace(d.WorldPosition), "Bone"
+		end
+	end
+	local centro = Dados.CENTROS[nome]
+	local osso = Dados.OSSOS[nome]
+	return MEIA_VOLTA * (osso - centro), "centro da parte"
 end
 
 local function ajustar(item: Ativa, escala: number)
@@ -124,6 +133,7 @@ function Pecas.montar(personagem: Model, cor: Color3)
 	local pasta = Instance.new("Folder")
 	pasta.Name = "MusculosPecas"
 	local ativas: { Ativa } = {}
+	local fontes: { [string]: string } = {}
 	for _, info in Dados.PECAS do
 		local molde = m[info.peca]
 		local parte = personagem:FindFirstChild(info.parte)
@@ -131,8 +141,11 @@ function Pecas.montar(personagem: Model, cor: Color3)
 			continue
 		end
 		-- sistema do arquivo -> sistema da parte, usando o osso da parte como referência
-		local bone = acharBone(personagem, info.parte)
-		local ossoNaParte = if bone then parte.CFrame:PointToObjectSpace(bone.WorldPosition) else Vector3.zero
+		local ossoNaParte, fonte = juntaNaParte(personagem, parte, info.parte)
+		if not fontes[info.parte] then
+			fontes[info.parte] = fonte
+			print(string.format("[Músculos] %s: junta por %s em %s", info.parte, fonte, tostring(ossoNaParte)))
+		end
 		local arquivoParaParte = CFrame.new(ossoNaParte) * MEIA_VOLTA * CFrame.new(-Dados.OSSOS[info.parte])
 		local c0 = arquivoParaParte * molde.noArquivo
 		local ancora = c0:PointToObjectSpace(arquivoParaParte * info.ancora)
