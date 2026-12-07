@@ -108,67 +108,53 @@ for a in list(ARTICULACOES):
         ARTICULACOES.append((a[0].replace("Right", "Left"), a[1].replace("Right", "Left"), a[2], a[3]))
 
 # ---------------------------------------------------------------------------
-# Músculos: (id, parte, theta centro em graus, y centro, meia-abertura theta, meia-altura y,
-#            direção (x,y,z), deslocamento máximo em studs)
+# CONFIGURAÇÃO DOS MÚSCULOS
+#
+# Cada cabeça de músculo tem parâmetros próprios, nos eixos LOCAIS do músculo:
+#   frente  = quanto a pele sobe para fora do corpo no máximo (studs)  -> profundidade
+#   medial  = quanto o contorno abre em direção ao meio do corpo (studs)
+#   lateral = quanto o contorno abre para o lado de fora (studs)
+#   cima / baixo = quanto o contorno abre para cima / para baixo (studs)
+#   (não existe "trás": nenhum osso empurra para dentro do corpo)
+#   inclinacao = quanto as bordas giram (graus): faz a sombra do músculo aumentar com o crescimento
+#   inicial = volume inicial (0 a 1): o formato já aparece pequeno no corpo de quem nunca treinou
+#   borda / cheio = forma: borda alta = contorno bem marcado; cheio alto = meio mais estufado
+#   suavidade = quanto o músculo influencia a pele vizinha além do contorno (0 = nada)
+# Região (limite anatômico): centro (theta, y) e tamanho (meia-abertura theta, meia-altura y).
+# Fora da região o peso do osso é zero, então o músculo não invade os vizinhos nem as costas.
 # theta: 0 = frente (+Z), -90 = lado direito do personagem (-X), 180 = costas.
-# Definidos para o lado direito; o esquerdo é espelhado. lado "C" = centro (sem espelho).
+# Definidos para o lado direito; o esquerdo é espelhado.
 MUSCULOS = []
 
 
-def m(musculo, parte, th, y, dth, dy, direcao, dmax, centro=False, borda=2.6, cheio=1.4):
-    """borda: quanto maior, mais marcada a borda do músculo. cheio: quanto maior, mais "cheio" no meio."""
+def m(musculo, parte, th, y, dth, dy, normal, frente, medial=0.0, lateral=0.0, cima=0.0, baixo=0.0,
+      inclinacao=22, inicial=0.2, borda=2.6, cheio=1.3, suavidade=0.0, centro=False):
     MUSCULOS.append(dict(musculo=musculo, parte=parte, th=th, y=y, dth=dth, dy=dy,
-                         dir=np.array(direcao, float) / np.linalg.norm(direcao), dmax=dmax, centro=centro,
-                         borda=borda, cheio=cheio))
+                         dir=np.array(normal, float) / np.linalg.norm(normal), dmax=frente,
+                         medial=medial, lateral=lateral, cima=cima, baixo=baixo,
+                         ang=math.radians(inclinacao), inicial=inicial, borda=borda, cheio=cheio,
+                         suavidade=suavidade, centro=centro))
 
 
-# Tronco
-m("PeitoralClavicular", "UpperTorso", -27, 1.45, 30, 0.12, (-0.2, 0.15, 1), 0.16)
-m("PeitoralEsternal", "UpperTorso", -27, 1.16, 32, 0.24, (-0.15, -0.05, 1), 0.30)
-for yy in (0.86, 0.63, 0.41):
-    m("Abdomen", "UpperTorso", -10, yy, 9, 0.1, (0, 0, 1), 0.06)
-m("Abdomen", "LowerTorso", -10, 0.12, 9, 0.16, (0, 0, 1), 0.05)
-m("Obliquos", "UpperTorso", -78, 0.55, 22, 0.3, (-1, 0, 0.25), 0.08)
-m("Dorsal", "UpperTorso", -135, 1.0, 32, 0.38, (-0.8, 0, -0.6), 0.30)
-m("Trapezio", "UpperTorso", 180, 1.45, 38, 0.25, (0, 0.2, -1), 0.18, centro=True)
-m("TrapezioSuperior", "UpperTorso", -90, 1.76, 40, 0.12, (-0.3, 1, -0.1), 0.12)
-m("Gluteo", "LowerTorso", -148, -0.15, 34, 0.3, (-0.2, -0.1, -1), 0.25)
-# Braço
-m("DeltoideAnterior", "RightUpperArm", -15, 1.5, 45, 0.22, (-0.25, 0.1, 1), 0.14)
-m("DeltoideLateral", "RightUpperArm", -90, 1.42, 45, 0.3, (-1, -0.05, 0), 0.18)
-m("DeltoidePosterior", "RightUpperArm", -165, 1.5, 45, 0.22, (-0.25, 0.1, -1), 0.12)
-m("BicepsLongo", "RightUpperArm", -25, 0.95, 28, 0.35, (-0.25, 0, 1), 0.22)
-m("BicepsCurto", "RightUpperArm", 25, 0.92, 28, 0.33, (0.2, 0, 1), 0.19)
-m("TricepsLateral", "RightUpperArm", -130, 1.15, 30, 0.25, (-0.6, 0, -0.8), 0.13)
-m("TricepsLongo", "RightUpperArm", 160, 1.0, 35, 0.35, (0.3, 0, -1), 0.22)
-m("TricepsMedial", "RightUpperArm", 180, 0.62, 30, 0.14, (0, 0, -1), 0.07)
-# Antebraço
-m("Braquiorradial", "RightLowerArm", -45, 0.25, 35, 0.3, (-0.7, 0, 0.7), 0.11)
-m("FlexoresAntebraco", "RightLowerArm", 30, 0.15, 40, 0.35, (0.3, 0, 1), 0.09)
-m("ExtensoresAntebraco", "RightLowerArm", -160, 0.15, 45, 0.35, (-0.3, 0, -1), 0.08)
-# Coxa
-m("RetoFemoral", "RightUpperLeg", 0, -0.65, 22, 0.42, (0, 0, 1), 0.22)
-m("VastoLateral", "RightUpperLeg", -55, -0.7, 30, 0.4, (-0.5, 0, 0.85), 0.2)
-m("VastoMedial", "RightUpperLeg", 45, -1.0, 28, 0.2, (0.6, 0, 0.8), 0.18)
-m("Adutores", "RightUpperLeg", 100, -0.45, 30, 0.3, (1, 0, 0), 0.08)
-m("BicepsFemoral", "RightUpperLeg", -150, -0.7, 28, 0.38, (-0.4, 0, -1), 0.14)
-m("Semitendinoso", "RightUpperLeg", 160, -0.75, 28, 0.36, (0.3, 0, -1), 0.12)
-# Panturrilha
-m("GastrocnemioLateral", "RightLowerLeg", -150, -1.6, 30, 0.25, (-0.3, 0, -1), 0.13)
-m("GastrocnemioMedial", "RightLowerLeg", 155, -1.65, 30, 0.28, (0.3, 0, -1), 0.15)
-m("Soleo", "RightLowerLeg", 180, -1.95, 60, 0.18, (0, 0, -1), 0.07)
-m("TibialAnterior", "RightLowerLeg", -20, -1.6, 22, 0.3, (-0.3, 0, 1), 0.06)
+# PROTÓTIPO: só peitoral, bíceps e deltoide (como pedido). Os outros entram depois.
+# Peitoral: muita profundidade para frente, lateral moderada, quase nada para o meio, zero para trás.
+m("PeitoralClavicular", "UpperTorso", -27, 1.45, 30, 0.12, (-0.2, 0.15, 1), frente=0.14,
+  medial=0.01, lateral=0.05, cima=0.03, baixo=0.0, inclinacao=18, borda=2.6, cheio=1.3, suavidade=0.2)
+m("PeitoralEsternal", "UpperTorso", -27, 1.16, 32, 0.24, (-0.15, -0.05, 1), frente=0.27,
+  medial=0.015, lateral=0.08, cima=0.0, baixo=0.05, inclinacao=26, borda=3.2, cheio=1.15, suavidade=0.2)
+# Bíceps: cresce na frente do braço; o contorno não chega no tríceps (região só na frente).
+m("BicepsLongo", "RightUpperArm", -25, 0.95, 28, 0.35, (-0.25, 0, 1), frente=0.22,
+  medial=0.01, lateral=0.04, cima=0.03, baixo=0.03, inclinacao=24, borda=2.4, cheio=1.4)
+m("BicepsCurto", "RightUpperArm", 25, 0.92, 28, 0.33, (0.2, 0, 1), frente=0.19,
+  medial=0.04, lateral=0.01, cima=0.03, baixo=0.03, inclinacao=22, borda=2.4, cheio=1.4)
+# Deltoide: três cabeças em volta do ombro, cada uma empurra para o seu lado.
+m("DeltoideAnterior", "RightUpperArm", -15, 1.5, 45, 0.22, (-0.25, 0.1, 1), frente=0.14,
+  medial=0.03, lateral=0.03, cima=0.02, baixo=0.04, inclinacao=18)
+m("DeltoideLateral", "RightUpperArm", -90, 1.42, 45, 0.3, (-1, -0.05, 0), frente=0.20,
+  medial=0.04, lateral=0.04, cima=0.03, baixo=0.05, inclinacao=20)
+m("DeltoidePosterior", "RightUpperArm", -165, 1.5, 45, 0.22, (-0.25, 0.1, -1), frente=0.12,
+  medial=0.03, lateral=0.03, cima=0.02, baixo=0.04, inclinacao=18)
 
-# Nível usado para "assar" as normais (luz e sombra) dos músculos.
-# Ossos que só se movem não mudam a iluminação no Roblox, então gravamos as
-# normais de um corpo levemente treinado para a definição aparecer.
-# Corpo inicial já com o formato dos músculos, pequeno (fração gravada na forma de repouso).
-# Os ossos fazem o resto: final = G_BASE + (1 - G_BASE) * treino.
-G_BASE = 0.25
-
-# Músculos grandes usam 5 ossos (centro + 4 bordas) para crescer em todas as direções.
-ESPALHAR = 0.22  # quanto o contorno abre para os lados (fração da largura do músculo)
-INCLINAR = math.radians(24)  # quanto as bordas inclinam (faz a sombra do músculo aumentar)
 LADOS = {"L": (1, 0), "N": (0, 1), "O": (-1, 0), "S": (0, -1)}  # direções no plano (u = volta, v = altura)
 
 
@@ -204,16 +190,24 @@ def todos_musculos():
             ev = normalizar(np.array([0, 1.0, 0]) - n[1] * n)
             largura_u = np.linalg.norm(du) / 2 * e["dth"]  # meia-largura em studs
             largura_v = e["dy"]
-            grande = e["dth"] >= 25 and e["dy"] >= 0.18
-            e["multi"] = grande
+            e["multi"] = True
+            # +u aponta para o meio do corpo (medial) ou para fora (lateral)?
+            u_medial = (-np.sign(c[0]) * eu[0]) > 0 if abs(c[0]) > 1e-6 else True
+            abre = {
+                "L": e["medial"] if u_medial else e["lateral"],
+                "O": e["lateral"] if u_medial else e["medial"],
+                "N": e["cima"],
+                "S": e["baixo"],
+            }
             ossos = [dict(nome=nome, tipo="centro", pos=c, T=n * e["dmax"], eixo=np.array([1.0, 0, 0]), ang=0.0)]
-            if grande:
-                for chave, (su, sv) in LADOS.items():
-                    t = normalizar(eu * su + ev * sv)
-                    ext = largura_u if su else largura_v
-                    eixo = normalizar(np.cross(n, t))
-                    ossos.append(dict(nome=f"{nome}_{chave}", tipo=chave, pos=c + t * ext * 0.6,
-                                      T=n * e["dmax"] * 0.45 + t * ext * ESPALHAR, eixo=eixo, ang=INCLINAR))
+            for chave, (su, sv) in LADOS.items():
+                t = normalizar(eu * su + ev * sv)
+                ext = largura_u if su else largura_v
+                eixo = normalizar(np.cross(n, t))
+                # osso da borda fica no contorno: gira em volta dele, então a pele de dentro sobe
+                # e nada é empurrado para dentro do corpo
+                ossos.append(dict(nome=f"{nome}_{chave}", tipo=chave, pos=c + t * ext,
+                                  T=n * e["dmax"] * 0.4 + t * abre[chave], eixo=eixo, ang=e["ang"]))
             e["ossos"] = ossos
             saida.append(e)
     return saida
@@ -308,7 +302,7 @@ def pesos_parte(nome, ys, ths, cabecas):
         u = ((ths - cab["th"] + 180) % 360 - 180) / cab["dth"]
         v = (ys - cab["y"]) / cab["dy"]
         r = np.sqrt(u * u + v * v)
-        w = forma_musculo(r, cab["borda"], cab["cheio"]) * 0.98
+        w = forma_musculo(r / (1 + cab["suavidade"]), cab["borda"], cab["cheio"]) * 0.98
         phi = np.arctan2(v, u)
         for k in np.nonzero(w > 1e-3)[0]:
             wk = min(w[k], base[k])
@@ -344,12 +338,13 @@ def rotacao(eixo, ang):
                      [z * x * C - y * s_, z * y * C + x * s_, c + z * z * C]])
 
 
-def transformacoes(cabecas, g, origem_extra=0.0):
-    """osso -> (origem, R, t) para crescimento g, girando em volta da origem do osso."""
+def transformacoes_base(cabecas):
+    """Forma inicial: cada músculo no seu volume inicial."""
     tr = {}
     for cab in cabecas:
+        g = cab["inicial"]
         for o in cab["ossos"]:
-            tr[o["nome"]] = (o["pos"] + o["T"] * origem_extra, rotacao(o["eixo"], o["ang"] * g), o["T"] * g)
+            tr[o["nome"]] = (o["pos"], rotacao(o["eixo"], o["ang"] * g), o["T"] * g)
     return tr
 
 
@@ -414,7 +409,7 @@ def construir_short(perna):
 def construir_corpo():
     cabecas = todos_musculos()
     partes = {}
-    tr_base = transformacoes(cabecas, G_BASE)
+    tr_base = transformacoes_base(cabecas)
     for nome in FORMAS:
         P, ys, ths, I = construir_parte(nome)
         I = orientar(P, I)
@@ -438,10 +433,10 @@ def construir_corpo():
 def transformacoes_jogo(cabecas, g):
     """Igual ao Roblox: a partir do corpo de repouso, ossos já na posição de G_BASE."""
     tr = {}
-    k = (1 - G_BASE) * g
     for cab in cabecas:
+        k = (1 - cab["inicial"]) * (g if not isinstance(g, dict) else g.get(cab["musculo"], 0))
         for o in cab["ossos"]:
-            tr[o["nome"]] = (o["pos"] + o["T"] * G_BASE, rotacao(o["eixo"], o["ang"] * k), o["T"] * k)
+            tr[o["nome"]] = (o["pos"] + o["T"] * cab["inicial"], rotacao(o["eixo"], o["ang"] * k), o["T"] * k)
     return tr
 
 
@@ -476,7 +471,7 @@ def escrever_glb(caminho, partes, cabecas):
     for cab in cabecas:
         for o in cab["ossos"]:
             # osso fica onde o músculo está no corpo inicial, filho do osso da parte
-            globais[o["nome"]] = o["pos"] + o["T"] * G_BASE
+            globais[o["nome"]] = o["pos"] + o["T"] * cab["inicial"]
             pais[o["nome"]] = cab["parte"]
             nomes_ossos.append(o["nome"])
     indice = {n: i for i, n in enumerate(nomes_ossos)}
@@ -589,12 +584,12 @@ def escrever_luau(caminho, cabecas):
     conv = np.array([-1, 1, -1])  # arquivo (+Z frente) -> Roblox (-Z frente)
     for cab in cabecas:
         for o in cab["ossos"]:
-            t = o["T"] * (1 - G_BASE) * conv
+            t = o["T"] * (1 - cab["inicial"]) * conv
             e = o["eixo"] * conv
             linhas.append(
                 f'\t{{ osso = "{o["nome"]}", musculo = "{cab["musculo"]}", '
                 f"desloca = Vector3.new({t[0]:.4f}, {t[1]:.4f}, {t[2]:.4f}), "
-                f"eixo = Vector3.new({e[0]:.4f}, {e[1]:.4f}, {e[2]:.4f}), angulo = {o['ang'] * (1 - G_BASE):.4f} }},"
+                f"eixo = Vector3.new({e[0]:.4f}, {e[1]:.4f}, {e[2]:.4f}), angulo = {o['ang'] * (1 - cab['inicial']):.4f} }},"
             )
     linhas += ["}", "", "return OSSOS", ""]
     with open(caminho, "w") as fp:

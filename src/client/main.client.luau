@@ -151,3 +151,58 @@ player:GetAttributeChangedSignal("UltimaRep"):Connect(function()
 end)
 
 tela.Parent = playerGui
+
+-- PAINEL DE TESTE DOS MÚSCULOS (só aparece no Studio)
+-- Clique para ver cada região em 0%, 50% e 100%. Gire a câmera para ver de frente, de lado e de costas.
+task.spawn(function()
+	if not game:GetService("RunService"):IsStudio() then
+		return
+	end
+	local evento = ReplicatedStorage:WaitForChild("TesteMusculos", 10)
+	if not evento or not evento:IsA("RemoteEvent") then
+		return
+	end
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "TesteMusculos"
+	gui.ResetOnSpawn = false
+	local caixa = Instance.new("Frame")
+	caixa.AnchorPoint = Vector2.new(1, 0)
+	caixa.Position = UDim2.new(1, -12, 0, 60)
+	caixa.Size = UDim2.fromOffset(230, 150)
+	caixa.BackgroundColor3 = Color3.fromRGB(20, 20, 24)
+	caixa.BackgroundTransparency = 0.25
+	caixa.Parent = gui
+	local grade = Instance.new("UIGridLayout")
+	grade.CellSize = UDim2.fromOffset(52, 28)
+	grade.CellPadding = UDim2.fromOffset(4, 4)
+	grade.SortOrder = Enum.SortOrder.LayoutOrder
+	grade.Parent = caixa
+	local ordem = 0
+	local function botao(texto: string, cor: Color3, aoClicar: (() -> ())?)
+		ordem += 1
+		local b = Instance.new(if aoClicar then "TextButton" else "TextLabel") :: TextLabel
+		b.LayoutOrder = ordem
+		b.Text = texto
+		b.TextScaled = true
+		b.Font = Enum.Font.GothamBold
+		b.TextColor3 = Color3.new(1, 1, 1)
+		b.BackgroundColor3 = cor
+		b.BackgroundTransparency = if aoClicar then 0 else 1
+		b.Parent = caixa
+		if aoClicar then
+			(b :: any).Activated:Connect(aoClicar)
+		end
+	end
+	for _, regiao in { "Peitoral", "Biceps", "Deltoide" } do
+		botao(regiao, Color3.new(), nil)
+		for _, valor in { 0, 0.5, 1 } do
+			botao(`{valor * 100}%`, Color3.fromRGB(60, 90, 160), function()
+				evento:FireServer(regiao, valor)
+			end)
+		end
+	end
+	botao("Real", Color3.fromRGB(60, 140, 80), function()
+		evento:FireServer("Real")
+	end)
+	gui.Parent = playerGui
+end)
