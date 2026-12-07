@@ -1,10 +1,10 @@
-"""Gera o corpo do jogo e a pele que cresce.
+"""Gera o corpo do jogo e a pele que cresce, a partir do modelo do Gabriel (assets/molde_100.glb).
 
 Ideia:
-  - Corpo: o corpo humano do MakeHuman (CC0, assets/makehuman/, tools/makehuman.py), com axilas abertas e
-    pernas separadas, encaixado no esqueleto R15 do jogo. Vai para assets/corpo.glb (15 partes com ossos).
-  - Pele que cresce (src/shared/MusculosPele.luau): para cada ponto, o caminho do corpo normal (0%) até o
-    fisiculturista (100%: músculo do MakeHuman no máximo, mais grosso) e o músculo que manda nele.
+  - Corpo magro: um corpo de pessoa normal feito no Blender (tools/blender_magro.py), com a MESMA malha do
+    modelo encaixada nele. Vai para assets/corpo.glb, dividido nas 15 partes R15 com ossos.
+  - Pele que cresce (src/shared/MusculosPele.luau): para cada ponto, o caminho do corpo magro até o 100%
+    (o modelo, com peito/ombro menos para frente e mais definição) e o músculo que manda nele.
     O jogo move a pele no próprio personagem (src/client/pele.client.luau).
 
 Uso: python3 -I tools/gerar_molde.py assets/corpo.glb
@@ -18,7 +18,6 @@ import numpy as np  # noqa: E402
 
 import gerar_corpo as G  # noqa: E402  (escrever_glb do corpo)
 import gerar_pecas as GP  # noqa: E402  (escrever_glb das peças, referências, contorno)
-import makehuman as MH  # noqa: E402
 import molde as M  # noqa: E402
 
 # ---------------------------------------------------------------------------
@@ -104,13 +103,12 @@ LIMIAR = 0.004       # abaixo disso a pele não cresce (studs)
 MISTURA_JUNTAS = 16  # quanto a pele mistura os ossos perto das juntas (dobra lisa ao andar)
 MISTURA_GRUPOS = 6   # quanto um músculo se mistura com o vizinho na borda
 MENOS_FRENTE = 0.45  # peito e ombro da frente: tira isso do quanto crescem para frente
-DEFINICAO = 0.3      # realce dos sulcos entre músculos (0 = igual ao MakeHuman)
-FORCA_100 = 1.5      # músculo do MakeHuman no 100% (1 = o máximo dele)
-ENGROSSAR_100 = {"Torso": (1.3, 1.25), "braco": 1.75, "antebraco": 1.5, "coxa": 1.4, "canela": 1.3}
-DEPOIS_DO_100 = 0.8  # quanto cresce a cada 100% a mais, comparado com o caminho até o 100%
+DEFINICAO = 0.7      # realce dos sulcos do modelo (0 = igual ao modelo)
+DEPOIS_DO_100 = 0.6  # quanto cresce a cada 100% a mais, comparado com o caminho até o 100%
 TANQUINHO = 0.035    # fundura das linhas do tanquinho (studs)
 COLUNA = 0.03        # fundura do sulco da coluna (studs)
 N_VOLTA = 56         # pontos no contorno de cada músculo
+BLENDER_PYTHON = "/opt/bpy-venv/bin/python"
 ESCALA_PELE = 10000  # posições da pele em décimos de milésimo de stud
 LIMITE_TRIANGULOS = 20000  # máximo por malha no Roblox
 
@@ -175,6 +173,29 @@ def peso_musculo(m, P, N):
     return w
 
 
+def classificar(V):
+    """Parte R15 de cada vértice do corpo (regras em coordenadas do molde)."""
+    x = V[:, 0] / M.ESCALA
+    y = (V[:, 1] - M.PE_NO_CHAO) / M.ESCALA + 0.17
+    ax = np.abs(x)
+    lado = np.where(x < 0, "Right", "Left")
+    limite_braco = np.where(y < 4.0, 0.92, 1.02)
+    braco = ax > limite_braco
+    partes = np.empty(len(V), dtype=object)
+    for k in range(len(V)):
+        if braco[k]:
+            p = "UpperArm" if y[k] > 3.65 else ("LowerArm" if y[k] > 3.05 else "Hand")
+            partes[k] = lado[k] + p
+        elif y[k] >= 3.5:
+            partes[k] = "UpperTorso"
+        elif y[k] >= 2.45:
+            partes[k] = "LowerTorso"
+        else:
+            p = "UpperLeg" if y[k] > 1.3 else ("LowerLeg" if y[k] > 0.45 else "Foot")
+            partes[k] = lado[k] + p
+    return partes
+
+
 def pesos_pele(partes, arestas, n):
     """Pesos dos ossos: cada vértice segue a sua parte, misturando um pouco perto das juntas."""
     idx = {p: i for i, p in enumerate(PARTES)}
@@ -201,6 +222,52 @@ def taubin(P, arestas, vezes):
     return P
 
 
+def magro_do_blender(V, I):
+    """Corpo magro (mesmos pontos do modelo) feito no Blender por tools/blender_magro.py.
+
+    Guarda o resultado em assets/corpo_magro.npz; só roda o Blender de novo se o modelo mudar
+    ou se o arquivo não existir (precisa de /opt/bpy-venv, veja o README).
+    """
+    import subprocess
+    import tempfile
+    raiz = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+    cache = os.path.join(raiz, "assets", "corpo_magro.npz")
+    if os.path.exists(cache):
+        d = np.load(cache)
+        if d["V"].shape == V.shape and np.allclose(d["V"], V, atol=1e-6):
+            return d["B"]
+    with tempfile.TemporaryDirectory() as pasta:
+        ent, sai = os.path.join(pasta, "modelo.npz"), os.path.join(pasta, "magro.npz")
+        np.savez(ent, V=V, I=I)
+        subprocess.run([BLENDER_PYTHON, "-I", os.path.join(raiz, "tools", "blender_magro.py"), ent, sai], check=True)
+        B = np.load(sai)["B"]
+    np.savez_compressed(cache, V=V, B=B)
+    return B
+
+
+def modelo_separado(V, I):
+    """O modelo com o braço solto das costas (tools/blender_separar.py), guardado em assets/modelo_separado.npz."""
+    import subprocess
+    import tempfile
+    raiz = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+    cache = os.path.join(raiz, "assets", "modelo_separado.npz")
+    script = os.path.join(raiz, "tools", "blender_separar.py")
+    import zlib
+    marca = np.array([len(V), V.sum(), zlib.crc32(open(script, "rb").read())], float)
+    if os.path.exists(cache):
+        d = np.load(cache)
+        if np.allclose(d["marca"], marca):
+            return d["V"], d["I"]
+    with tempfile.TemporaryDirectory() as pasta:
+        ent, sai = os.path.join(pasta, "modelo.npz"), os.path.join(pasta, "separado.npz")
+        np.savez(ent, V=V, I=I)
+        subprocess.run([BLENDER_PYTHON, "-I", script, ent, sai], check=True)
+        d = np.load(sai)
+        Vs, Is = d["V"], d["I"]
+    np.savez_compressed(cache, V=Vs, I=Is, marca=marca)
+    return Vs, Is
+
+
 def lista_musculos():
     raiz = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
     texto = open(os.path.join(raiz, "src", "shared", "Musculos.luau")).read()
@@ -211,34 +278,23 @@ def lista_musculos():
 
 
 def construir():
-    """Corpo do MakeHuman (axilas abertas, pernas separadas) encaixado no esqueleto do jogo.
-
-    base = corpo normal (0%); alvo = fisiculturista (100%): o músculo do MakeHuman no máximo e um
-    pouco mais, com o tronco engrossando em "V" e braços/coxas mais grossos.
-    """
     malhas = M.ler()
-    c = MH.corpo(forca=FORCA_100, engrossar=ENGROSSAR_100)
-    # tira a cabeça (o jogo usa a do avatar)
-    fica = ~c["cabeca"]
-    I = c["I"][fica[c["I"]].all(1)]
-    usados = np.unique(I)
-    mapa = -np.ones(len(fica), np.int64)
-    mapa[usados] = np.arange(len(usados))
-    I = mapa[I]
-    base, alvo0, partes_v = c["P0"][usados], c["Pgrande"][usados], c["parte"][usados]
-    n = len(base)
+    V, I = M.simplificar(*modelo_separado(*malhas["Continuous_Skin_Body"]), 19000)
+    n = len(V)
     arestas = M.vizinhos(n, I)
-    N = M.normais(alvo0, I)
+    N = M.normais(V, I)
     Ns = M.suavizar(N, arestas, n, 3)
     Ns /= np.linalg.norm(Ns, axis=1, keepdims=True)
-    y = (alvo0[:, 1] - M.PE_NO_CHAO) / M.ESCALA + 0.17
-    xm = alvo0[:, 0] / M.ESCALA
+    raio = M.Raio(V, I)
+    partes_v = classificar(V)
+    y = (V[:, 1] - M.PE_NO_CHAO) / M.ESCALA + 0.17
+    xm = V[:, 0] / M.ESCALA
 
     # ---- grupos: cada ponto da pele cresce com o músculo da região dele
-    musculos = preparar_musculos(M.Raio(alvo0, I))
+    musculos = preparar_musculos(raio)
     grupos = [dict(nome=f"{m['peca']}_{m['lado']}", musculos=m["musculos"]) for m in musculos]
     braco = np.array(["Arm" in p or "Hand" in p for p in partes_v])
-    Wu = np.stack([peso_musculo(m, alvo0, Ns) for m in musculos], 1)
+    Wu = np.stack([peso_musculo(m, V, Ns) for m in musculos], 1)
     Wu *= np.where(braco, suave(y, 3.0, 3.25), suave(y, 3.5, 3.75))[:, None]
     frente = suave(Ns[:, 2], -0.35, 0.35)
     extras = []
@@ -261,16 +317,17 @@ def construir():
     G = M.suavizar(G, arestas, n, MISTURA_GRUPOS)
     G /= np.maximum(G.sum(1, keepdims=True), 1e-9)
 
-    # ---- o alvo do 100%
-    d = alvo0 - base
-    idx = {g["nome"]: k for k, g in enumerate(grupos)}
+    # ---- corpo magro (Blender) e o alvo do 100%
+    base = magro_do_blender(V, I)
+    d = V - base
     # peito e ombro da frente: crescem mais cobrindo a região do que para frente
+    idx = {g["nome"]: k for k, g in enumerate(grupos)}
     frente_g = sum(G[:, idx[f"{p}_{l}"]] for p in ("Peitoral", "DeltoideAnterior") for l in ("D", "E"))
     frente_g += 0.5 * sum(G[:, idx[f"DeltoideLateral_{l}"]] for l in ("D", "E"))
     d[:, 2] -= MENOS_FRENTE * frente_g * np.clip(d[:, 2], 0, None)
-    # definição: realça os sulcos entre os músculos do MakeHuman
-    detalhe = taubin(alvo0, arestas, 2) - taubin(alvo0, arestas, 14)
-    d += DEFINICAO * detalhe
+    # definição: realça os detalhes do modelo (sulcos entre músculos)
+    detalhe = taubin(V, arestas, 2) - taubin(V, arestas, 12)   # sem o chuvisco fino da malha
+    d += DEFINICAO * detalhe * (1 - G[:, idx["Geral"]])[:, None]
     # tanquinho: linha do meio e 3 linhas de lado a lado
     abd = G[:, idx["Abdomen_C"]]
     sulco = np.exp(-(xm / 0.045) ** 2)
@@ -284,16 +341,12 @@ def construir():
     # depois do 100% cresce na direção "lisa" (sem realçar detalhe de novo)
     extra = M.suavizar(d, arestas, n, 30) * DEPOIS_DO_100
 
-    # ---- corpo dividido nas partes R15 (a malha é o corpo normal)
+    # ---- corpo dividido nas partes R15 (a malha é o corpo magro)
     pesos = pesos_pele(partes_v, arestas, n)
     Nb = M.normais(base, I)
     corpo = {}
     dono_tri = np.array([partes_v[t[0]] if partes_v[t[0]] in (partes_v[t[1]], partes_v[t[2]]) else partes_v[t[1]]
                          for t in I], dtype=object)
-    # tronco: corta em cima/embaixo numa linha reta (borda do short limpa)
-    tronco_t = np.isin(dono_tri, ["UpperTorso", "LowerTorso"])
-    meio_y = M.ponto(0, 3.5, 0)[1]
-    dono_tri[tronco_t] = np.where(base[I[tronco_t]].mean(1)[:, 1] >= meio_y, "UpperTorso", "LowerTorso")
     for nome in PARTES:
         if nome == "Head":
             continue
@@ -305,7 +358,7 @@ def construir():
                            pesos=[pesos[k] for k in usados], idx=usados)
     Vh, Ih = malhas["Roblox_Style_Head"]
     corpo["Head"] = dict(P=Vh, N=M.normais(Vh, Ih), I=Ih.astype(np.uint32), pesos=[[("Head", 1.0)]] * len(Vh))
-    return corpo, dict(V=alvo, I=I, base=base, alvo=alvo, extra=extra, G=G, grupos=grupos)
+    return corpo, dict(V=V, I=I, base=base, alvo=alvo, extra=extra, G=G, grupos=grupos)
 
 
 def escrever_pele(caminho, corpo, info):
