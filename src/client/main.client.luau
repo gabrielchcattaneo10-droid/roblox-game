@@ -153,7 +153,7 @@ end)
 tela.Parent = playerGui
 
 -- PAINEL DE TESTE DOS MÚSCULOS (só aparece no Studio)
--- Clique para ver cada região em 0%, 50% e 100%. Gire a câmera para ver de frente, de lado e de costas.
+-- Clique para ver cada região em 0%, 50%, 100% e 200%. Gire a câmera para ver de frente, de lado e de costas.
 task.spawn(function()
 	if not game:GetService("RunService"):IsStudio() then
 		return
@@ -168,7 +168,7 @@ task.spawn(function()
 	local caixa = Instance.new("Frame")
 	caixa.AnchorPoint = Vector2.new(1, 0)
 	caixa.Position = UDim2.new(1, -12, 0, 60)
-	caixa.Size = UDim2.fromOffset(230, 290)
+	caixa.Size = UDim2.fromOffset(290, 290)
 	caixa.BackgroundColor3 = Color3.fromRGB(20, 20, 24)
 	caixa.BackgroundTransparency = 0.25
 	caixa.Parent = gui
@@ -196,7 +196,7 @@ task.spawn(function()
 	for _, regiao in Musculos.ORDEM_TESTE do
 		botao(regiao, Color3.new(), nil)
 		local corBotao = if regiao == "Todos" then Color3.fromRGB(170, 90, 30) else Color3.fromRGB(60, 90, 160)
-		for _, valor in { 0, 0.5, 1 } do
+		for _, valor in { 0, 0.5, 1, 2 } do
 			botao(`{valor * 100}%`, corBotao, function()
 				evento:FireServer(regiao, valor)
 			end)

@@ -72,6 +72,7 @@ Para o progresso ser salvo no Studio: publique o jogo (**File > Publish to Roblo
   meia_u, meia_v, murchar). Depois de mudar, rode
   `python3 tools/gerar_molde.py assets/corpo.glb assets/musculos.glb src/server/MusculosPecas.luau`
   e importe o `corpo.glb` e o `musculos.glb` de novo.
-- Tamanho inicial (escondido) e limite: `Pecas.ESCALA_MIN` e `Pecas.ESCALA_LIMITE` em `src/server/Pecas.luau`.
+- Tamanho inicial (escondido): `Pecas.ESCALA_MIN` em `src/server/Pecas.luau`. Não há limite: depois do modelo
+  o músculo continua crescendo devagar (`Musculos.CRESCIMENTO_SEM_FIM`).
 - Velocidade, máximo e curva de cada músculo: `Musculos.PROGRESSAO` em `src/shared/Musculos.luau` (não precisa reimportar).
 - Imagens 0% / 50% / 100% / modelo, de frente, de lado e de costas: `python3 tools/ver_molde.py /tmp/ver.png`.

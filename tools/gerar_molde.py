@@ -75,7 +75,7 @@ MUSCULOS = [
     dict(peca="DeltoideAnterior", musculos=["DeltoideAnterior"], parte="RightUpperArm",
          alvo=(-1.2, 4.75, 0.3), normal=(-0.4, 0.2, 1), meia_u=0.3, meia_v=0.4, contorno=OVAL, murchar=0.6),
     dict(peca="DeltoideLateral", musculos=["DeltoideLateral"], parte="RightUpperArm",
-         alvo=(-1.58, 4.8, 0.0), normal=(-1, 0.3, 0), meia_u=0.36, meia_v=0.48, contorno=OVAL, murchar=0.6),
+         alvo=(-1.5, 4.95, 0.0), normal=(-1, 0.75, 0), meia_u=0.42, meia_v=0.6, contorno=OVAL, murchar=0.6),
     dict(peca="DeltoidePosterior", musculos=["DeltoidePosterior"], parte="RightUpperArm",
          alvo=(-1.2, 4.75, -0.3), normal=(-0.4, 0.2, -1), meia_u=0.3, meia_v=0.4, contorno=OVAL, murchar=0.6),
     dict(peca="BicepsLongo", musculos=["BicepsLongo"], parte="RightUpperArm",
@@ -100,8 +100,11 @@ MUSCULOS = [
          alvo=(-0.65, 3.85, 0.1), normal=(-0.9, 0, 0.35), meia_u=0.25, meia_v=0.32, contorno=OVAL, murchar=0.2),
 ]
 LIMIAR = 0.004       # abaixo disso a pele não afunda (studs)
-ALISAR = 60          # vezes que o corpo magro é alisado
+LISO = 80            # vezes que os amassados do corpo magro são apagados
+ALISAR = 60          # vezes que o corpo magro é alisado sem encolher
 FOLGA_BAIXO = 0.03   # o fundo da peça fica um pouco para dentro do corpo magro
+SOBRA = 0.012        # quanto a faixa emprestada do vizinho fica afundada
+ESCALA_MIN = 0.2     # igual a Pecas.ESCALA_MIN (tamanho com 0%)
 N_VOLTA = 56
 LIMITE_TRIANGULOS = 20000  # máximo por malha no Roblox
 
@@ -147,6 +150,26 @@ def preparar_musculos(raio_molde):
                           pico=np.zeros(2), mu=d["meia_u"] * M.ESCALA, mv=d["meia_v"] * M.ESCALA,
                           R=raio_contorno(contorno, np.zeros(2))))
     return saida
+
+
+def ancora_dentro(ancora, para_dentro, P, base, Nbase):
+    """Centro de crescimento: entra no corpo até a peça pequena (0%) ficar toda escondida."""
+    para_dentro = para_dentro / max(np.linalg.norm(para_dentro), 1e-9)
+    for _ in range(30):
+        Q = ancora + (P - ancora) * ESCALA_MIN
+        perto = np.concatenate([np.argmin(((Q[i:i + 256, None] - base[None]) ** 2).sum(-1), axis=1)
+                                for i in range(0, len(Q), 256)])
+        if np.max(np.sum((Q - base[perto]) * Nbase[perto], axis=1)) < -0.01:
+            break
+        ancora = ancora + para_dentro * 0.02
+    return ancora
+
+
+def normais_peca(P, Ip, N_topo):
+    """Normais da peça; em cima usa as do modelo inteiro, para não aparecer emenda (rachadura) entre peças."""
+    Np = M.normais(P, Ip.astype(np.int64))
+    Np[:len(N_topo)] = N_topo
+    return Np
 
 
 def suave(x, a, b):
@@ -236,8 +259,11 @@ def construir():
         t = np.clip((V - a) @ ab / (ab @ ab), 0, 1)
         q = a + t[:, None] * ab
         base += Wp[:, j:j + 1] * (q + (V - q) * (1 - murcha)[:, None])
-    # alisa o corpo magro onde ele encolheu (Taubin: alisa sem encolher mais)
+    # alisa o corpo magro onde ele encolheu: primeiro tira os amassados (detalhes do modelo),
+    # depois Taubin (alisa sem encolher mais)
     mascara = np.clip(murcha / 0.05, 0, 1)[:, None]
+    for _ in range(LISO):
+        base = base + mascara * (M.suavizar(base, arestas, len(V), 1) - base)
     for _ in range(ALISAR):
         for fator in (0.5, -0.53):
             media = M.suavizar(base, arestas, len(V), 1) * 2 - base
@@ -267,8 +293,10 @@ def construir():
 
     # ---- peças de músculo: o pedaço da pele do modelo em cima, o corpo magro embaixo
     lista = []
+    Nbase = M.normais(base, I)
     for k, m in enumerate(musculos):
-        sel = I[np.all(dono[I] == k, axis=1)]
+        # a peça pega também uma faixa do vizinho, um pouco afundada: assim não sobra fresta (rachadura)
+        sel = I[np.any(dono[I] == k, axis=1)]
         if len(sel) == 0:
             continue
         usados = np.unique(sel)
@@ -276,7 +304,7 @@ def construir():
         mapa[usados] = np.arange(len(usados))
         topo = mapa[sel]
         nu = len(usados)
-        cima = V[usados]
+        cima = V[usados] - Ns[usados] * (SOBRA * (dono[usados] != k))[:, None]
         baixo = base[usados] - Ns[usados] * FOLGA_BAIXO
         tris = [topo, topo[:, [0, 2, 1]] + nu]
         # parede na borda (arestas usadas por um só triângulo)
@@ -289,9 +317,9 @@ def construir():
             tris += [np.stack([b_, a_, a_ + nu], 1), np.stack([b_, a_ + nu, b_ + nu], 1)]
         P = np.concatenate([cima, baixo])
         Ip = np.concatenate(tris).astype(np.uint32)
-        ancora = base[usados].mean(0)
+        ancora = ancora_dentro(base[usados].mean(0), -Ns[usados].mean(0), P, base, Nbase)
         lista.append(dict(nome=f"Peca_{m['peca']}_{m['lado']}", musculos=m["musculos"], parte=m["parte"],
-                          ancora=ancora, P=P, I=Ip, N=M.normais(P, Ip.astype(np.int64))))
+                          ancora=ancora, P=P, I=Ip, N=normais_peca(P, Ip, N[usados])))
     return corpo, lista, dict(V=V, I=I, base=base, afunda=afunda)
 
 

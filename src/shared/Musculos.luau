@@ -101,11 +101,15 @@ Musculos.PROGRESSAO = {
 	DeltoidePosterior = { velocidade = 0.7, maximo = 1, curva = 1.2 },
 } :: { [string]: Progressao }
 
--- Tamanho visual do músculo (0 = como nasceu, 1 = máximo), usando a progressão dele.
+-- Depois de chegar no tamanho do modelo, o músculo continua crescendo devagar, para sempre.
+Musculos.CRESCIMENTO_SEM_FIM = 0.08
+
+-- Tamanho visual do músculo (0 = como nasceu, 1 = igual ao modelo, depois continua subindo).
 function Musculos.tamanho(musculo: string, xp: number): number
 	local p = Musculos.PROGRESSAO[musculo] or Musculos.PROGRESSAO_PADRAO
-	local f = 1 - math.exp(-math.max(xp, 0) * p.velocidade / Musculos.PONTOS_PARA_CRESCER)
-	return p.maximo * f ^ p.curva
+	local x = math.max(xp, 0) * p.velocidade / Musculos.PONTOS_PARA_CRESCER
+	local f = 1 - math.exp(-x)
+	return p.maximo * f ^ p.curva + Musculos.CRESCIMENTO_SEM_FIM * math.log(1 + x)
 end
 
 -- Regiões do painel de teste (só no Studio), na ordem dos botões.

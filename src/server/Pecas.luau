@@ -12,10 +12,8 @@ local Dados = require(script.Parent:WaitForChild("MusculosPecas"))
 
 local Pecas = {}
 
--- Tamanho da peça: ESCALA_MIN com 0 pontos (escondida), 1 com o músculo no máximo.
+-- Tamanho da peça: ESCALA_MIN com 0 pontos (escondida), 1 = igual ao modelo; depois continua crescendo.
 Pecas.ESCALA_MIN = 0.2
--- Limite de segurança (Musculos.PROGRESSAO.maximo pode passar de 1).
-Pecas.ESCALA_LIMITE = 1.8
 
 -- Arquivo (frente = +Z) -> personagem (frente = -Z): meia-volta em Y.
 local MEIA_VOLTA = CFrame.Angles(0, math.pi, 0)
@@ -197,7 +195,7 @@ function Pecas.aplicar(personagem: Model, fracoes: { [string]: number }, pump: {
 			soma += (fracoes[musculo] or 0) + (pump[musculo] or 0) * pumpExtra
 		end
 		local g = math.max(soma / math.max(#item.musculos, 1), 0)
-		local escala = math.min(Pecas.ESCALA_MIN + (1 - Pecas.ESCALA_MIN) * g, Pecas.ESCALA_LIMITE)
+		local escala = Pecas.ESCALA_MIN + (1 - Pecas.ESCALA_MIN) * g -- sem limite: continua crescendo
 		ajustar(item, escala)
 	end
 end
