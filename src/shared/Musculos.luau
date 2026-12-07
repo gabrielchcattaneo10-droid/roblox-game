@@ -108,12 +108,16 @@ function Musculos.tamanho(musculo: string, xp: number): number
 	return p.maximo * f ^ p.curva
 end
 
--- Regiões do painel de teste (só no Studio).
+-- Regiões do painel de teste (só no Studio), na ordem dos botões.
 Musculos.REGIOES_TESTE = {
 	Peitoral = { "PeitoralClavicular", "PeitoralEsternal" },
 	Biceps = { "BicepsLongo", "BicepsCurto" },
 	Deltoide = { "DeltoideAnterior", "DeltoideLateral", "DeltoidePosterior" },
+	Costas = { "TrapezioSuperior", "Trapezio", "Dorsal" },
+	Triceps = { "TricepsLongo", "TricepsLateral", "TricepsMedial" },
+	Antebraco = { "Braquiorradial", "FlexoresAntebraco", "ExtensoresAntebraco" },
 } :: { [string]: { string } }
+Musculos.ORDEM_TESTE = { "Peitoral", "Biceps", "Deltoide", "Costas", "Triceps", "Antebraco" }
 
 function Musculos.nivelDaFracao(fracao: number): number
 	return 1 + math.floor((Musculos.NIVEL_MAXIMO - 1) * math.clamp(fracao, 0, 1))

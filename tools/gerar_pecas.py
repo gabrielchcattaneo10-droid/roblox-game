@@ -30,35 +30,69 @@ import gerar_corpo as G  # noqa: E402
 #   prof: quanto o centro fica para dentro da pele. topo: altura acima do centro. fundo: abaixo.
 #   No tamanho máximo a peça sai (topo - prof) studs para fora da pele.
 #   O topo é uma cúpula arredondada (sem ponta): altura = topo * (1 - r^BORDA)^CURVA.
-BORDA, CURVA = 2.4, 0.5
+BORDA, CURVA = 2.0, 0.6
 
+# Todas as peças crescem pouco para a frente e mais para os lados: cobrem a região do músculo.
 OVAL = [(-0.95, 0.35), (-0.6, 0.85), (0.0, 1.0), (0.6, 0.85), (0.95, 0.35), (0.95, -0.35),
         (0.6, -0.85), (0.0, -1.0), (-0.6, -0.85), (-0.95, -0.35)]
 PECAS_DEF = [
     # Peitoral inteiro (uma peça): borda de cima reta na clavícula, canto de cima indo para o ombro,
-    # borda de baixo bem redonda, mais grosso embaixo e para fora (como na foto de referência).
+    # borda de baixo bem redonda. Largo e baixo: cobre o peito todo.
     dict(peca="Peitoral", musculos=["PeitoralEsternal", "PeitoralClavicular"],
-         parte="UpperTorso", th=-27, y=1.22, normal=(-0.12, 0.0, 1),
+         parte="UpperTorso", th=-28, y=1.22, normal=(-0.12, 0.0, 1),
          contorno=[(-1.0, 0.85), (-0.3, 0.95), (0.45, 0.95), (0.9, 0.8), (1.08, 0.45), (1.0, -0.05),
                    (0.7, -0.55), (0.25, -0.88), (-0.3, -0.98), (-0.8, -0.85), (-1.05, -0.4), (-1.05, 0.3)],
-         pico=(0.1, -0.2), meia_u=0.5, meia_v=0.42, prof=0.22, topo=0.58, fundo=0.22),
-    # Ombro: 3 peças ovais e redondas que juntas formam a "bola" do ombro.
+         pico=(0.1, -0.2), meia_u=0.58, meia_v=0.46, prof=0.16, topo=0.36, fundo=0.18),
+    # Ombro: 3 peças ovais que juntas formam a bola do ombro.
     dict(peca="DeltoideAnterior", musculos=["DeltoideAnterior"],
-         parte="RightUpperArm", th=-25, y=1.4, normal=(-0.35, 0.1, 1),
-         contorno=OVAL, pico=(0.0, 0.15), meia_u=0.36, meia_v=0.38, prof=0.17, topo=0.4, fundo=0.18),
+         parte="RightUpperArm", th=-28, y=1.4, normal=(-0.35, 0.1, 1),
+         contorno=OVAL, pico=(0.0, 0.15), meia_u=0.38, meia_v=0.4, prof=0.14, topo=0.3, fundo=0.16),
     dict(peca="DeltoideLateral", musculos=["DeltoideLateral"],
          parte="RightUpperArm", th=-90, y=1.4, normal=(-1, 0.15, 0),
-         contorno=OVAL, pico=(0.0, 0.15), meia_u=0.4, meia_v=0.42, prof=0.18, topo=0.46, fundo=0.2),
+         contorno=OVAL, pico=(0.0, 0.15), meia_u=0.42, meia_v=0.44, prof=0.15, topo=0.34, fundo=0.18),
     dict(peca="DeltoidePosterior", musculos=["DeltoidePosterior"],
-         parte="RightUpperArm", th=-155, y=1.4, normal=(-0.35, 0.1, -1),
-         contorno=OVAL, pico=(0.0, 0.15), meia_u=0.36, meia_v=0.38, prof=0.17, topo=0.38, fundo=0.18),
-    # Bíceps: duas cabeças ovais e compridas.
+         parte="RightUpperArm", th=-152, y=1.4, normal=(-0.35, 0.1, -1),
+         contorno=OVAL, pico=(0.0, 0.15), meia_u=0.38, meia_v=0.4, prof=0.14, topo=0.28, fundo=0.16),
+    # Bíceps: as duas cabeças bem juntas, quase uma peça só.
     dict(peca="BicepsLongo", musculos=["BicepsLongo"],
-         parte="RightUpperArm", th=-25, y=0.92, normal=(-0.25, 0, 1),
-         contorno=OVAL, pico=(0.0, 0.1), meia_u=0.2, meia_v=0.42, prof=0.13, topo=0.38, fundo=0.15),
+         parte="RightUpperArm", th=-12, y=0.92, normal=(-0.15, 0, 1),
+         contorno=OVAL, pico=(0.0, 0.1), meia_u=0.2, meia_v=0.42, prof=0.12, topo=0.3, fundo=0.14),
     dict(peca="BicepsCurto", musculos=["BicepsCurto"],
-         parte="RightUpperArm", th=18, y=0.9, normal=(0.12, 0, 1),
-         contorno=OVAL, pico=(0.0, 0.05), meia_u=0.19, meia_v=0.4, prof=0.13, topo=0.34, fundo=0.14),
+         parte="RightUpperArm", th=10, y=0.9, normal=(0.08, 0, 1),
+         contorno=OVAL, pico=(0.0, 0.05), meia_u=0.18, meia_v=0.4, prof=0.12, topo=0.27, fundo=0.13),
+    # Tríceps: atrás do braço, em ferradura comprida.
+    dict(peca="Triceps", musculos=["TricepsLongo", "TricepsLateral", "TricepsMedial"],
+         parte="RightUpperArm", th=-170, y=0.98, normal=(-0.15, 0, -1),
+         contorno=[(-0.9, 0.6), (-0.4, 1.0), (0.4, 1.0), (0.9, 0.6), (1.0, 0.0), (0.75, -0.65),
+                   (0.25, -1.0), (-0.25, -1.0), (-0.75, -0.65), (-1.0, 0.0)],
+         pico=(0.0, 0.2), meia_u=0.26, meia_v=0.48, prof=0.12, topo=0.28, fundo=0.13),
+    # Antebraço: frente/lado (braquiorradial + flexores) e trás (extensores). Mais grosso perto do cotovelo.
+    dict(peca="AntebracoFrente", musculos=["Braquiorradial", "FlexoresAntebraco"],
+         parte="RightLowerArm", th=-35, y=0.16, normal=(-0.5, 0, 1),
+         contorno=[(-0.9, 0.7), (0.0, 1.0), (0.9, 0.7), (0.85, 0.0), (0.45, -0.8), (0.0, -1.0),
+                   (-0.45, -0.8), (-0.85, 0.0)],
+         pico=(0.0, 0.35), meia_u=0.24, meia_v=0.38, prof=0.11, topo=0.24, fundo=0.12),
+    dict(peca="AntebracoTras", musculos=["ExtensoresAntebraco"],
+         parte="RightLowerArm", th=-150, y=0.16, normal=(-0.4, 0, -1),
+         contorno=[(-0.9, 0.7), (0.0, 1.0), (0.9, 0.7), (0.85, 0.0), (0.45, -0.8), (0.0, -1.0),
+                   (-0.45, -0.8), (-0.85, 0.0)],
+         pico=(0.0, 0.35), meia_u=0.22, meia_v=0.36, prof=0.11, topo=0.2, fundo=0.11),
+    # Trapézio de cima: do pescoço até o ombro.
+    dict(peca="TrapezioSuperior", musculos=["TrapezioSuperior"],
+         parte="UpperTorso", th=-160, y=1.62, normal=(-0.25, 0.75, -0.6),
+         contorno=OVAL, pico=(-0.2, 0.0), meia_u=0.34, meia_v=0.22, prof=0.12, topo=0.26, fundo=0.12),
+    # Trapézio do meio das costas: uma peça só no centro, em losango.
+    dict(peca="Trapezio", musculos=["Trapezio"], centro=True,
+         parte="UpperTorso", th=180, y=1.3, normal=(0, 0.1, -1),
+         contorno=[(-1.0, 0.55), (-0.5, 0.95), (0.5, 0.95), (1.0, 0.55), (0.75, 0.0), (0.45, -0.6),
+                   (0.0, -0.95), (-0.45, -0.6), (-0.75, 0.0)],
+         pico=(0.0, 0.3), meia_u=0.55, meia_v=0.5, prof=0.13, topo=0.24, fundo=0.13),
+    # Dorsal (asa das costas): larga embaixo da axila, afinando até a cintura.
+    dict(peca="Dorsal", musculos=["Dorsal"],
+         parte="UpperTorso", th=-138, y=0.98, normal=(-0.55, 0, -0.85),
+         contorno=[(-0.8, 0.8), (0.2, 1.0), (0.95, 0.75), (1.0, 0.2), (0.6, -0.5), (0.0, -1.0),
+                   (-0.5, -0.8), (-0.9, -0.2)],
+         pico=(0.3, 0.3), meia_u=0.42, meia_v=0.52, prof=0.14, topo=0.3, fundo=0.15),
 ]
 
 
@@ -66,6 +100,9 @@ def lados():
     """Lado direito (D) e esquerdo espelhado (E) de cada peça."""
     for d in PECAS_DEF:
         n = np.array(d["normal"], float)
+        if d.get("centro"):
+            yield "C", dict(d, dir=n / np.linalg.norm(n))
+            continue
         yield "D", dict(d, dir=n / np.linalg.norm(n))
         e = dict(d, parte=d["parte"].replace("Right", "Left"), th=-d["th"])
         n2 = n * np.array([-1, 1, 1])
