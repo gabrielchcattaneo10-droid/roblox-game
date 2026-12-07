@@ -49,17 +49,17 @@ PECAS_DEF = [
          contorno=OVAL, pico=(0.0, 0.15), meia_u=0.38, meia_v=0.4, prof=0.14, topo=0.3, fundo=0.16),
     dict(peca="DeltoideLateral", musculos=["DeltoideLateral"],
          parte="RightUpperArm", th=-90, y=1.4, normal=(-1, 0.15, 0),
-         contorno=OVAL, pico=(0.0, 0.15), meia_u=0.42, meia_v=0.44, prof=0.15, topo=0.34, fundo=0.18),
+         contorno=OVAL, pico=(0.0, 0.15), meia_u=0.42, meia_v=0.44, prof=0.15, topo=0.3, fundo=0.18),
     dict(peca="DeltoidePosterior", musculos=["DeltoidePosterior"],
          parte="RightUpperArm", th=-152, y=1.4, normal=(-0.35, 0.1, -1),
          contorno=OVAL, pico=(0.0, 0.15), meia_u=0.38, meia_v=0.4, prof=0.14, topo=0.28, fundo=0.16),
     # Bíceps: as duas cabeças bem juntas, quase uma peça só.
     dict(peca="BicepsLongo", musculos=["BicepsLongo"],
          parte="RightUpperArm", th=-12, y=0.92, normal=(-0.15, 0, 1),
-         contorno=OVAL, pico=(0.0, 0.1), meia_u=0.2, meia_v=0.42, prof=0.12, topo=0.3, fundo=0.14),
+         contorno=OVAL, pico=(0.0, 0.1), meia_u=0.21, meia_v=0.44, prof=0.12, topo=0.34, fundo=0.14),
     dict(peca="BicepsCurto", musculos=["BicepsCurto"],
          parte="RightUpperArm", th=10, y=0.9, normal=(0.08, 0, 1),
-         contorno=OVAL, pico=(0.0, 0.05), meia_u=0.18, meia_v=0.4, prof=0.12, topo=0.27, fundo=0.13),
+         contorno=OVAL, pico=(0.0, 0.05), meia_u=0.19, meia_v=0.42, prof=0.12, topo=0.31, fundo=0.13),
     # Tríceps: atrás do braço, em ferradura comprida.
     dict(peca="Triceps", musculos=["TricepsLongo", "TricepsLateral", "TricepsMedial"],
          parte="RightUpperArm", th=-170, y=0.98, normal=(-0.15, 0, -1),
@@ -92,8 +92,60 @@ PECAS_DEF = [
          parte="UpperTorso", th=-138, y=0.98, normal=(-0.55, 0, -0.85),
          contorno=[(-0.8, 0.8), (0.2, 1.0), (0.95, 0.75), (1.0, 0.2), (0.6, -0.5), (0.0, -1.0),
                    (-0.5, -0.8), (-0.9, -0.2)],
-         pico=(0.3, 0.3), meia_u=0.42, meia_v=0.52, prof=0.14, topo=0.3, fundo=0.15),
+         pico=(0.3, 0.3), meia_u=0.44, meia_v=0.55, prof=0.14, topo=0.34, fundo=0.15),
+    # Abdômen: 6 gomos (3 de cada lado), como no molde. Ficam colados na linha do meio.
+    dict(peca="AbdomenCima", musculos=["Abdomen"], parte="UpperTorso", th=-10, y=0.92, normal=(-0.05, 0, 1),
+         contorno=[(-0.95, 0.6), (-0.5, 1.0), (0.5, 1.0), (0.95, 0.6), (1.0, -0.4), (0.6, -0.95), (-0.6, -0.95), (-1.0, -0.4)], pico=(0.0, 0.0), meia_u=0.17, meia_v=0.16, prof=0.1, topo=0.21, fundo=0.08),
+    dict(peca="AbdomenMeio", musculos=["Abdomen"], parte="UpperTorso", th=-10, y=0.64, normal=(-0.05, 0, 1),
+         contorno=[(-0.95, 0.6), (-0.5, 1.0), (0.5, 1.0), (0.95, 0.6), (1.0, -0.4), (0.6, -0.95), (-0.6, -0.95), (-1.0, -0.4)], pico=(0.0, 0.0), meia_u=0.17, meia_v=0.15, prof=0.1, topo=0.21, fundo=0.08),
+    dict(peca="AbdomenBaixo", musculos=["Abdomen"], parte="UpperTorso", th=-10, y=0.37, normal=(-0.05, 0, 1),
+         contorno=[(-0.95, 0.6), (-0.5, 1.0), (0.5, 1.0), (0.95, 0.6), (1.0, -0.4), (0.6, -0.95), (-0.6, -0.95), (-1.0, -0.4)], pico=(0.0, 0.0), meia_u=0.17, meia_v=0.15, prof=0.1, topo=0.2, fundo=0.08),
+    # Oblíquos: lados da cintura.
+    dict(peca="Obliquos", musculos=["Obliquos"],
+         parte="UpperTorso", th=-70, y=0.6, normal=(-0.9, 0, 0.4),
+         contorno=OVAL, pico=(0.0, 0.0), meia_u=0.3, meia_v=0.38, prof=0.1, topo=0.2, fundo=0.1),
 ]
+
+
+def ler_molde(caminho):
+    """Pontos do corpo do molde (malha 0), no sistema do corpo (frente +Z, cima +Y)."""
+    if not os.path.exists(caminho):
+        return None
+    d = open(caminho, "rb").read()
+    tam = struct.unpack("<I", d[12:16])[0]
+    j = json.loads(d[20:20 + tam])
+    b = d[20 + tam + 8:]
+    a = j["accessors"][j["meshes"][0]["primitives"][0]["attributes"]["POSITION"]]
+    v = j["bufferViews"][a["bufferView"]]
+    P = np.frombuffer(b, np.float32, a["count"] * 3, v.get("byteOffset", 0) + a.get("byteOffset", 0))
+    P = P.reshape(-1, 3).astype(float)
+    # molde: cima = +Z, frente = -Y, pés em z = 0  ->  nosso: cima = +Y, frente = +Z, pés em y = -2.58
+    return np.stack([P[:, 0], P[:, 2] - 2.58, -P[:, 1]], 1)
+
+
+# O molde (modelo de referência do Gabriel) tem quase o mesmo tamanho do nosso corpo: serve para
+# conferir formato e posição (tools/comparar_molde.py). Com True, a altura das peças copia o molde ponto a ponto.
+USAR_MOLDE = False
+MOLDE = ler_molde(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "molde_100.glb"))
+
+
+def distancia_molde(P, N, raio=0.05):
+    """Para cada ponto, quanto andar na direção N até a pele do molde (NaN se não achar)."""
+    saida = np.full(len(P), np.nan)
+    for k in range(0, len(P), 150):
+        p, nn = P[k:k + 150, None, :], N[k:k + 150, None, :]
+        D = MOLDE[None] - p
+        t = (D * nn).sum(-1)
+        perto = np.linalg.norm(D - t[..., None] * nn, axis=-1) < raio
+        ok = perto & (t > -0.3) & (t < 0.7)
+        ta = np.where(ok, np.abs(t), np.inf)
+        m = ta.argmin(1)
+        tem = np.isfinite(ta[np.arange(len(m)), m])
+        t0 = t[np.arange(len(m)), m]
+        grupo = ok & (np.abs(t - t0[:, None]) < 0.04)
+        media = np.where(grupo, t, 0).sum(1) / np.maximum(grupo.sum(1), 1)
+        saida[k:k + 150] = np.where(tem, media, np.nan)
+    return saida
 
 
 def lados():
@@ -145,8 +197,6 @@ def pecas():
 
         contorno = catmull_rom_fechado(forma["contorno"], N_VOLTA)
         pico = np.array(forma["pico"], float)
-        ancora = c - n * forma["prof"]
-
         def profundidade_pele(lat, cima):
             """Quanto a pele 'cai' (ao longo de n) em relação ao plano no centro do músculo."""
             u = lat * sinal_lat * meia_u
@@ -154,24 +204,65 @@ def pecas():
             s = G.ponto_superficie(f, th, cab["y"] + cima * meia_v)
             return float(np.dot(s - c, n))
 
+        # grade: anel i (0 = pico, N_ANEIS = borda) x ponto j do contorno
+        grade_lc = np.zeros((N_ANEIS + 1, N_VOLTA, 2))
+        for i in range(N_ANEIS + 1):
+            r = i / N_ANEIS
+            grade_lc[i] = pico + r * (contorno - pico)
+        pele = np.zeros((N_ANEIS + 1, N_VOLTA, 3))   # ponto na pele do corpo inicial
+        nloc = np.zeros((N_ANEIS + 1, N_VOLTA, 3))   # normal da pele ali
+        for i in range(N_ANEIS + 1):
+            for j in range(N_VOLTA):
+                lat, cima = grade_lc[i, j]
+                u = lat * sinal_lat * meia_u
+                th = cab["th"] + u / (np.linalg.norm(du) / 2)
+                y = cab["y"] + cima * meia_v
+                pele[i, j] = c + eu * u + ev * (cima * meia_v) + n * profundidade_pele(lat, cima)
+                a1 = G.ponto_superficie(f, th + 1, y) - G.ponto_superficie(f, th - 1, y)
+                a2 = G.ponto_superficie(f, th, y + 0.01) - G.ponto_superficie(f, th, y - 0.01)
+                nl = G.normalizar(np.cross(a2, a1))
+                if np.dot(nl, n) < 0:
+                    nl = -nl
+                nloc[i, j] = G.normalizar(nl + n)  # entre a normal da pele e a do músculo
+        rs = np.linspace(0, 1, N_ANEIS + 1)[:, None]
+        if USAR_MOLDE and MOLDE is not None:
+            # altura = distância da pele magra até a pele do molde (o 100%)
+            alt = distancia_molde(pele.reshape(-1, 3), nloc.reshape(-1, 3)).reshape(N_ANEIS + 1, N_VOLTA)
+            alt = np.where(np.isnan(alt), 0.0, np.clip(alt, -0.1, forma.get("maximo", 0.6)))
+            for _ in range(4):  # suaviza o ruído dos pontos do molde
+                alt = 0.5 * alt + 0.25 * (np.roll(alt, 1, 1) + np.roll(alt, -1, 1))
+                alt[1:-1] = 0.5 * alt[1:-1] + 0.25 * (alt[:-2] + alt[2:])
+                alt[0] = alt[0].mean()
+            alt *= forma.get("ganho", 1.0)
+        else:
+            alt = forma["topo"] * np.clip(1 - rs ** BORDA, 0, None) ** CURVA - forma["prof"]
+        borda = np.clip((rs - 0.55) / 0.45, 0, 1)
+        borda = borda * borda * (3 - 2 * borda)
+        # topo: segue o molde no meio e afunda na borda (a borda fica escondida dentro do corpo)
+        topo = pele + nloc * (alt * (1 - borda))[..., None] - n * (forma["prof"] * borda)[..., None]
+        fundo_w = forma["prof"] + forma["fundo"] * np.sqrt(np.clip(1 - rs ** 2, 0, None))
+        fundo = pele - n * np.broadcast_to(fundo_w, (N_ANEIS + 1, N_VOLTA))[..., None]
+        # garante que o topo nunca fica abaixo do fundo
+        sep = np.einsum("ijk,k->ij", topo - fundo, n)
+        topo = topo + n * np.clip(0.01 - sep, 0, None)[..., None]
+        ancora = c - n * (forma["prof"] + 0.5 * forma["fundo"])
+
         verts, tris = [], []
-        # metade de cima (topo) e de baixo (fundo); a borda (r = 1) é compartilhada
         aneis = []
-        for lado, altura, expo in (("topo", forma["topo"], CURVA), ("fundo", -forma["fundo"], 0.5)):
+        for grade in (topo, fundo):
             idx_lado = []
             for i in range(N_ANEIS + 1):
-                r = i / N_ANEIS
-                if lado == "fundo" and i == N_ANEIS:
+                if grade is fundo and i == N_ANEIS:
                     idx_lado.append(aneis[0][N_ANEIS])  # mesma borda
                     continue
                 linha = []
-                for j in range(N_VOLTA if i > 0 else 1):
-                    lc = pico + r * (contorno[j] - pico) if i > 0 else pico
-                    h = altura * max(0.0, 1 - r ** BORDA) ** expo  # cúpula redonda, sem ponta
-                    w = h + profundidade_pele(lc[0], lc[1])  # acompanha a curva do corpo
-                    p = ancora + eu * (lc[0] * sinal_lat * meia_u) + ev * (lc[1] * meia_v) + n * w
+                if i == 0:
                     linha.append(len(verts))
-                    verts.append(p)
+                    verts.append(grade[0].mean(0))
+                else:
+                    for j in range(N_VOLTA):
+                        linha.append(len(verts))
+                        verts.append(grade[i, j])
                 idx_lado.append(linha)
             aneis.append(idx_lado)
         for k, idx_lado in enumerate(aneis):

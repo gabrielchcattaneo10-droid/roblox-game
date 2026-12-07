@@ -28,6 +28,7 @@ REGIOES = {
     "Costas": ["TrapezioSuperior", "Trapezio", "Dorsal"],
     "Triceps": ["TricepsLongo", "TricepsLateral", "TricepsMedial"],
     "Antebraco": ["Braquiorradial", "FlexoresAntebraco", "ExtensoresAntebraco"],
+    "Abdomen": ["Abdomen", "Obliquos"],
 }
 
 
