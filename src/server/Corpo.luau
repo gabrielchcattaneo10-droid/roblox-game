@@ -37,9 +37,10 @@ local ROUPAS: { [Enum.AccessoryType]: boolean } = {
 type OssoPronto = {
 	bone: Bone,
 	musculo: string,
-	repouso: Vector3,
-	direcaoLocal: Vector3,
-	maximo: number,
+	repouso: CFrame,
+	deslocaLocal: Vector3,
+	eixoLocal: Vector3,
+	angulo: number,
 }
 
 local ossosPorPersonagem: { [Model]: { OssoPronto } } = setmetatable({}, { __mode = "k" }) :: any
@@ -207,13 +208,16 @@ local function prepararOssos(personagem: Model): { OssoPronto }?
 		else
 			continue
 		end
-		local direcaoMundo = raiz.CFrame:VectorToWorldSpace(info.direcao)
+		local function paraPai(v: Vector3): Vector3
+			return cframePai:VectorToObjectSpace(raiz.CFrame:VectorToWorldSpace(v))
+		end
 		table.insert(lista, {
 			bone = bone,
 			musculo = info.musculo,
-			repouso = bone.Position,
-			direcaoLocal = cframePai:VectorToObjectSpace(direcaoMundo),
-			maximo = info.maximo,
+			repouso = bone.CFrame,
+			deslocaLocal = paraPai(info.desloca),
+			eixoLocal = paraPai(info.eixo),
+			angulo = info.angulo,
 		})
 	end
 	if #lista == 0 then
@@ -295,7 +299,9 @@ function Corpo.aplicar(personagem: Model, fracoes: { [string]: number }, pump: {
 			continue
 		end
 		local g = math.clamp((fracoes[item.musculo] or 0) + (pump[item.musculo] or 0) * PUMP_EXTRA, 0, 1.1)
-		item.bone.Position = item.repouso + item.direcaoLocal * (item.maximo * g)
+		-- o osso anda e inclina: o músculo inteiro cresce (largura, altura e volume)
+		local giro = if item.angulo > 0 then CFrame.fromAxisAngle(item.eixoLocal, item.angulo * g) else CFrame.identity
+		item.bone.CFrame = CFrame.new(item.repouso.Position + item.deslocaLocal * g) * giro * item.repouso.Rotation
 	end
 end
 
