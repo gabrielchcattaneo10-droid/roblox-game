@@ -3,22 +3,15 @@
 --
 -- O corpo vem de assets/corpo.glb (importado no Studio como StarterPlayer > StarterCharacter):
 -- pele lisa, cor da pele do jogador, short vermelho e a cabeça do avatar.
--- Os músculos são peças sólidas com formato real (Pecas.luau): nascem pequenas DENTRO do corpo
--- e crescem por igual com o treino, até saírem para fora.
+-- Os músculos são a própria pele: o servidor só publica quanto cada músculo cresceu (atributos
+-- M_<músculo> no personagem) e cada jogador move a pele na tela dele (src/client/pele.client.luau).
 
 local Players = game:GetService("Players")
 local StarterPlayer = game:GetService("StarterPlayer")
 
-local Pecas = require(script.Parent:WaitForChild("Pecas"))
 local Musculos = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Musculos"))
 
 local Corpo = {}
-
--- Como os músculos aparecem:
---   "pele"  = a própria pele cresce (sem emendas ao andar). Precisa de EditableMesh: no Studio,
---             Game Settings > Security > "Allow Mesh / Image APIs" ligado.
---   "pecas" = peças sólidas soldadas por cima do corpo (jeito antigo, reserva).
-Corpo.MODO_MUSCULOS = "pele"
 
 -- Inchaço depois do treino ("pump"): soma até isso à fração do músculo.
 local PUMP_EXTRA = 0.12
@@ -144,7 +137,6 @@ local function pintar(personagem: Model, cor: Color3)
 			travarCor(parte, if temCorpoNovo and parte.Name == "LowerTorso" then COR_SHORT else cor)
 		end
 	end
-	Pecas.pintar(personagem, cor)
 end
 
 -- Coloca a cabeça do avatar do jogador (com rosto e cabelo) no nosso corpo.
@@ -297,15 +289,8 @@ function Corpo.preparar(player: Player, personagem: Model)
 	tirarRoupas(personagem)
 	local cor = corDaPele(desc)
 	pintar(personagem, cor)
-	if Corpo.MODO_MUSCULOS == "pele" then
-		-- a pele cresce no próprio jogador (src/client/pele.client.luau): nada de peças por cima
-		personagem:SetAttribute("MusculosPele", true)
-	else
-		local okPecas, erroPecas = pcall(Pecas.montar, personagem, cor)
-		if not okPecas then
-			warn("[Corpo] erro ao montar os músculos:", erroPecas)
-		end
-	end
+	-- a pele cresce no próprio jogador (src/client/pele.client.luau)
+	personagem:SetAttribute("MusculosPele", true)
 	print("[Corpo] personagem pronto. Corpo novo:", temCorpoNovo)
 	task.delay(3, function()
 		if personagem.Parent then
@@ -334,17 +319,13 @@ function Corpo.aplicar(personagem: Model, fracoes: { [string]: number }, pump: {
 	if math.abs(personagem:GetScale() - alvo) > 0.005 then
 		personagem:ScaleTo(alvo)
 	end
-	if Corpo.MODO_MUSCULOS == "pele" then
-		-- cada jogador lê estes valores e faz a pele crescer
-		for _, musculo in Musculos.LISTA do
-			local valor = (fracoes[musculo] or 0) + (pump[musculo] or 0) * PUMP_EXTRA
-			valor = math.floor(valor * 1000 + 0.5) / 1000
-			if personagem:GetAttribute("M_" .. musculo) ~= valor then
-				personagem:SetAttribute("M_" .. musculo, valor)
-			end
+	-- cada jogador lê estes valores e faz a pele crescer
+	for _, musculo in Musculos.LISTA do
+		local valor = (fracoes[musculo] or 0) + (pump[musculo] or 0) * PUMP_EXTRA
+		valor = math.floor(valor * 1000 + 0.5) / 1000
+		if personagem:GetAttribute("M_" .. musculo) ~= valor then
+			personagem:SetAttribute("M_" .. musculo, valor)
 		end
-	else
-		Pecas.aplicar(personagem, fracoes, pump, PUMP_EXTRA)
 	end
 end
 

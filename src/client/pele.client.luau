@@ -1,6 +1,6 @@
 --!strict
 -- PELE QUE CRESCE: em cada jogador que o servidor marcou com o atributo "MusculosPele", a pele das
--- partes do corpo vai do corpo magro (0) até o modelo (1) e continua crescendo depois, músculo por músculo.
+-- partes do corpo vai do corpo magro (0) até o 100% (1) e continua crescendo depois, músculo por músculo.
 -- Como é a própria pele (com os ossos dela), nada se separa quando o personagem anda.
 -- Usa EditableMesh: só muda o visual, cada jogador faz isso na própria tela.
 
@@ -14,7 +14,8 @@ type Viva = {
 	em: EditableMesh,
 	ids: { number }, -- vértices da malha
 	base: { Vector3 }, -- posição no corpo magro (espaço da malha)
-	delta: { Vector3 }, -- quanto anda até o modelo (espaço da malha)
+	delta: { Vector3 }, -- quanto anda até o 100% (espaço da malha)
+	extra: { Vector3 }, -- quanto anda a cada 100% a mais depois disso
 	m1: { number },
 	m2: { number },
 	mistura: { number },
@@ -57,7 +58,7 @@ local function decodificar(texto: string): buffer
 	return saida
 end
 
-type Registro = { p: Vector3, d: Vector3, m1: number, m2: number, mistura: number }
+type Registro = { p: Vector3, d: Vector3, e: Vector3, m1: number, m2: number, mistura: number }
 
 local cacheRegistros: { [string]: { Registro } } = {}
 local function registros(nomeParte: string): { Registro }
@@ -70,13 +71,14 @@ local function registros(nomeParte: string): { Registro }
 	local e = Pele.ESCALA
 	local lista: { Registro } = table.create(info.n)
 	for i = 0, info.n - 1 do
-		local o = i * 15
+		local o = i * 21
 		table.insert(lista, {
 			p = Vector3.new(buffer.readi16(buf, o), buffer.readi16(buf, o + 2), buffer.readi16(buf, o + 4)) / e,
 			d = Vector3.new(buffer.readi16(buf, o + 6), buffer.readi16(buf, o + 8), buffer.readi16(buf, o + 10)) / e,
-			m1 = buffer.readu8(buf, o + 12),
-			m2 = buffer.readu8(buf, o + 13),
-			mistura = buffer.readu8(buf, o + 14) / 255,
+			e = Vector3.new(buffer.readi16(buf, o + 12), buffer.readi16(buf, o + 14), buffer.readi16(buf, o + 16)) / e,
+			m1 = buffer.readu8(buf, o + 18),
+			m2 = buffer.readu8(buf, o + 19),
+			mistura = buffer.readu8(buf, o + 20) / 255,
 		})
 	end
 	cacheRegistros[nomeParte] = lista
@@ -129,7 +131,7 @@ local function prepararParte(parte: MeshPart): Viva?
 	end
 	local giro = melhor :: CFrame
 
-	local viva: Viva = { em = malha, ids = {}, base = {}, delta = {}, m1 = {}, m2 = {}, mistura = {} }
+	local viva: Viva = { em = malha, ids = {}, base = {}, delta = {}, extra = {}, m1 = {}, m2 = {}, mistura = {} }
 	local faltando = 0
 	local normaisLivres: { [number]: boolean } = {}
 	for _, r in lista do
@@ -139,10 +141,12 @@ local function prepararParte(parte: MeshPart): Viva?
 			faltando += 1
 		end
 		local d = giro:VectorToWorldSpace(r.d * k)
+		local ex = giro:VectorToWorldSpace(r.e * k)
 		for _, v in achados do
 			table.insert(viva.ids, v)
 			table.insert(viva.base, malha:GetPosition(v))
 			table.insert(viva.delta, d)
+			table.insert(viva.extra, ex)
 			table.insert(viva.m1, r.m1)
 			table.insert(viva.m2, r.m2)
 			table.insert(viva.mistura, r.mistura)
@@ -187,7 +191,7 @@ local function crescer(personagem: Model, vivas: { Viva })
 		for i = 1, #viva.ids do
 			local b = viva.mistura[i]
 			local gv = (g[viva.m1[i]] or 0) * (1 - b) + (g[viva.m2[i]] or 0) * b
-			posicoes[i] = viva.base[i] + viva.delta[i] * gv
+			posicoes[i] = viva.base[i] + viva.delta[i] * math.min(gv, 1) + viva.extra[i] * math.max(gv - 1, 0)
 		end
 		local ok = pcall(function()
 			viva.em:BatchSetValues(viva.ids, posicoes)
