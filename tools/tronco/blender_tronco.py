@@ -13,6 +13,7 @@ d = np.load(sys.argv[1])
 saida = sys.argv[2]
 FACES = int(sys.argv[3]) if len(sys.argv) > 3 else 8000
 TEXTURA = 2048
+VOXELS = (0.018, 0.02, 0.016, 0.022, 0.025, 0.019, 0.03)   # tamanhos tentados no QuadriFlow
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene
@@ -47,7 +48,7 @@ def preparar(voxel):
     """Malha fechada, lisa e limpa para o QuadriFlow (o detalhe volta depois pelo encaixe)."""
     ob.data = detalhe.data.copy()
     m = ob.modifiers.new("liso", "SMOOTH")
-    m.factor, m.iterations = 1.0, 6
+    m.factor, m.iterations = 1.0, 3
     bpy.ops.object.modifier_apply(modifier=m.name)
     m = ob.modifiers.new("voxel", "REMESH")
     m.mode, m.voxel_size = "VOXEL", voxel
@@ -75,13 +76,27 @@ def preparar(voxel):
     bm.to_mesh(ob.data)
     bm.free()
     bpy.ops.object.mode_set(mode="EDIT")
+    # pontos onde o voxel colou duas peles (não "manifold"): tira e fecha o buraco
+    for _ in range(4):
+        bpy.ops.mesh.select_mode(type="VERT")
+        bpy.ops.mesh.select_all(action="DESELECT")
+        bpy.ops.mesh.select_non_manifold(extend=False, use_wire=True, use_boundary=False,
+                                         use_multi_face=True, use_non_contiguous=True, use_verts=True)
+        if ob.data.total_vert_sel == 0:
+            break
+        bpy.ops.mesh.select_more()
+        bpy.ops.mesh.delete(type="VERT")
+        bpy.ops.mesh.select_all(action="SELECT")
+        bpy.ops.mesh.fill_holes(sides=0)
     bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.mesh.dissolve_degenerate(threshold=1e-4)   # faces quase sem área fazem o QuadriFlow recusar
+    bpy.ops.mesh.quads_convert_to_tris()
     bpy.ops.mesh.normals_make_consistent(inside=False)
     bpy.ops.object.mode_set(mode="OBJECT")
 
 
 # retopologia em quadrados; se o QuadriFlow recusar, tenta outro tamanho de voxel
-for voxel in (0.025, 0.03, 0.022, 0.035, 0.04, 0.027, 0.032, 0.045):
+for voxel in VOXELS:
     preparar(voxel)
     antes = len(ob.data.polygons)
     bpy.ops.object.quadriflow_remesh(target_faces=FACES, use_preserve_sharp=False, use_mesh_symmetry=False, seed=1)
@@ -136,6 +151,17 @@ mat.node_tree.links.new(nmap.outputs["Normal"], b.inputs["Normal"])
 ob.select_set(True)
 
 bpy.ops.export_scene.gltf(filepath=saida + ".glb", use_selection=True, export_apply=True)
+
+# malha pronta (para o jogo): pontos nas coordenadas do script, faces e UV de cada canto
+me = ob.data
+Vr = np.array([v.co[:] for v in me.vertices])
+F = [list(p.vertices) for p in me.polygons]
+uv = np.array([d.uv[:] for d in me.uv_layers.active.data])
+cantos = [list(p.loop_indices) for p in me.polygons]
+np.savez(saida + "_retopo.npz", V=np.stack([Vr[:, 0], Vr[:, 2], -Vr[:, 1]], 1),
+         F=np.array(F, dtype=object), L=np.array(cantos, dtype=object), UV=uv)
+if "--sem-fotos" in sys.argv:
+    sys.exit(0)
 
 sc.render.engine = "CYCLES"
 sc.cycles.device = "CPU"

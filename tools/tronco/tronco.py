@@ -150,6 +150,24 @@ def bracos(P, Pm, t):
     return f
 
 
+FENDA_BRACO = 0.08   # meia largura da fenda entre o braço e o corpo (embaixo da axila)
+
+
+PARTE = [None]   # None = corpo todo; "braco" ou "corpo" = só um lado da fenda (usado por niveis.py)
+
+
+def juntar_braco(f, fa, y):
+    """Junta o braço no ombro; embaixo da axila deixa uma fenda (braço solto do corpo)."""
+    if PARTE[0] == "braco":
+        return fa
+    if PARTE[0] == "corpo":
+        return f
+    junta = 1 - abaixo(y, 1.2, 0.05)
+    f2 = S.uniao_suave(f, fa, 0.02 + 0.12 * junta)
+    fenda = np.abs(f - fa) - FENDA_BRACO
+    return np.maximum(f2, -fenda * (1 - junta) - 1.0 * junta)
+
+
 def normal(P):
     """Corpo de pessoa comum (0%): mesmo esqueleto, sem músculo marcado, cintura quase da largura do peito."""
     x, y, z = P[..., 0], P[..., 1], P[..., 2]
@@ -172,8 +190,6 @@ def normal(P):
     braco = U(braco, E(Pm, mao + [0.0, -0.19, 0.01], (0.09, 0.19, 0.15)), 0.06)
     braco = U(braco, E(Pm, mao + [0.01, -0.46, 0.03], (0.08, 0.18, 0.13)), 0.05)
     braco = U(braco, C(Pm, mao + [0.05, -0.12, 0.11], mao + [0.07, -0.33, 0.17], 0.05), 0.05)
-    junta = 1 - abaixo(y, 1.2, 0.05)
-    f = U(f, braco, 0.02 + 0.12 * junta)
     if PERNAS:
         f = U(f, E(Pm, (-0.3, -0.38, -0.2), (0.34, 0.32, 0.24)), 0.28)   # glúteo
         perna = C(Pm, (-0.42, -0.4, -0.02), (-0.46, -1.8, 0.02), 0.19)
@@ -186,6 +202,7 @@ def normal(P):
         fenda = 0.02 + 0.07 * np.clip((-0.6 - y) / 0.35, 0, 1)
         f = S.corte_suave(f, np.maximum(np.abs(x) - fenda, y + 0.6), 0.05)
         f = S.corte_suave(f, y + 3.28, 0.02)
+    f = juntar_braco(f, braco, y)   # depois das pernas (o campo "só braço" não leva as pernas junto)
     f = S.corte_suave(f, np.maximum(2.3 - y, np.abs(x) - 0.45), 0.04)
     return f
 
@@ -297,10 +314,7 @@ def campo_musculoso(P, nivel=0.5):
     if BRACOS:
         fa = bracos(P, Pm, t)
         # junta o braço no ombro; embaixo da axila deixa uma fenda (braço solto do corpo)
-        junta = 1 - abaixo(y, 1.2, 0.05)
-        f2 = S.uniao_suave(f, fa, 0.02 + 0.12 * junta)
-        fenda = np.abs(f - fa) - 0.025
-        f = np.maximum(f2, -fenda * (1 - junta) - 1.0 * junta)
+        f = juntar_braco(f, fa, y)
     # --- cortes (fecha no pescoço; sem braços, no começo do braço; sem pernas, embaixo)
     if PERNAS:
         f = S.corte_suave(f, y + 3.28, 0.02)    # sola do pé
