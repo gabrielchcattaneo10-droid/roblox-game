@@ -233,6 +233,13 @@ def escrever_luau(caminho, lista):
     partes = sorted({p["parte"] for p in lista})
     for nome in partes:
         linhas.append(f"\t{nome} = {v3(G.OSSOS[nome][1])},")
+    linhas += ["} :: { [string]: Vector3 }", "",
+               "-- Centro da caixa de cada parte do corpo (o Roblox costuma pôr a origem da parte aí).",
+               "M.CENTROS = {"]
+    corpo, _ = G.construir_corpo()
+    for nome in partes:
+        P = corpo[nome]["P"]
+        linhas.append(f"\t{nome} = {v3((P.min(0) + P.max(0)) / 2)},")
     linhas += ["} :: { [string]: Vector3 }", "", "-- Peças de referência (para medir a importação).", "M.REFERENCIAS = {"]
     for nome, pos in REFERENCIAS.items():
         linhas.append(f"\t{nome} = {v3(pos)},")

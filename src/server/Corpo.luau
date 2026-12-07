@@ -7,6 +7,7 @@
 -- e crescem por igual com o treino, até saírem para fora.
 
 local Players = game:GetService("Players")
+local StarterPlayer = game:GetService("StarterPlayer")
 
 local Pecas = require(script.Parent:WaitForChild("Pecas"))
 
@@ -99,6 +100,19 @@ local function pintar(personagem: Model, cor: Color3)
 	local temCorpoNovo = corpoNovo[personagem] == true
 	for _, parte in personagem:GetChildren() do
 		if parte:IsA("BasePart") and parte.Name ~= "HumanoidRootPart" then
+			if temCorpoNovo and parte.Name ~= "Head" then
+				-- textura/aparência antiga deixaria a parte com outra cor (ex.: perna escura)
+				for _, aparencia in parte:GetChildren() do
+					if aparencia:IsA("SurfaceAppearance") then
+						aparencia:Destroy()
+					end
+				end
+				if parte:IsA("MeshPart") and parte.TextureID ~= "" then
+					pcall(function()
+						parte.TextureID = ""
+					end)
+				end
+			end
 			parte.Color = if temCorpoNovo and parte.Name == "LowerTorso" then COR_SHORT else cor
 		end
 	end
@@ -181,20 +195,34 @@ local function trocarCabeca(personagem: Model, player: Player)
 	modelo:Destroy()
 end
 
--- O corpo novo (assets/corpo.glb) tem ossos (Bones). O corpo padrão do Roblox não tem.
+-- O corpo novo é o StarterCharacter importado de assets/corpo.glb.
+-- (A importação R15 pode trocar os ossos por juntas Motor6D, então não dá para contar Bones.)
 local function detectarCorpoNovo(personagem: Model): boolean
-	local total = 0
-	for _, d in personagem:GetDescendants() do
-		if d:IsA("Bone") then
-			total += 1
-		end
-	end
-	print(string.format("[Corpo] bones no personagem: %d", total))
-	if total == 0 and not avisouSemCorpo then
+	local tem = StarterPlayer:FindFirstChild("StarterCharacter") ~= nil
+	if not tem and not avisouSemCorpo then
 		avisouSemCorpo = true
 		warn("[Corpo] Corpo novo não encontrado. Importe assets/corpo.glb como StarterPlayer > StarterCharacter (veja o README).")
 	end
-	return total > 0
+	return tem
+end
+
+-- Mostra no Output a cor de cada parte e os acessórios (ajuda a achar a perna escura e o cabelo).
+local function diagnostico(personagem: Model)
+	local partes = {}
+	for _, p in personagem:GetChildren() do
+		if p:IsA("BasePart") and p.Name ~= "HumanoidRootPart" then
+			local extra = if p:FindFirstChildWhichIsA("SurfaceAppearance") then " +SurfaceAppearance" else ""
+			table.insert(partes, string.format("%s=%s%s", p.Name, p.Color:ToHex(), extra))
+		end
+	end
+	local acessorios = {}
+	for _, a in personagem:GetChildren() do
+		if a:IsA("Accessory") then
+			table.insert(acessorios, a.Name)
+		end
+	end
+	print("[Corpo] cores: " .. table.concat(partes, ", "))
+	print("[Corpo] acessórios: " .. (if #acessorios > 0 then table.concat(acessorios, ", ") else "nenhum"))
 end
 
 -- Ajusta a altura do quadril para os pés tocarem o chão (evita pernas flutuando).
@@ -246,6 +274,11 @@ function Corpo.preparar(player: Player, personagem: Model)
 	Pecas.montar(personagem, cor)
 	pintar(personagem, cor)
 	print("[Corpo] personagem pronto. Corpo novo:", temCorpoNovo)
+	task.delay(3, function()
+		if personagem.Parent then
+			diagnostico(personagem)
+		end
+	end)
 end
 
 -- Chamar de novo se o Roblox colocar roupas depois (CharacterAppearanceLoaded).
