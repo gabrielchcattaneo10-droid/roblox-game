@@ -36,15 +36,17 @@ Edite os arquivos em `src/` no seu editor: o Studio atualiza sozinho enquanto o 
 - `src/server/main.server.luau` → liga tudo e cuida do treino
 - `src/shared/Musculos.luau` → regras: lista de músculos, o que cada aparelho treina, velocidade de crescimento
 - `src/client/main.client.luau` → tela com os níveis
-- `assets/corpo.glb` → corpo 3D liso (pele + short vermelho)
-- `assets/musculos.glb` → as peças de músculo com formato real
-- `tools/gerar_corpo.py` e `tools/gerar_pecas.py` → scripts que geram os dois arquivos
+- `assets/molde_100.glb` → o modelo do Gabriel: é assim que o personagem fica com 100% dos músculos
+- `assets/corpo.glb` → corpo magro (o modelo encolhido onde tem músculo) com ossos R15
+- `assets/musculos.glb` → as peças de músculo: o topo de cada uma é a pele do modelo
+- `tools/gerar_molde.py` → script que gera os dois arquivos a partir do modelo
 
 ### Como os músculos funcionam
 
-Cada cabeça de músculo (por enquanto: peitoral de cima e de baixo, bíceps longo e curto, 3 cabeças do ombro)
-é uma peça sólida com o formato real do músculo. Ela começa bem pequena, escondida dentro do corpo, e
-cresce por igual conforme você treina. Quando fica grande, sai para fora do corpo. A cor é a da sua pele.
+O personagem nasce magro. Cada músculo (peitoral, 3 do ombro, bíceps, tríceps, antebraço, trapézio,
+dorsal, abdômen, oblíquos) é uma peça sólida recortada do modelo. Ela começa bem pequena, escondida
+dentro do corpo, e cresce por igual conforme você treina. Com 100% fica exatamente igual ao modelo.
+A cor é a da sua pele.
 
 ### Colocar o corpo e os músculos no jogo (só uma vez, ou quando eles mudarem)
 
@@ -54,7 +56,7 @@ cresce por igual conforme você treina. Quando fica grande, sai para fora do cor
    e arraste para dentro de **StarterPlayer**.
 3. Músculos: **Import 3D** de novo > escolha `assets/musculos.glb` (Rig Type: **No Rig**, Studs).
    Renomeie o modelo para `Musculos` e arraste para dentro de **ServerStorage**. Não mexa nas peças dentro dele.
-4. Salve (**Ctrl+S**) e aperte **Play**. No Output deve aparecer `[Músculos] peças encontradas: 33 de 33`.
+4. Salve (**Ctrl+S**) e aperte **Play**. No Output deve aparecer `[Músculos] peças encontradas: 26 de 26`.
 
 Para treinar: chegue perto de um aparelho e segure **E**. Cada aparelho treina músculos diferentes
 (a lista está em `src/shared/Musculos.luau`).
@@ -62,15 +64,14 @@ Para treinar: chegue perto de um aparelho e segure **E**. Cada aparelho treina m
 Para o progresso ser salvo no Studio: publique o jogo (**File > Publish to Roblox**) e ligue
 **Game Settings > Security > Enable Studio Access to API Services**.
 
-## Testar o crescimento (protótipo: peitoral, bíceps, deltoide)
+## Testar o crescimento
 - No Studio, aperte Play: aparece um painel no canto direito. Clique em 0%, 50% ou 100% de cada região
   e gire a câmera para ver de frente, de lado e de costas. "Todos" mexe em todos os músculos de uma vez.
   "Real" volta ao seu progresso de verdade.
-- Formato e tamanho de cada peça: `FORMAS` em `tools/gerar_pecas.py` (contorno, pico, meia_u, meia_v,
-  prof = quanto fica para dentro, topo = altura). Depois de mudar, rode
-  `python3 tools/gerar_pecas.py assets/musculos.glb src/server/MusculosPecas.luau` e importe o `musculos.glb` de novo.
+- Região e quanto cada músculo encolhe no corpo magro: `MUSCULOS` em `tools/gerar_molde.py` (alvo, normal,
+  meia_u, meia_v, murchar). Depois de mudar, rode
+  `python3 tools/gerar_molde.py assets/corpo.glb assets/musculos.glb src/server/MusculosPecas.luau`
+  e importe o `corpo.glb` e o `musculos.glb` de novo.
 - Tamanho inicial (escondido) e limite: `Pecas.ESCALA_MIN` e `Pecas.ESCALA_LIMITE` em `src/server/Pecas.luau`.
 - Velocidade, máximo e curva de cada músculo: `Musculos.PROGRESSAO` em `src/shared/Musculos.luau` (não precisa reimportar).
-- Testes automáticos: `python3 tools/testar_pecas.py --imagens /tmp/testes`.
-- Molde de referência (o 100% que o Gabriel enviou): `assets/molde_100.glb`. Comparação lado a lado:
-  `python3 tools/comparar_molde.py /tmp/comparar.png`.
+- Imagens 0% / 50% / 100% / modelo, de frente, de lado e de costas: `python3 tools/ver_molde.py /tmp/ver.png`.
