@@ -60,7 +60,14 @@ Isso usa EditableMesh: no Studio ligue **Game Settings > Security > Allow Mesh /
    e arraste para dentro de **StarterPlayer**.
 3. Salve (**Ctrl+S**) e aperte **Play**.
 
-Para treinar: chegue perto de um aparelho e segure **E**. Cada aparelho treina músculos diferentes
+Para treinar: chegue perto de um aparelho e segure **E**. A região que está sendo treinada brilha verde
+a cada repetição. No **supino** o primeiro **E** deita no banco e tira a barra do suporte; cada **E** depois
+disso é uma repetição (a barra desce até o peito e sobe); **Espaço** levanta do banco
+(`src/server/Supino.luau` e `src/client/supino.client.luau`).
+
+A academia é um ginásio da Grécia antiga (`src/server/Academia.luau`): mármore, colunas, pórtico, tochas
+e luz de fim de tarde. Dica: em **Lighting > Technology** escolha **Future** para as sombras das tochas.
+Prévia sem abrir o Studio: `sh tools/academia/ver.sh /tmp/academia` (precisa do `luau` e do Blender). Cada aparelho treina músculos diferentes
 (a lista está em `src/shared/Musculos.luau`).
 
 Para o progresso ser salvo no Studio: publique o jogo (**File > Publish to Roblox**) e ligue

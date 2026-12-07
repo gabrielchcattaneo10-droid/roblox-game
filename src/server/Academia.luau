@@ -12,6 +12,8 @@ export type Estacao = {
 	exercicio: string, -- chave em Musculos.EXERCICIOS
 	prompt: ProximityPrompt,
 	barra: BasePart, -- peça que sobe e desce quando o jogador treina
+	banco: BasePart?, -- supino: onde o jogador deita
+	rack: CFrame?, -- supino: onde a barra fica apoiada
 }
 
 local CHAO = 1 -- altura do piso
@@ -444,9 +446,15 @@ local function construirSupino(mapa: Model): Estacao
 		parte({ Name = "Suporte", Size = Vector3.new(0.4, 5, 0.4), CFrame = CFrame.new(cx + dx, CHAO + 2.5, cz - 2.6), Color = CORES.metal, Material = Enum.Material.Metal }, m)
 	end
 	local barra = barraComAnilhas(m, Vector3.new(cx, CHAO + 4.3, cz - 2.6), 9, 1.3)
+	barra.CanCollide = false -- quem está deitado segura a barra; ela não empurra ninguém
+	-- ganchos onde a barra fica apoiada
+	for _, dx in { -2.6, 2.6 } do
+		parte({ Name = "Gancho", Size = Vector3.new(0.4, 0.5, 0.5), CFrame = CFrame.new(cx + dx, CHAO + 3.95, cz - 2.35), Color = CORES.cromado, Material = Enum.Material.Metal }, m)
+	end
 	placa(m, Vector3.new(cx, CHAO + 7, cz - 2.6), "Supino")
 	local prompt = criarPrompt(m, Vector3.new(cx, CHAO + 3, cz + 1), "Supino")
-	return { exercicio = "Supino", prompt = prompt, barra = barra }
+	local banco = m:FindFirstChild("Banco") :: BasePart
+	return { exercicio = "Supino", prompt = prompt, barra = barra, banco = banco, rack = barra.CFrame }
 end
 
 local function construirRosca(mapa: Model): Estacao
