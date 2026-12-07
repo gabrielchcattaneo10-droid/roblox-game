@@ -27,18 +27,18 @@ OSSOS = {
     "LowerTorso": ("HumanoidRootNode", (0, 0, 0)),
     "UpperTorso": ("LowerTorso", (0, 0.2, 0)),
     "Head": ("UpperTorso", (0, 1.82, 0)),
-    "RightUpperArm": ("UpperTorso", (-1.12, 1.6, 0)),
-    "RightLowerArm": ("RightUpperArm", (-1.18, 0.45, 0)),
-    "RightHand": ("RightLowerArm", (-1.18, -0.5, 0)),
-    "LeftUpperArm": ("UpperTorso", (1.12, 1.6, 0)),
-    "LeftLowerArm": ("LeftUpperArm", (1.18, 0.45, 0)),
-    "LeftHand": ("LeftLowerArm", (1.18, -0.5, 0)),
-    "RightUpperLeg": ("LowerTorso", (-0.42, -0.2, 0)),
-    "RightLowerLeg": ("RightUpperLeg", (-0.42, -1.28, 0)),
-    "RightFoot": ("RightLowerLeg", (-0.42, -2.3, 0)),
-    "LeftUpperLeg": ("LowerTorso", (0.42, -0.2, 0)),
-    "LeftLowerLeg": ("LeftUpperLeg", (0.42, -1.28, 0)),
-    "LeftFoot": ("LeftLowerLeg", (0.42, -2.3, 0)),
+    "RightUpperArm": ("UpperTorso", (-1.0, 1.55, 0)),
+    "RightLowerArm": ("RightUpperArm", (-1.17, 0.45, 0)),
+    "RightHand": ("RightLowerArm", (-1.24, -0.5, 0)),
+    "LeftUpperArm": ("UpperTorso", (1.0, 1.55, 0)),
+    "LeftLowerArm": ("LeftUpperArm", (1.17, 0.45, 0)),
+    "LeftHand": ("LeftLowerArm", (1.24, -0.5, 0)),
+    "RightUpperLeg": ("LowerTorso", (-0.38, -0.2, 0)),
+    "RightLowerLeg": ("RightUpperLeg", (-0.4, -1.28, 0)),
+    "RightFoot": ("RightLowerLeg", (-0.4, -2.3, 0)),
+    "LeftUpperLeg": ("LowerTorso", (0.38, -0.2, 0)),
+    "LeftLowerLeg": ("LeftUpperLeg", (0.4, -1.28, 0)),
+    "LeftFoot": ("LeftLowerLeg", (0.4, -2.3, 0)),
 }
 
 # ---------------------------------------------------------------------------
@@ -46,33 +46,38 @@ OSSOS = {
 # Tabela: (y, meia-largura a, meia-profundidade b, deslocamento z), de cima para baixo.
 # p = expoente da superelipse (2 = elipse, maior = mais "quadrado").
 FORMAS = {
-    "UpperTorso": dict(cx=0, p=2.3, perfil=[
-        (1.93, 0.22, 0.20, -0.03), (1.82, 0.40, 0.30, -0.02), (1.68, 0.78, 0.40, 0.0),
-        (1.48, 0.93, 0.47, 0.02), (1.22, 0.92, 0.49, 0.04), (0.92, 0.84, 0.45, 0.02),
-        (0.55, 0.75, 0.42, 0.0), (0.15, 0.72, 0.42, 0.0)]),
+    # tronco esculpido: trapézio descendo até o ombro, ombro largo que cobre o topo do braço,
+    # peito, cintura afinando (formato em V)
+    "UpperTorso": dict(cx=0, p=2.4, perfil=[
+        (1.97, 0.19, 0.18, -0.03), (1.86, 0.25, 0.22, -0.03), (1.78, 0.52, 0.31, -0.02),
+        (1.68, 0.86, 0.39, 0.0), (1.52, 0.97, 0.45, 0.02), (1.28, 0.93, 0.49, 0.04),
+        (1.0, 0.84, 0.46, 0.03), (0.65, 0.73, 0.41, 0.01), (0.15, 0.70, 0.41, 0.0)]),
+    # quadril: desce e arredonda entre as coxas, cobrindo o topo das pernas
     "LowerTorso": dict(cx=0, p=2.3, perfil=[
-        (0.30, 0.72, 0.42, 0.0), (0.0, 0.76, 0.43, 0.0), (-0.25, 0.80, 0.45, -0.02),
-        (-0.45, 0.62, 0.40, 0.0)]),
+        (0.30, 0.70, 0.41, 0.0), (0.0, 0.74, 0.43, 0.0), (-0.25, 0.80, 0.46, -0.02),
+        (-0.45, 0.76, 0.45, -0.01), (-0.58, 0.50, 0.36, 0.0), (-0.64, 0.22, 0.2, 0.0)]),
     "Head": dict(cx=0, p=2.0, perfil=[
         (3.08, 0.12, 0.14, 0.02), (3.0, 0.38, 0.42, 0.02), (2.8, 0.50, 0.54, 0.03),
         (2.5, 0.52, 0.56, 0.04), (2.25, 0.44, 0.48, 0.05), (2.1, 0.28, 0.30, 0.0),
         (1.78, 0.25, 0.25, -0.02)]),
-    "RightUpperArm": dict(cx=-1.18, p=2.0, perfil=[
-        (1.82, 0.20, 0.20, 0.0), (1.70, 0.33, 0.31, 0.0), (1.45, 0.32, 0.31, 0.0),
-        (1.0, 0.28, 0.28, 0.0), (0.6, 0.25, 0.25, 0.0), (0.38, 0.24, 0.24, 0.0)]),
-    "RightLowerArm": dict(cx=-1.18, p=2.0, perfil=[
-        (0.55, 0.24, 0.23, 0.0), (0.3, 0.26, 0.23, 0.0), (0.0, 0.24, 0.20, 0.0),
-        (-0.35, 0.20, 0.15, 0.0), (-0.58, 0.18, 0.13, 0.0)]),
-    "RightHand": dict(cx=-1.18, p=2.2, perfil=[
-        (-0.5, 0.17, 0.12, 0.0), (-0.65, 0.20, 0.11, 0.0), (-0.9, 0.19, 0.10, 0.02),
+    # braço: começa dentro do ombro do tronco e desce levemente para fora
+    "RightUpperArm": dict(cx=-1.0, p=2.0, cxs=[(1.8, -0.93), (1.5, -1.02), (0.4, -1.17)], perfil=[
+        (1.80, 0.20, 0.22, 0.0), (1.68, 0.31, 0.32, 0.0), (1.48, 0.31, 0.31, 0.0),
+        (1.1, 0.27, 0.27, 0.0), (0.7, 0.24, 0.24, 0.0), (0.38, 0.23, 0.23, 0.0)]),
+    "RightLowerArm": dict(cx=-1.17, p=2.0, cxs=[(0.55, -1.165), (-0.58, -1.24)], perfil=[
+        (0.55, 0.23, 0.22, 0.0), (0.3, 0.25, 0.23, 0.0), (0.0, 0.23, 0.20, 0.0),
+        (-0.35, 0.19, 0.15, 0.0), (-0.58, 0.17, 0.13, 0.0)]),
+    "RightHand": dict(cx=-1.24, p=2.2, perfil=[
+        (-0.5, 0.16, 0.12, 0.0), (-0.65, 0.19, 0.11, 0.0), (-0.9, 0.18, 0.10, 0.02),
         (-1.07, 0.12, 0.07, 0.02)]),
-    "RightUpperLeg": dict(cx=-0.42, p=2.0, perfil=[
-        (-0.05, 0.38, 0.42, 0.0), (-0.3, 0.40, 0.42, 0.0), (-0.7, 0.36, 0.38, 0.0),
-        (-1.1, 0.29, 0.30, 0.0), (-1.33, 0.27, 0.28, 0.0)]),
-    "RightLowerLeg": dict(cx=-0.42, p=2.0, perfil=[
-        (-1.22, 0.27, 0.28, 0.0), (-1.5, 0.28, 0.31, -0.04), (-1.8, 0.25, 0.28, -0.03),
+    # coxa: topo largo, escondido dentro do quadril
+    "RightUpperLeg": dict(cx=-0.38, p=2.0, cxs=[(0.0, -0.36), (-1.33, -0.4)], perfil=[
+        (0.0, 0.36, 0.40, 0.0), (-0.25, 0.41, 0.43, 0.0), (-0.65, 0.37, 0.39, 0.0),
+        (-1.05, 0.29, 0.30, 0.0), (-1.33, 0.26, 0.27, 0.0)]),
+    "RightLowerLeg": dict(cx=-0.4, p=2.0, perfil=[
+        (-1.22, 0.26, 0.27, 0.0), (-1.5, 0.28, 0.31, -0.04), (-1.8, 0.25, 0.28, -0.03),
         (-2.1, 0.19, 0.20, 0.0), (-2.32, 0.17, 0.18, 0.0)]),
-    "RightFoot": dict(cx=-0.42, p=2.4, perfil=[
+    "RightFoot": dict(cx=-0.4, p=2.4, perfil=[
         (-2.22, 0.17, 0.20, 0.0), (-2.35, 0.20, 0.36, 0.12), (-2.5, 0.21, 0.42, 0.17),
         (-2.56, 0.19, 0.40, 0.17)]),
 }
@@ -80,6 +85,8 @@ for nome in list(FORMAS):
     if nome.startswith("Right"):
         f = dict(FORMAS[nome])
         f["cx"] = -f["cx"]
+        if "cxs" in f:
+            f["cxs"] = [(y, -c) for y, c in f["cxs"]]
         FORMAS[nome.replace("Right", "Left")] = f
 
 # Mistura suave nas articulações: (parte, osso vizinho, y do início, y do fim da mistura)
@@ -126,7 +133,7 @@ m("TrapezioSuperior", "UpperTorso", -90, 1.76, 40, 0.12, (-0.3, 1, -0.1), 0.12)
 m("Gluteo", "LowerTorso", -148, -0.15, 34, 0.3, (-0.2, -0.1, -1), 0.25)
 # Braço
 m("DeltoideAnterior", "RightUpperArm", -15, 1.5, 45, 0.22, (-0.25, 0.1, 1), 0.14)
-m("DeltoideLateral", "RightUpperArm", -90, 1.5, 45, 0.3, (-1, 0.05, 0), 0.22)
+m("DeltoideLateral", "RightUpperArm", -90, 1.42, 45, 0.3, (-1, -0.05, 0), 0.18)
 m("DeltoidePosterior", "RightUpperArm", -165, 1.5, 45, 0.22, (-0.25, 0.1, -1), 0.12)
 m("BicepsLongo", "RightUpperArm", -25, 0.95, 28, 0.35, (-0.25, 0, 1), 0.22)
 m("BicepsCurto", "RightUpperArm", 25, 0.92, 28, 0.33, (0.2, 0, 1), 0.19)
@@ -153,7 +160,11 @@ m("TibialAnterior", "RightLowerLeg", -20, -1.6, 22, 0.3, (-0.3, 0, 1), 0.06)
 # Nível usado para "assar" as normais (luz e sombra) dos músculos.
 # Ossos que só se movem não mudam a iluminação no Roblox, então gravamos as
 # normais de um corpo levemente treinado para a definição aparecer.
-G_NORMAIS = 0.3
+G_NORMAIS = 0.35
+
+# Corpo inicial já levemente esculpido (fração do músculo gravada na forma de repouso).
+# Os ossos andam o resto: final = G_BASE + (1 - G_BASE) * treino.
+G_BASE = 0.2
 
 
 def todos_musculos():
@@ -188,6 +199,13 @@ def interp_perfil(perfil, y):
     return tuple(np.interp(y, ys_r, [p[i] for p in perfil][::-1]) for i in (1, 2, 3))
 
 
+def cx_em(f, y):
+    if "cxs" not in f:
+        return f["cx"]
+    pts = f["cxs"][::-1]
+    return float(np.interp(y, [p[0] for p in pts], [p[1] for p in pts]))
+
+
 def sgnpow(v, e):
     return np.sign(v) * np.abs(v) ** e
 
@@ -213,7 +231,7 @@ def construir_parte(nome, n_th=40, n_y=36):
         fator = max(fator, 0.02)
         for j in range(n_th):
             th = -math.pi + 2 * math.pi * j / n_th
-            x = f["cx"] + a * fator * sgnpow(math.sin(th), 2 / p)
+            x = cx_em(f, y) + a * fator * sgnpow(math.sin(th), 2 / p)
             z = dz + b * fator * sgnpow(math.cos(th), 2 / p)
             pos.append((x, y, z))
             ys.append(y)
@@ -306,7 +324,8 @@ def construir_corpo():
         f = np.cross(P[I[:, 1]] - P[I[:, 0]], P[I[:, 2]] - P[I[:, 0]])
         if np.mean(np.sum(f * (P[I[:, 0]] - c), axis=1)) < 0:
             I = I[:, [0, 2, 1]]
-        Pg = deformar(P, pesos, deslocamentos(musculos, G_NORMAIS))
+        P = deformar(P, pesos, deslocamentos(musculos, G_BASE))
+        Pg = deformar(P, pesos, deslocamentos(musculos, G_NORMAIS - G_BASE))
         N = normais(Pg, I)
         partes[nome] = dict(P=P, I=I, N=N, ys=ys, ths=ths, pesos=pesos)
     return partes, musculos
@@ -327,7 +346,7 @@ def uv_parte(nome, ys):
     """UV só importa para o short (quadril e coxas)."""
     if nome == "LowerTorso":
         v = np.full_like(ys, 0.2)
-        v = 0.03 + 0.4 * (0.3 - ys) / 0.75
+        v = 0.03 + 0.4 * (0.3 - ys) / 0.94
     elif "UpperLeg" in nome:
         t = (-0.05 - ys) / 1.28  # 0 no quadril, 1 no joelho
         v = np.where(t < 0.32, 0.05 + t / 0.32 * 0.44, 0.75)
@@ -347,7 +366,7 @@ def escrever_glb(caminho, partes):
         f = FORMAS[mu["parte"]]
         a, b, dz = interp_perfil(f["perfil"], mu["y"])
         th = math.radians(mu["th"])
-        x = f["cx"] + a * sgnpow(math.sin(th), 2 / f["p"])
+        x = cx_em(f, mu["y"]) + a * sgnpow(math.sin(th), 2 / f["p"])
         z = dz + b * sgnpow(math.cos(th), 2 / f["p"])
         globais[mu["osso"]] = np.array([x, mu["y"], z])
         pais[mu["osso"]] = mu["parte"]
@@ -472,7 +491,7 @@ def escrever_luau(caminho, musculos):
         d = mu["dir"] * np.array([-1, 1, -1])  # arquivo (+Z frente) -> Roblox (-Z frente)
         linhas.append(
             f'\t{{ osso = "{mu["osso"]}", musculo = "{mu["musculo"]}", '
-            f"direcao = Vector3.new({d[0]:.4f}, {d[1]:.4f}, {d[2]:.4f}), maximo = {mu['dmax']:.3f} }},"
+            f"direcao = Vector3.new({d[0]:.4f}, {d[1]:.4f}, {d[2]:.4f}), maximo = {mu['dmax'] * (1 - G_BASE):.3f} }},"
         )
     linhas += ["}", "", "return OSSOS", ""]
     with open(caminho, "w") as fp:

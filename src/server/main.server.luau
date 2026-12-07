@@ -9,6 +9,10 @@ local TweenService = game:GetService("TweenService")
 
 local pasta = script.Parent :: Instance
 local Academia = require(pasta:WaitForChild("Academia"))
+
+-- Monta o mapa primeiro: mesmo que outra parte dê erro, a academia aparece.
+local estacoes = Academia.construir()
+
 local Corpo = require(pasta:WaitForChild("Corpo"))
 local Dados = require(pasta:WaitForChild("Dados"))
 local Musculos = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Musculos"))
@@ -120,8 +124,7 @@ local function treinar(player: Player, estacao: Academia.Estacao)
 	atualizarCorpo(player)
 end
 
--- Monta o mapa e liga os aparelhos
-local estacoes = Academia.construir()
+-- Liga os aparelhos
 for _, estacao in estacoes do
 	estacao.prompt.Triggered:Connect(function(player: Player)
 		treinar(player, estacao)
@@ -130,7 +133,10 @@ end
 
 -- Quando o personagem nasce: corpo novo, cor da pele, cabeça do avatar e músculos
 local function prepararPersonagem(player: Player, personagem: Model)
-	Corpo.preparar(player, personagem)
+	local ok, erro = pcall(Corpo.preparar, player, personagem)
+	if not ok then
+		warn("[Corpo] erro ao preparar o personagem:", erro)
+	end
 	if player.Character == personagem then
 		atualizarCorpo(player)
 	end
