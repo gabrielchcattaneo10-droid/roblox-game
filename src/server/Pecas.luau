@@ -24,7 +24,7 @@ type Molde = { peca: MeshPart, noArquivo: CFrame, tamanho: Vector3 }
 type Ativa = {
 	peca: MeshPart,
 	solda: Weld,
-	musculo: string,
+	musculos: { string }, -- a peça cresce com a média destes músculos
 	c0: CFrame, -- lugar da peça (tamanho máximo) em relação à parte do corpo
 	ancora: Vector3, -- ponto fixo do crescimento, no sistema da peça (tamanho máximo)
 	tamanho: Vector3,
@@ -166,7 +166,7 @@ function Pecas.montar(personagem: Model, cor: Color3)
 		local item: Ativa = {
 			peca = peca,
 			solda = solda,
-			musculo = info.musculo,
+			musculos = info.musculos,
 			c0 = c0,
 			ancora = ancora,
 			tamanho = molde.tamanho,
@@ -192,7 +192,11 @@ function Pecas.aplicar(personagem: Model, fracoes: { [string]: number }, pump: {
 		if item.peca.Parent == nil then
 			continue
 		end
-		local g = math.max((fracoes[item.musculo] or 0) + (pump[item.musculo] or 0) * pumpExtra, 0)
+		local soma = 0
+		for _, musculo in item.musculos do
+			soma += (fracoes[musculo] or 0) + (pump[musculo] or 0) * pumpExtra
+		end
+		local g = math.max(soma / math.max(#item.musculos, 1), 0)
 		local escala = math.min(Pecas.ESCALA_MIN + (1 - Pecas.ESCALA_MIN) * g, Pecas.ESCALA_LIMITE)
 		ajustar(item, escala)
 	end

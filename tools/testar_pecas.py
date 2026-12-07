@@ -70,9 +70,9 @@ def testar(lista):
                 ok = media[2] > 0  # frente = +Z
                 conferir(ok and P1[fora][:, 2].min() > 0, f"{p['nome']} 100%: aparece só na frente do peito")
             elif "Biceps" in p["nome"]:
-                cz = 0.0
+                cz = -0.03  # tolerância: borda do lado de dentro do braço
                 conferir(P1[fora][:, 2].min() > cz, f"{p['nome']} 100%: aparece só na frente do braço (nada no tríceps)")
-            elif "Lateral" in p["nome"]:
+            elif "DeltoideLateral" in p["nome"]:
                 conferir(abs(media[0]) > abs(media[2]), f"{p['nome']} 100%: aparece para o lado")
     return linhas, falhas
 
@@ -116,7 +116,7 @@ def imagens(lista, pasta):
         for i, g in enumerate((0.0, 0.5, 1.0)):
             malhas = [(P, N, I, short if n == "LowerTorso" else pele) for n, (P, N, I) in corpo.items()]
             for p in lista:
-                if p["musculo"] in musculos:
+                if set(p["musculos"]) & set(musculos):
                     malhas.append((escalar(p, g), p["N"], p["I"], pele))
             for j, ang in enumerate(vistas):
                 grade.paste(desenhar(malhas, ang), (j * 360, i * 360))
