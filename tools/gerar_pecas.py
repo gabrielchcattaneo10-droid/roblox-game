@@ -135,7 +135,7 @@ def ler_molde(caminho):
 
 
 # Com True, o topo de cada peça copia a pele do molde (raio contra os triângulos). Ficou com sulcos nas bordas
-# das peças, então fica desligado: o molde serve para comparar (tools/comparar_molde.py).
+# das peças, então fica desligado: o corpo atual vem de tools/gerar_molde.py.
 USAR_MOLDE = False
 MOLDE = ler_molde(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "molde_100.glb"))
 
