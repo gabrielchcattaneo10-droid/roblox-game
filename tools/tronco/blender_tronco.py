@@ -34,49 +34,65 @@ bpy.ops.object.mode_set(mode="OBJECT")
 m = ob.modifiers.new("liso", "CORRECTIVE_SMOOTH")
 m.iterations, m.factor, m.use_only_smooth = 8, 0.5, True
 bpy.ops.object.modifier_apply(modifier=m.name)
-# malha fechada e limpa (o QuadriFlow precisa), depois retopologia em quadrados
-m = ob.modifiers.new("voxel", "REMESH")
-m.mode, m.voxel_size = "VOXEL", 0.02
-bpy.ops.object.modifier_apply(modifier=m.name)
+# cópia com todo o detalhe: a malha nova encosta nela no fim
+detalhe = ob.copy()
+detalhe.data = ob.data.copy()
+sc.collection.objects.link(detalhe)
+detalhe.hide_render = True
 import bmesh  # noqa: E402
-bm = bmesh.new()
-bm.from_mesh(ob.data)
-# fica só o maior pedaço e tira pontos/arestas soltos
-pedacos, visto = [], set()
-for v in bm.verts:
-    if v.index in visto:
-        continue
-    pilha, grupo = [v], []
-    visto.add(v.index)
-    while pilha:
-        u = pilha.pop()
-        grupo.append(u)
-        for e in u.link_edges:
-            w = e.other_vert(u)
-            if w.index not in visto:
-                visto.add(w.index)
-                pilha.append(w)
-    pedacos.append(grupo)
-pedacos.sort(key=len)
-for g in pedacos[:-1]:
-    bmesh.ops.delete(bm, geom=g, context="VERTS")
-ruins = [e for e in bm.edges if not e.is_manifold]
-print("pedaços:", len(pedacos), "arestas ruins:", len(ruins))
-bm.to_mesh(ob.data)
-bm.free()
-bpy.ops.object.mode_set(mode="EDIT")
-bpy.ops.mesh.select_mode(type="VERT")
-bpy.ops.mesh.select_all(action="DESELECT")
-bpy.ops.mesh.select_non_manifold(extend=False, use_wire=True, use_boundary=True, use_multi_face=True,
-                                 use_non_contiguous=True, use_verts=True)
-print("pontos ruins:", ob.data.total_vert_sel)
-bpy.ops.mesh.select_all(action="SELECT")
-bpy.ops.mesh.normals_make_consistent(inside=False)
-bpy.ops.object.mode_set(mode="OBJECT")
-bpy.ops.object.quadriflow_remesh(target_faces=FACES, use_preserve_sharp=False, use_mesh_symmetry=False, seed=1)
+
+
+def preparar(voxel):
+    """Malha fechada, lisa e limpa para o QuadriFlow (o detalhe volta depois pelo encaixe)."""
+    ob.data = detalhe.data.copy()
+    m = ob.modifiers.new("liso", "SMOOTH")
+    m.factor, m.iterations = 1.0, 6
+    bpy.ops.object.modifier_apply(modifier=m.name)
+    m = ob.modifiers.new("voxel", "REMESH")
+    m.mode, m.voxel_size = "VOXEL", voxel
+    bpy.ops.object.modifier_apply(modifier=m.name)
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    pedacos, visto = [], set()
+    for v in bm.verts:
+        if v.index in visto:
+            continue
+        pilha, grupo = [v], []
+        visto.add(v.index)
+        while pilha:
+            u = pilha.pop()
+            grupo.append(u)
+            for e in u.link_edges:
+                w = e.other_vert(u)
+                if w.index not in visto:
+                    visto.add(w.index)
+                    pilha.append(w)
+        pedacos.append(grupo)
+    pedacos.sort(key=len)
+    for g in pedacos[:-1]:
+        bmesh.ops.delete(bm, geom=g, context="VERTS")
+    bm.to_mesh(ob.data)
+    bm.free()
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.mesh.normals_make_consistent(inside=False)
+    bpy.ops.object.mode_set(mode="OBJECT")
+
+
+# retopologia em quadrados; se o QuadriFlow recusar, tenta outro tamanho de voxel
+for voxel in (0.025, 0.03, 0.022, 0.035, 0.04, 0.027, 0.032, 0.045):
+    preparar(voxel)
+    antes = len(ob.data.polygons)
+    bpy.ops.object.quadriflow_remesh(target_faces=FACES, use_preserve_sharp=False, use_mesh_symmetry=False, seed=1)
+    if len(ob.data.polygons) != antes and len(ob.data.polygons) < 1.5 * FACES:
+        print("QuadriFlow ok com voxel", voxel)
+        break
 m = ob.modifiers.new("encaixe", "SHRINKWRAP")
+m.target, m.wrap_method = detalhe, "NEAREST_SURFACEPOINT"
+bpy.ops.object.modifier_apply(modifier=m.name)
+bpy.data.objects.remove(detalhe)
 bpy.ops.object.shade_smooth()
-assert len(ob.data.polygons) < 3 * FACES, "QuadriFlow falhou"
+assert len(ob.data.polygons) < 1.5 * FACES, "QuadriFlow falhou"
 print("retopo:", len(ob.data.polygons), "faces,", len(ob.data.vertices), "pontos")
 
 # material neutro
@@ -86,7 +102,6 @@ b = mat.node_tree.nodes["Principled BSDF"]
 b.inputs["Base Color"].default_value = (0.62, 0.62, 0.64, 1)
 b.inputs["Roughness"].default_value = 0.5
 ob.data.materials.append(mat)
-ob.modifiers.remove(m)
 
 bpy.ops.export_scene.gltf(filepath=saida + ".glb", use_selection=True, export_apply=True)
 
