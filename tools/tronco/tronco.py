@@ -1,7 +1,7 @@
 """Tronco do bodybuilder (fase 1): volume esculpido por campo de distância, uma pele só.
 
 Coordenadas: x = lado (direita negativo), y = altura (cintura em 0), z = frente.
-Uso: python3 -I tools/tronco/tronco.py saida.npz
+Uso: python3 -I tools/tronco/tronco.py saida.npz [nivel: 0.5 = 50%, 1 = 100%]
 """
 import os
 import sys
@@ -36,7 +36,12 @@ def sulco(P, f, dist, fundo, largura):
     return f + fundo * np.exp(-(dist / largura) ** 2)
 
 
-def campo(P):
+def campo(P, nivel=0.5):
+    """nivel 0.5 = o tronco aprovado (50%); 1.0 = 100% (bem maior)."""
+    t = (nivel - 0.5) / 0.5
+
+    def L(a, b):
+        return tuple(np.asarray(a, float) + (np.asarray(b, float) - np.asarray(a, float)) * t)
     x, y, z = P[..., 0], P[..., 1], P[..., 2]
     E = S.elipsoide
     U = S.uniao_suave
@@ -45,27 +50,28 @@ def campo(P):
     Pm[..., 0] = -ax   # lado direito espelhado
     C = S.capsula
     # --- massa base: caixa torácica larga, cintura fina, quadril
-    f = E(P, (0, 1.15, -0.06), (0.9, 0.76, 0.6))
+    f = E(P, (0, 1.15, -0.06), L((0.9, 0.76, 0.6), (1.0, 0.8, 0.66)))
     f = U(f, E(P, (0, 0.42, 0.0), (0.5, 0.62, 0.39)), 0.25)        # cintura
     f = U(f, E(P, (0, -0.12, -0.02), (0.58, 0.4, 0.42)), 0.2)      # quadril
-    f = U(f, C(P, (0, 1.8, -0.06), (0, 2.5, -0.04), 0.3), 0.15)    # pescoço
+    f = U(f, C(P, (0, 1.8, -0.06), (0, 2.7, -0.04), 0.3 + 0.04 * t), 0.15)    # pescoço
     # --- costas: dorsais largas (asa do V), trapézio, redondo maior, eretores
-    f = U(f, E(Pm, (-0.78, 1.08, -0.22), (0.5, 0.66, 0.36)), 0.2)
+    dors = E(Pm, L((-0.78, 1.08, -0.22), (-0.9, 1.1, -0.24)), L((0.5, 0.66, 0.36), (0.62, 0.72, 0.42)))
+    f = U(f, dors, 0.2)
     f = U(f, E(Pm, (-0.42, 0.55, -0.2), (0.3, 0.45, 0.25)), 0.2)   # dorsal descendo até a cintura
-    f = U(f, C(Pm, (-0.05, 2.02, -0.12), (-0.95, 1.8, -0.05), 0.22), 0.18)   # trapézio (pescoço -> ombro)
-    f = U(f, E(P, (0, 1.5, -0.36), (0.42, 0.5, 0.22)), 0.15)       # trapézio médio
-    f = U(f, E(Pm, (-0.58, 1.4, -0.4), (0.36, 0.3, 0.2)), 0.1)      # infraespinhal (em cima da escápula)
-    f = U(f, E(Pm, (-0.86, 1.3, -0.3), (0.26, 0.22, 0.2)), 0.1)     # redondo maior (liga a dorsal ao braço)
+    f = U(f, C(Pm, L((-0.05, 2.02, -0.12), (-0.05, 2.1, -0.14)), L((-0.95, 1.8, -0.05), (-1.08, 1.8, -0.06)), 0.22 + 0.08 * t), 0.18)   # trapézio (pescoço -> ombro)
+    f = U(f, E(P, L((0, 1.5, -0.36), (0, 1.52, -0.42)), L((0.42, 0.5, 0.22), (0.5, 0.58, 0.26))), 0.15)       # trapézio médio
+    f = U(f, E(Pm, L((-0.58, 1.4, -0.4), (-0.64, 1.42, -0.46)), L((0.36, 0.3, 0.2), (0.42, 0.34, 0.23))), 0.1)      # infraespinhal (em cima da escápula)
+    f = U(f, E(Pm, L((-0.86, 1.3, -0.3), (-0.98, 1.32, -0.34)), L((0.26, 0.22, 0.2), (0.31, 0.26, 0.24))), 0.1)     # redondo maior (liga a dorsal ao braço)
     f = U(f, C(Pm, (-0.15, -0.05, -0.33), (-0.15, 0.9, -0.33), 0.12), 0.12)  # eretores da espinha
     # --- ombros: deltoides grandes e redondos, descendo para o braço
-    delt = E(Pm, (-1.2, 1.55, 0.0), (0.44, 0.5, 0.5))
+    delt = E(Pm, L((-1.2, 1.55, 0.0), (-1.34, 1.58, 0.0)), L((0.44, 0.5, 0.5), (0.56, 0.6, 0.6)))
     f = U(f, delt, 0.16)
-    f = U(f, E(Pm, (-1.3, 1.15, 0.0), (0.36, 0.42, 0.38)), 0.15)   # começo do braço
+    f = U(f, E(Pm, L((-1.3, 1.15, 0.0), (-1.44, 1.15, 0.0)), L((0.36, 0.42, 0.38), (0.42, 0.48, 0.44))), 0.15)   # começo do braço
     # --- peito: dois peitorais volumosos, projetados para frente
-    pec = E(Pm, (-0.47, 1.32, 0.31), (0.58, 0.42, 0.29))
+    pec = E(Pm, L((-0.47, 1.32, 0.31), (-0.53, 1.33, 0.35)), L((0.58, 0.42, 0.29), (0.68, 0.5, 0.34)))
     f = U(f, pec, 0.12)
     # --- abdômen e oblíquos
-    f = U(f, E(P, (0, 0.58, 0.24), (0.36, 0.64, 0.24)), 0.14)
+    f = U(f, E(P, L((0, 0.58, 0.24), (0, 0.58, 0.27)), L((0.36, 0.64, 0.24), (0.38, 0.66, 0.26))), 0.14)
     f = U(f, E(Pm, (-0.42, 0.4, 0.08), (0.24, 0.42, 0.3)), 0.14)
     # --- pinceladas (sulcos e volumes finos)
     frente = 1 / (1 + np.exp(-z / 0.05))
@@ -77,12 +83,12 @@ def campo(P):
             break
         alto = 0.13 if k < 3 else 0.17
         gomo = np.exp(-((ax - 0.17) / 0.13) ** 4 - ((y - h) / alto) ** 4)
-        f = f - 0.03 * gomo * frente
+        f = f - (0.03 + 0.015 * t) * gomo * frente
     # linha do meio do abdômen e entre os peitorais
     f = sulco(P, f, ax, 0.05 * frente * (1 - abaixo(y, -0.1)) * abaixo(y, 1.75), 0.035)
     # linhas do tanquinho (entre as fileiras de gominhos)
     for h in ABS_SULCOS:
-        f = sulco(P, f, np.abs(y - h), 0.04 * frente * np.exp(-(ax / 0.34) ** 8), 0.03)
+        f = sulco(P, f, np.abs(y - h), (0.04 + 0.012 * t) * frente * np.exp(-(ax / 0.34) ** 8), 0.03)
     # borda lateral do abdômen (separa dos oblíquos)
     f = sulco(P, f, np.abs(ax - 0.36 - 0.05 * (0.7 - y)), 0.035 * frente * (1 - abaixo(y, -0.05)) * abaixo(y, 1.05), 0.035)
     # serrátil: "dedinhos" na costela, embaixo do peitoral
@@ -101,7 +107,7 @@ def campo(P):
     trap = np.abs(E(P, (0, 1.5, -0.36), (0.42, 0.5, 0.22)))
     f = sulco(P, f, trap, 0.022 * tras, 0.035)
     # borda da dorsal (linha do V nas costas) e sulcos da escápula
-    f = sulco(P, f, np.abs(E(Pm, (-0.78, 1.08, -0.22), (0.5, 0.66, 0.36))), 0.028 * tras * abaixo(y, 1.3), 0.035)
+    f = sulco(P, f, np.abs(dors), 0.028 * tras * abaixo(y, 1.3), 0.035)
     f = sulco(P, f, np.abs(E(Pm, (-0.58, 1.4, -0.4), (0.36, 0.3, 0.2))), 0.02 * tras * abaixo(y, 1.38, 0.05), 0.035)
     f = sulco(P, f, np.abs(E(Pm, (-0.86, 1.3, -0.3), (0.26, 0.22, 0.2))), 0.014 * tras * abaixo(y, 1.3, 0.05), 0.035)
     # coluna e os dois eretores do lado
@@ -109,19 +115,20 @@ def campo(P):
     f = sulco(P, f, np.abs(ax - 0.29), 0.022 * tras * (1 - abaixo(y, -0.1)) * abaixo(y, 0.85), 0.04)
     # --- cortes: só o tronco (fecha embaixo, no pescoço e no começo do braço)
     f = S.corte_suave(f, y + 0.32, 0.06)        # embaixo
-    f = S.corte_suave(f, 2.3 - y, 0.04)           # pescoço
-    f = S.corte_suave(f, 1.5 - ax, 0.05)           # braço
+    f = S.corte_suave(f, np.maximum(2.3 + 0.12 * t - y, ax - 0.45), 0.04)           # pescoço
+    f = S.corte_suave(f, 1.5 + 0.15 * t - ax, 0.05)           # braço
     return f
 
 
 def main():
-    lo, hi = np.array([-1.6, -0.45, -0.95]), np.array([1.6, 2.4, 1.0])
+    nivel = float(sys.argv[2]) if len(sys.argv) > 2 else 0.5
+    lo, hi = np.array([-1.8, -0.45, -1.05]), np.array([1.8, 2.45, 1.1])
     eixos = [np.arange(a, b + PASSO, PASSO) for a, b in zip(lo, hi)]
     X, Y, Z = np.meshgrid(*eixos, indexing="ij")
     P = np.stack([X, Y, Z], -1)
     F = np.empty(X.shape)
     for i in range(0, X.shape[0], 16):
-        F[i:i + 16] = campo(P[i:i + 16])
+        F[i:i + 16] = campo(P[i:i + 16], nivel)
     V, Q = S.surface_nets(F, lo, PASSO)
     np.savez(sys.argv[1], V=V, Q=Q)
     print("tronco:", len(V), "pontos,", len(Q), "quadrados")
