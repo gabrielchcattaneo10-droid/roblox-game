@@ -103,10 +103,14 @@ local function tirarRoupas(personagem: Model)
 	end
 end
 
+-- Cor do short de academia (o quadril inteiro do corpo novo é o short).
+local COR_SHORT = Color3.fromRGB(30, 32, 38)
+
 local function pintar(personagem: Model, cor: Color3)
+	local temCorpoNovo = ossosPorPersonagem[personagem] ~= nil
 	for _, parte in personagem:GetChildren() do
 		if parte:IsA("BasePart") and parte.Name ~= "HumanoidRootPart" then
-			parte.Color = cor
+			parte.Color = if temCorpoNovo and parte.Name == "LowerTorso" then COR_SHORT else cor
 		end
 	end
 	local cores = personagem:FindFirstChildOfClass("BodyColors")

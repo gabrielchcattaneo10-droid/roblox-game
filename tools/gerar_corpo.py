@@ -381,17 +381,54 @@ def normais(P, I):
     return N / np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9)
 
 
+# O short é uma "capa" em volta do topo de cada coxa, guardada na malha do quadril
+# (LowerTorso, que inteiro tem a cor do short). Ela usa os mesmos ossos da coxa, então
+# acompanha o movimento da perna e o crescimento do quadríceps. Sem textura: só cor.
+SHORT_FOLGA = 0.05
+SHORT_FIM = -0.45
+
+
+def orientar(P, I):
+    c = P.mean(axis=0)
+    f = np.cross(P[I[:, 1]] - P[I[:, 0]], P[I[:, 2]] - P[I[:, 0]])
+    if np.mean(np.sum(f * (P[I[:, 0]] - c), axis=1)) < 0:
+        I = I[:, [0, 2, 1]]
+    return I
+
+
+def construir_short(perna):
+    f = FORMAS[perna]
+    perfil = [(y, a + SHORT_FOLGA, b + SHORT_FOLGA, dz) for y, a, b, dz in f["perfil"]]
+    perfil = [linha for linha in perfil if linha[0] > SHORT_FIM]
+    a, b, dz = interp_perfil(f["perfil"], SHORT_FIM)
+    perfil.append((SHORT_FIM, a + SHORT_FOLGA, b + SHORT_FOLGA, dz))
+    temp = dict(f)
+    temp["perfil"] = perfil
+    FORMAS["_short"] = temp
+    try:
+        return construir_parte("_short", n_y=12)
+    finally:
+        del FORMAS["_short"]
+
+
 def construir_corpo():
     cabecas = todos_musculos()
     partes = {}
     tr_base = transformacoes(cabecas, G_BASE)
     for nome in FORMAS:
         P, ys, ths, I = construir_parte(nome)
+        I = orientar(P, I)
         pesos = pesos_parte(nome, ys, ths, cabecas)
-        c = P.mean(axis=0)
-        f = np.cross(P[I[:, 1]] - P[I[:, 0]], P[I[:, 2]] - P[I[:, 0]])
-        if np.mean(np.sum(f * (P[I[:, 0]] - c), axis=1)) < 0:
-            I = I[:, [0, 2, 1]]
+        if nome == "LowerTorso":
+            for perna in ("RightUpperLeg", "LeftUpperLeg"):
+                Ps, ys_s, ths_s, Is = construir_short(perna)
+                Is = orientar(Ps, Is)
+                pesos_s = pesos_parte(perna, ys_s, ths_s, cabecas)
+                I = np.concatenate([I, Is + len(P)])
+                P = np.concatenate([P, Ps])
+                ys = np.concatenate([ys, ys_s])
+                ths = np.concatenate([ths, ths_s])
+                pesos = pesos + pesos_s
         P, _ = esfolar(P, normais(P, I), pesos, tr_base)
         N = normais(P, I)
         partes[nome] = dict(P=P, I=I, N=N, ys=ys, ths=ths, pesos=pesos)
@@ -497,23 +534,18 @@ def escrever_glb(caminho, partes, cabecas):
             for c, (o, w) in enumerate(inf):
                 J[k, c] = indice[o]
                 W[k, c] = w
-        UV = uv_parte(nome, d["ys"]).astype(np.float32)
         attrs = {
             "POSITION": acc(P, 5126, "VEC3", minmax=True),
             "NORMAL": acc(d["N"].astype(np.float32), 5126, "VEC3"),
-            "TEXCOORD_0": acc(UV, 5126, "VEC2"),
             "JOINTS_0": acc(J, 5123, "VEC4"),
             "WEIGHTS_0": acc(W, 5126, "VEC4"),
         }
         idx = acc(d["I"].astype(np.uint32).reshape(-1), 5125, "SCALAR", alvo=34963)
-        mat = 1 if (nome == "LowerTorso" or "UpperLeg" in nome) else 0
+        mat = 0
         meshes.append({"name": nome + "_Geo", "primitives": [{"attributes": attrs, "indices": idx, "material": mat}]})
         nodes.append({"name": nome + "_Geo", "mesh": len(meshes) - 1, "skin": 0})
         malha_nodes.append(len(nodes) - 1)
 
-    buf = io.BytesIO()
-    textura_short().save(buf, "PNG")
-    img_view = view(buf.getvalue())
 
     gltf = {
         "asset": {"version": "2.0", "generator": "gerar_corpo.py"},
@@ -524,11 +556,7 @@ def escrever_glb(caminho, partes, cabecas):
         "skins": [skin],
         "materials": [
             {"name": "Pele", "pbrMetallicRoughness": {"baseColorFactor": [1, 1, 1, 1], "metallicFactor": 0, "roughnessFactor": 0.7}},
-            {"name": "PeleShort", "pbrMetallicRoughness": {"baseColorTexture": {"index": 0}, "metallicFactor": 0, "roughnessFactor": 0.7}, "alphaMode": "BLEND"},
         ],
-        "textures": [{"source": 0, "sampler": 0}],
-        "samplers": [{"magFilter": 9729, "minFilter": 9729, "wrapS": 33071, "wrapT": 33071}],
-        "images": [{"bufferView": img_view, "mimeType": "image/png", "name": "short_academia"}],
         "accessors": accessors,
         "bufferViews": views,
         "buffers": [{"byteLength": len(binario)}],
