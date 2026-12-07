@@ -1,0 +1,248 @@
+--!strict
+-- Salva e carrega o progresso de cada jogador (DataStore).
+-- Regras de segurança: tudo com pcall + nova tentativa, UpdateAsync,
+-- trava de sessão (um servidor por jogador) e salvamento ao sair/desligar.
+
+local DataStoreService = game:GetService("DataStoreService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Musculos = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Musculos"))
+
+local Dados = {}
+
+export type Perfil = {
+	versao: number,
+	xp: { [string]: number },
+}
+
+local VERSAO = 2
+local AUTOSAVE_SEGUNDOS = 60
+local TRAVA_EXPIRA_SEGUNDOS = AUTOSAVE_SEGUNDOS * 3
+
+local perfis: { [Player]: Perfil } = {}
+local podeSalvar: { [Player]: boolean } = {}
+local finalizando: { [Player]: boolean } = {}
+local salvamentosPendentes = 0
+
+local aoCarregarFuncoes: { (Player, Perfil) -> () } = {}
+
+local store: DataStore? = nil
+do
+	local ok, resultado = pcall(function()
+		return DataStoreService:GetDataStore("Academia_Jogadores_v1")
+	end)
+	if ok then
+		store = resultado
+	else
+		warn("[Dados] DataStore indisponível:", resultado)
+	end
+end
+
+local function comTentativas(tentativas: number, fn: () -> any): (boolean, any)
+	local espera = 1
+	for tentativa = 1, tentativas do
+		local ok, resultado = pcall(fn)
+		if ok then
+			return true, resultado
+		end
+		warn(`[Dados] tentativa {tentativa}/{tentativas} falhou: {resultado}`)
+		if tentativa < tentativas then
+			task.wait(espera)
+			espera = math.min(espera * 2, 16)
+		end
+	end
+	return false, nil
+end
+
+local function perfilPadrao(): Perfil
+	local xp = {}
+	for _, musculo in Musculos.LISTA do
+		xp[musculo] = 0
+	end
+	return { versao = VERSAO, xp = xp }
+end
+
+-- Converte o que veio do DataStore em um perfil válido (e migra versões antigas).
+local function sanear(dado: any): Perfil
+	local perfil = perfilPadrao()
+	if type(dado) ~= "table" or type(dado.xp) ~= "table" then
+		return perfil
+	end
+	local function valido(valor: any): boolean
+		return type(valor) == "number" and valor == valor and valor >= 0 and valor < 1e9
+	end
+	if dado.versao == 1 then
+		-- Versão 1 guardava só 3 grupos: espalha os pontos pelos músculos de cada aparelho.
+		local antigos = { Peito = "Supino", Bracos = "Rosca", Pernas = "Agachamento" }
+		for grupo, exercicio in antigos do
+			local valor = dado.xp[grupo]
+			if valido(valor) then
+				for musculo, peso in Musculos.EXERCICIOS[exercicio].pesos do
+					perfil.xp[musculo] += valor * peso
+				end
+			end
+		end
+		return perfil
+	end
+	for id in perfil.xp do
+		local valor = dado.xp[id]
+		if valido(valor) then
+			perfil.xp[id] = valor
+		end
+	end
+	return perfil
+end
+
+local function chave(player: Player): string
+	return "jogador_" .. player.UserId
+end
+
+-- Carrega o perfil e "trava" para este servidor. Retorna nil se falhar.
+local function carregar(player: Player): Perfil?
+	local ds = store
+	if not ds then
+		return nil
+	end
+	for _ = 1, 5 do
+		local travadoPorOutro = false
+		local ok, resultado = comTentativas(3, function()
+			return ds:UpdateAsync(chave(player), function(antigo: any)
+				travadoPorOutro = false
+				local dado = if type(antigo) == "table" then antigo else {}
+				local trava = dado.trava
+				if
+					type(trava) == "table"
+					and trava.servidor ~= game.JobId
+					and type(trava.tempo) == "number"
+					and os.time() - trava.tempo < TRAVA_EXPIRA_SEGUNDOS
+				then
+					travadoPorOutro = true
+					return nil -- cancela: outro servidor ainda está salvando
+				end
+				local perfil = sanear(dado)
+				return {
+					versao = perfil.versao,
+					xp = perfil.xp,
+					trava = { servidor = game.JobId, tempo = os.time() },
+				}
+			end)
+		end)
+		if not ok then
+			return nil
+		end
+		if not travadoPorOutro then
+			return sanear(resultado)
+		end
+		task.wait(3)
+	end
+	return nil
+end
+
+local function salvar(player: Player, liberarTrava: boolean)
+	local ds = store
+	local perfil = perfis[player]
+	if not ds or not perfil or not podeSalvar[player] then
+		return
+	end
+	local xpCopia = table.clone(perfil.xp)
+	comTentativas(3, function()
+		return ds:UpdateAsync(chave(player), function(antigo: any)
+			if type(antigo) == "table" and type(antigo.trava) == "table" and antigo.trava.servidor ~= game.JobId then
+				return nil -- outro servidor é o dono agora: não sobrescrever
+			end
+			return {
+				versao = VERSAO,
+				xp = xpCopia,
+				trava = if liberarTrava then nil else { servidor = game.JobId, tempo = os.time() },
+			}
+		end)
+	end)
+end
+
+local function finalizar(player: Player)
+	if finalizando[player] then
+		return
+	end
+	finalizando[player] = true
+	salvamentosPendentes += 1
+	salvar(player, true)
+	salvamentosPendentes -= 1
+	perfis[player] = nil
+	podeSalvar[player] = nil
+	finalizando[player] = nil
+end
+
+local function aoEntrar(player: Player)
+	local perfil = carregar(player)
+	if not perfil then
+		if RunService:IsStudio() then
+			warn(
+				"[Dados] Não deu para carregar o progresso. No Studio isso é normal se o jogo não foi publicado "
+					.. "ou se 'Enable Studio Access to API Services' está desligado. Jogando sem salvar."
+			)
+			perfil = perfilPadrao()
+			podeSalvar[player] = false
+		else
+			player:Kick("Não foi possível carregar seu progresso. Entre de novo em alguns segundos.")
+			return
+		end
+	else
+		podeSalvar[player] = true
+	end
+	if player.Parent == nil then
+		-- saiu enquanto carregava: libera a trava
+		perfis[player] = perfil
+		finalizar(player)
+		return
+	end
+	perfis[player] = perfil :: Perfil
+	for _, fn in aoCarregarFuncoes do
+		task.spawn(fn, player, perfil :: Perfil)
+	end
+end
+
+function Dados.obter(player: Player): Perfil?
+	return perfis[player]
+end
+
+function Dados.aoCarregar(fn: (Player, Perfil) -> ())
+	table.insert(aoCarregarFuncoes, fn)
+end
+
+function Dados.iniciar()
+	Players.PlayerAdded:Connect(aoEntrar)
+	for _, player in Players:GetPlayers() do
+		task.spawn(aoEntrar, player)
+	end
+	Players.PlayerRemoving:Connect(finalizar)
+
+	-- Salvamento automático
+	task.spawn(function()
+		while true do
+			task.wait(AUTOSAVE_SEGUNDOS)
+			for _, player in Players:GetPlayers() do
+				if perfis[player] and not finalizando[player] then
+					task.spawn(salvar, player, false)
+					task.wait(0.5) -- espalha os salvamentos
+				end
+			end
+		end
+	end)
+
+	-- Servidor desligando: salva todo mundo
+	game:BindToClose(function()
+		for _, player in Players:GetPlayers() do
+			task.spawn(finalizar, player)
+		end
+		local limite = if RunService:IsStudio() then 3 else 25
+		local inicio = os.clock()
+		task.wait()
+		while salvamentosPendentes > 0 and os.clock() - inicio < limite do
+			task.wait(0.1)
+		end
+	end)
+end
+
+return Dados
