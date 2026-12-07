@@ -15,11 +15,12 @@ local Musculos = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("
 
 local INTERVALO_MINIMO_REP = 0.6 -- segundos entre repetições
 local DISTANCIA_MAXIMA = 12 -- studs até o aparelho
-local PUMP_POR_REP = 0.15
+local PUMP_POR_REP = 0.2
 local PUMP_QUEDA = 0.08 -- quanto o inchaço cai a cada 1,5 s
 
 local ultimaRep: { [Player]: number } = {}
 local pumps: { [Player]: { [string]: number } } = {}
+local contadorReps: { [Player]: number } = {}
 
 local function fracoes(perfil: Dados.Perfil): { [string]: number }
 	local resultado = {}
@@ -40,11 +41,16 @@ end
 
 -- Copia o progresso para atributos do jogador (a tela lê daqui) e para o placar.
 local function publicar(player: Player, perfil: Dados.Perfil)
+	for _, musculo in Musculos.LISTA do
+		player:SetAttribute(Musculos.atributo(musculo), perfil.xp[musculo] or 0)
+	end
 	local total = 0
-	for _, grupo in Musculos.GRUPOS do
-		local xp = perfil.xp[grupo.id] or 0
-		player:SetAttribute("XP_" .. grupo.id, xp)
-		total += Musculos.nivel(xp)
+	for _, categoria in Musculos.CATEGORIAS do
+		local soma = 0
+		for _, musculo in categoria.musculos do
+			soma += Musculos.fracao(perfil.xp[musculo] or 0)
+		end
+		total += Musculos.nivelDaFracao(soma / #categoria.musculos)
 	end
 	local placar = player:FindFirstChild("leaderstats")
 	if placar then
@@ -75,7 +81,8 @@ end
 
 local function treinar(player: Player, estacao: Academia.Estacao)
 	local perfil = Dados.obter(player)
-	if not perfil or not Musculos.grupoExiste(estacao.grupo) then
+	local exercicio = Musculos.EXERCICIOS[estacao.exercicio]
+	if not perfil or not exercicio then
 		return
 	end
 	-- Limite de velocidade
@@ -96,15 +103,19 @@ local function treinar(player: Player, estacao: Academia.Estacao)
 	end
 	ultimaRep[player] = agora
 
-	perfil.xp[estacao.grupo] = (perfil.xp[estacao.grupo] or 0) + 1
 	local pump = pumps[player]
 	if not pump then
 		pump = {}
 		pumps[player] = pump
 	end
-	pump[estacao.grupo] = math.min((pump[estacao.grupo] or 0) + PUMP_POR_REP, 1)
+	for musculo, peso in exercicio.pesos do
+		perfil.xp[musculo] = (perfil.xp[musculo] or 0) + peso
+		pump[musculo] = math.min((pump[musculo] or 0) + PUMP_POR_REP * peso, 1)
+	end
 
 	publicar(player, perfil)
+	contadorReps[player] = (contadorReps[player] or 0) + 1
+	player:SetAttribute("UltimaRep", `{estacao.exercicio}:{contadorReps[player]}`)
 	animarBarra(estacao.barra)
 	atualizarCorpo(player)
 end
@@ -144,6 +155,7 @@ end
 Players.PlayerRemoving:Connect(function(player: Player)
 	ultimaRep[player] = nil
 	pumps[player] = nil
+	contadorReps[player] = nil
 end)
 
 Dados.aoCarregar(function(player: Player, perfil: Dados.Perfil)

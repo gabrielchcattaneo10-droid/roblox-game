@@ -7,7 +7,7 @@ local Workspace = game:GetService("Workspace")
 local Academia = {}
 
 export type Estacao = {
-	grupo: string,
+	exercicio: string, -- chave em Musculos.EXERCICIOS
 	prompt: ProximityPrompt,
 	barra: BasePart, -- peça que sobe e desce quando o jogador treina
 }
@@ -179,6 +179,50 @@ local function construirSala(mapa: Model)
 	spawn.Parent = mapa
 end
 
+
+-- Placa com o nome do aparelho
+local function placa(pai: Instance, posicao: Vector3, texto: string)
+	local p = parte({ Name = "PlacaNome", Size = Vector3.new(6, 1.2, 0.2), CFrame = CFrame.new(posicao), Color = CORES.anilha }, pai)
+	for _, face in { Enum.NormalId.Back, Enum.NormalId.Front } do
+		local gui = Instance.new("SurfaceGui")
+		gui.Face = face
+		gui.PixelsPerStud = 50
+		gui.Parent = p
+		local rotulo = Instance.new("TextLabel")
+		rotulo.Size = UDim2.fromScale(1, 1)
+		rotulo.BackgroundTransparency = 1
+		rotulo.Text = texto
+		rotulo.TextScaled = true
+		rotulo.Font = Enum.Font.GothamBold
+		rotulo.TextColor3 = Color3.new(1, 1, 1)
+		rotulo.Parent = gui
+	end
+end
+
+-- Máquina com pilha de pesos (usada por vários exercícios)
+local function construirMaquina(mapa: Model, exercicio: string, titulo: string, cx: number, cz: number, cor: Color3): Estacao
+	local m = Instance.new("Model")
+	m.Name = exercicio
+	m.Parent = mapa
+	for _, dx in { -2.2, 2.2 } do
+		parte({ Name = "Coluna", Size = Vector3.new(0.5, 8, 0.5), CFrame = CFrame.new(cx + dx, CHAO + 4, cz - 1.5), Color = cor, Material = Enum.Material.Metal }, m)
+	end
+	parte({ Name = "Trave", Size = Vector3.new(4.9, 0.5, 0.5), CFrame = CFrame.new(cx, CHAO + 8.2, cz - 1.5), Color = cor, Material = Enum.Material.Metal }, m)
+	for _, dx in { -0.6, 0.6 } do
+		parte({ Name = "Guia", Size = Vector3.new(0.15, 7.6, 0.15), CFrame = CFrame.new(cx + dx, CHAO + 4, cz - 1.5), Color = CORES.cromado, Material = Enum.Material.Metal }, m)
+	end
+	-- pilha de pesos parada + bloco de cima que sobe
+	parte({ Name = "Pilha", Size = Vector3.new(1.8, 2.2, 0.9), CFrame = CFrame.new(cx, CHAO + 1.1, cz - 1.5), Color = CORES.anilha, Material = Enum.Material.Metal }, m)
+	local topo = parte({ Name = "PesoTopo", Size = Vector3.new(1.8, 0.6, 0.9), CFrame = CFrame.new(cx, CHAO + 2.55, cz - 1.5), Color = CORES.anilha, Material = Enum.Material.Metal }, m)
+	-- banco
+	parte({ Name = "Assento", Size = Vector3.new(2.2, 0.6, 2.2), CFrame = CFrame.new(cx, CHAO + 1.8, cz + 1.5), Color = CORES.estofado, Material = Enum.Material.Fabric }, m)
+	parte({ Name = "PeAssento", Size = Vector3.new(0.5, 1.5, 0.5), CFrame = CFrame.new(cx, CHAO + 0.75, cz + 1.5), Color = cor, Material = Enum.Material.Metal }, m)
+	parte({ Name = "Base", Size = Vector3.new(5.4, 0.3, 5), CFrame = CFrame.new(cx, CHAO + 0.15, cz), Color = cor, Material = Enum.Material.Metal }, m)
+	placa(m, Vector3.new(cx, CHAO + 9.3, cz - 1.5), titulo)
+	local prompt = criarPrompt(m, Vector3.new(cx, CHAO + 3, cz + 1.5), titulo)
+	return { exercicio = exercicio, prompt = prompt, barra = topo }
+end
+
 local function construirSupino(mapa: Model): Estacao
 	local m = Instance.new("Model")
 	m.Name = "Supino"
@@ -192,8 +236,9 @@ local function construirSupino(mapa: Model): Estacao
 		parte({ Name = "Suporte", Size = Vector3.new(0.4, 5, 0.4), CFrame = CFrame.new(cx + dx, CHAO + 2.5, cz - 2.6), Color = CORES.metal, Material = Enum.Material.Metal }, m)
 	end
 	local barra = barraComAnilhas(m, Vector3.new(cx, CHAO + 4.3, cz - 2.6), 9, 1.3)
+	placa(m, Vector3.new(cx, CHAO + 7, cz - 2.6), "Supino")
 	local prompt = criarPrompt(m, Vector3.new(cx, CHAO + 3, cz + 1), "Supino")
-	return { grupo = "Peito", prompt = prompt, barra = barra }
+	return { exercicio = "Supino", prompt = prompt, barra = barra }
 end
 
 local function construirRosca(mapa: Model): Estacao
@@ -218,8 +263,9 @@ local function construirRosca(mapa: Model): Estacao
 	parte({ Name = "BancoRosca", Size = Vector3.new(4, 1.6, 2), CFrame = CFrame.new(cx, CHAO + 0.8, cz + 6), Color = CORES.estofado, Material = Enum.Material.Fabric }, m)
 	parte({ Name = "Pedestal", Size = Vector3.new(0.6, 3, 0.6), CFrame = CFrame.new(cx, CHAO + 1.5, cz + 3.6), Color = CORES.metal, Material = Enum.Material.Metal }, m)
 	local halter = barraComAnilhas(m, Vector3.new(cx, CHAO + 3.4, cz + 3.6), 2.4, 0.6)
+	placa(m, Vector3.new(cx, CHAO + 6, cz + 0.5), "Rosca com halteres")
 	local prompt = criarPrompt(m, Vector3.new(cx, CHAO + 3, cz + 6), "Rosca com halteres")
-	return { grupo = "Bracos", prompt = prompt, barra = halter }
+	return { exercicio = "Rosca", prompt = prompt, barra = halter }
 end
 
 local function construirAgachamento(mapa: Model): Estacao
@@ -238,8 +284,9 @@ local function construirAgachamento(mapa: Model): Estacao
 		parte({ Name = "TraveTopo", Size = Vector3.new(6.9, 0.5, 0.5), CFrame = CFrame.new(cx, CHAO + 9.2, cz + dz), Color = CORES.metal, Material = Enum.Material.Metal }, m)
 	end
 	local barra = barraComAnilhas(m, Vector3.new(cx, CHAO + 5.2, cz - 1.6), 9.5, 1.5)
+	placa(m, Vector3.new(cx, CHAO + 10.3, cz - 2.4), "Agachamento")
 	local prompt = criarPrompt(m, Vector3.new(cx, CHAO + 3, cz), "Agachamento")
-	return { grupo = "Pernas", prompt = prompt, barra = barra }
+	return { exercicio = "Agachamento", prompt = prompt, barra = barra }
 end
 
 function Academia.construir(): { Estacao }
@@ -261,6 +308,12 @@ function Academia.construir(): { Estacao }
 		construirSupino(mapa),
 		construirRosca(mapa),
 		construirAgachamento(mapa),
+		construirMaquina(mapa, "Puxada", "Puxada alta", -24, 2, Color3.fromRGB(155, 81, 224)),
+		construirMaquina(mapa, "Desenvolvimento", "Desenvolvimento", -8, 2, Color3.fromRGB(242, 153, 74)),
+		construirMaquina(mapa, "TricepsPolia", "Tríceps na polia", 8, 2, Color3.fromRGB(242, 201, 76)),
+		construirMaquina(mapa, "MesaFlexora", "Mesa flexora", 24, 2, Color3.fromRGB(86, 204, 242)),
+		construirMaquina(mapa, "Abdominal", "Abdominal", -12, 15, Color3.fromRGB(111, 207, 151)),
+		construirMaquina(mapa, "Panturrilha", "Panturrilha em pé", 12, 15, Color3.fromRGB(47, 128, 237)),
 	}
 	mapa.Parent = Workspace
 	return estacoes

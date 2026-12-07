@@ -20,7 +20,7 @@ local painel = Instance.new("Frame")
 painel.Name = "Painel"
 painel.AnchorPoint = Vector2.new(0, 1)
 painel.Position = UDim2.new(0, 16, 1, -16)
-painel.Size = UDim2.fromOffset(260, 40 + #Musculos.GRUPOS * 44)
+painel.Size = UDim2.fromOffset(260, 40 + #Musculos.CATEGORIAS * 44)
 painel.BackgroundColor3 = Color3.fromRGB(20, 20, 24)
 painel.BackgroundTransparency = 0.25
 painel.Parent = tela
@@ -85,7 +85,7 @@ local function popup(texto: string, cor: Color3)
 	tween:Play()
 end
 
-for ordem, grupo in Musculos.GRUPOS do
+for ordem, categoria in Musculos.CATEGORIAS do
 	local linha = Instance.new("Frame")
 	linha.Size = UDim2.new(1, 0, 0, 38)
 	linha.BackgroundTransparency = 1
@@ -113,28 +113,41 @@ for ordem, grupo in Musculos.GRUPOS do
 
 	local barra = Instance.new("Frame")
 	barra.Size = UDim2.fromScale(0, 1)
-	barra.BackgroundColor3 = grupo.cor
+	barra.BackgroundColor3 = categoria.cor
 	barra.BorderSizePixel = 0
 	barra.Parent = fundoBarra
 	local cantoBarra = Instance.new("UICorner")
 	cantoBarra.CornerRadius = UDim.new(1, 0)
 	cantoBarra.Parent = barra
 
-	local atributo = "XP_" .. grupo.id
-	local xpAnterior: number? = nil
+	-- O nível da categoria é a média de todas as cabeças de músculo dela.
 	local function atualizar()
-		local valor = player:GetAttribute(atributo)
-		local xp = if type(valor) == "number" then valor else 0
-		nome.Text = `{grupo.nome}  ·  Nv {Musculos.nivel(xp)}`
-		TweenService:Create(barra, TweenInfo.new(0.25), { Size = UDim2.fromScale(Musculos.fracao(xp), 1) }):Play()
-		if xpAnterior and xp > xpAnterior then
-			popup(`+{xp - xpAnterior} {grupo.nome}`, grupo.cor)
+		local soma = 0
+		for _, musculo in categoria.musculos do
+			local valor = player:GetAttribute(Musculos.atributo(musculo))
+			soma += Musculos.fracao(if type(valor) == "number" then valor else 0)
 		end
-		-- antes do progresso carregar o atributo não existe: não mostra "+300" ao entrar
-		xpAnterior = if valor == nil then nil else xp
+		local fracao = soma / #categoria.musculos
+		nome.Text = `{categoria.nome}  ·  Nv {Musculos.nivelDaFracao(fracao)}`
+		TweenService:Create(barra, TweenInfo.new(0.25), { Size = UDim2.fromScale(fracao, 1) }):Play()
 	end
 	atualizar()
-	player:GetAttributeChangedSignal(atributo):Connect(atualizar)
+	for _, musculo in categoria.musculos do
+		player:GetAttributeChangedSignal(Musculos.atributo(musculo)):Connect(atualizar)
+	end
 end
+
+-- "+1 Supino" a cada repetição
+player:GetAttributeChangedSignal("UltimaRep"):Connect(function()
+	local valor = player:GetAttribute("UltimaRep")
+	if type(valor) ~= "string" then
+		return
+	end
+	local chave = string.match(valor, "^([^:]+)")
+	local exercicio = chave and Musculos.EXERCICIOS[chave]
+	if exercicio then
+		popup(`+1 {exercicio.nome}`, Color3.fromRGB(255, 255, 255))
+	end
+end)
 
 tela.Parent = playerGui

@@ -17,7 +17,7 @@ export type Perfil = {
 	xp: { [string]: number },
 }
 
-local VERSAO = 1
+local VERSAO = 2
 local AUTOSAVE_SEGUNDOS = 60
 local TRAVA_EXPIRA_SEGUNDOS = AUTOSAVE_SEGUNDOS * 3
 
@@ -58,8 +58,8 @@ end
 
 local function perfilPadrao(): Perfil
 	local xp = {}
-	for _, grupo in Musculos.GRUPOS do
-		xp[grupo.id] = 0
+	for _, musculo in Musculos.LISTA do
+		xp[musculo] = 0
 	end
 	return { versao = VERSAO, xp = xp }
 end
@@ -67,12 +67,29 @@ end
 -- Converte o que veio do DataStore em um perfil válido (e migra versões antigas).
 local function sanear(dado: any): Perfil
 	local perfil = perfilPadrao()
-	if type(dado) == "table" and type(dado.xp) == "table" then
-		for id in perfil.xp do
-			local valor = dado.xp[id]
-			if type(valor) == "number" and valor == valor and valor >= 0 and valor < 1e9 then
-				perfil.xp[id] = math.floor(valor)
+	if type(dado) ~= "table" or type(dado.xp) ~= "table" then
+		return perfil
+	end
+	local function valido(valor: any): boolean
+		return type(valor) == "number" and valor == valor and valor >= 0 and valor < 1e9
+	end
+	if dado.versao == 1 then
+		-- Versão 1 guardava só 3 grupos: espalha os pontos pelos músculos de cada aparelho.
+		local antigos = { Peito = "Supino", Bracos = "Rosca", Pernas = "Agachamento" }
+		for grupo, exercicio in antigos do
+			local valor = dado.xp[grupo]
+			if valido(valor) then
+				for musculo, peso in Musculos.EXERCICIOS[exercicio].pesos do
+					perfil.xp[musculo] += valor * peso
+				end
 			end
+		end
+		return perfil
+	end
+	for id in perfil.xp do
+		local valor = dado.xp[id]
+		if valido(valor) then
+			perfil.xp[id] = valor
 		end
 	end
 	return perfil
