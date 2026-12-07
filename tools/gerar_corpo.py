@@ -115,9 +115,11 @@ for a in list(ARTICULACOES):
 MUSCULOS = []
 
 
-def m(musculo, parte, th, y, dth, dy, direcao, dmax, centro=False):
+def m(musculo, parte, th, y, dth, dy, direcao, dmax, centro=False, borda=2.6, cheio=1.4):
+    """borda: quanto maior, mais marcada a borda do músculo. cheio: quanto maior, mais "cheio" no meio."""
     MUSCULOS.append(dict(musculo=musculo, parte=parte, th=th, y=y, dth=dth, dy=dy,
-                         dir=np.array(direcao, float) / np.linalg.norm(direcao), dmax=dmax, centro=centro))
+                         dir=np.array(direcao, float) / np.linalg.norm(direcao), dmax=dmax, centro=centro,
+                         borda=borda, cheio=cheio))
 
 
 # Tronco
@@ -160,15 +162,29 @@ m("TibialAnterior", "RightLowerLeg", -20, -1.6, 22, 0.3, (-0.3, 0, 1), 0.06)
 # Nível usado para "assar" as normais (luz e sombra) dos músculos.
 # Ossos que só se movem não mudam a iluminação no Roblox, então gravamos as
 # normais de um corpo levemente treinado para a definição aparecer.
-G_NORMAIS = 0.35
+# Corpo inicial já com o formato dos músculos, pequeno (fração gravada na forma de repouso).
+# Os ossos fazem o resto: final = G_BASE + (1 - G_BASE) * treino.
+G_BASE = 0.25
 
-# Corpo inicial já levemente esculpido (fração do músculo gravada na forma de repouso).
-# Os ossos andam o resto: final = G_BASE + (1 - G_BASE) * treino.
-G_BASE = 0.2
+# Músculos grandes usam 5 ossos (centro + 4 bordas) para crescer em todas as direções.
+ESPALHAR = 0.22  # quanto o contorno abre para os lados (fração da largura do músculo)
+INCLINAR = math.radians(24)  # quanto as bordas inclinam (faz a sombra do músculo aumentar)
+LADOS = {"L": (1, 0), "N": (0, 1), "O": (-1, 0), "S": (0, -1)}  # direções no plano (u = volta, v = altura)
+
+
+def ponto_superficie(f, th_graus, y):
+    a, b, dz = interp_perfil(f["perfil"], y)
+    th = math.radians(th_graus)
+    return np.array([cx_em(f, y) + a * sgnpow(math.sin(th), 2 / f["p"]), y,
+                     dz + b * sgnpow(math.cos(th), 2 / f["p"])])
+
+
+def normalizar(v):
+    return v / (np.linalg.norm(v) + 1e-12)
 
 
 def todos_musculos():
-    """Lista final com lado direito, esquerdo e nome único de osso."""
+    """Cabeças de músculo (lado direito, esquerdo e centro), cada uma com seus ossos."""
     saida = []
     contagem = {}
     for d in MUSCULOS:
@@ -179,6 +195,26 @@ def todos_musculos():
             nome = base if contagem[base] == 1 else f"{base}{contagem[base]}"
             e = dict(dd)
             e["osso"] = nome
+            f = FORMAS[e["parte"]]
+            c = ponto_superficie(f, e["th"], e["y"])
+            n = e["dir"]
+            # tangentes: eu = sentido de theta crescente, ev = para cima (ambas no plano do músculo)
+            du = ponto_superficie(f, e["th"] + 1, e["y"]) - ponto_superficie(f, e["th"] - 1, e["y"])
+            eu = normalizar(du - np.dot(du, n) * n)
+            ev = normalizar(np.array([0, 1.0, 0]) - n[1] * n)
+            largura_u = np.linalg.norm(du) / 2 * e["dth"]  # meia-largura em studs
+            largura_v = e["dy"]
+            grande = e["dth"] >= 25 and e["dy"] >= 0.18
+            e["multi"] = grande
+            ossos = [dict(nome=nome, tipo="centro", pos=c, T=n * e["dmax"], eixo=np.array([1.0, 0, 0]), ang=0.0)]
+            if grande:
+                for chave, (su, sv) in LADOS.items():
+                    t = normalizar(eu * su + ev * sv)
+                    ext = largura_u if su else largura_v
+                    eixo = normalizar(np.cross(n, t))
+                    ossos.append(dict(nome=f"{nome}_{chave}", tipo=chave, pos=c + t * ext * 0.6,
+                                      T=n * e["dmax"] * 0.45 + t * ext * ESPALHAR, eixo=eixo, ang=INCLINAR))
+            e["ossos"] = ossos
             saida.append(e)
     return saida
 
@@ -248,39 +284,47 @@ def construir_parte(nome, n_th=40, n_y=36):
     return np.array(pos), np.array(ys), np.array(ths), np.array(tris, dtype=np.uint32)
 
 
-def bump(r):
+def forma_musculo(r, borda, cheio):
     r = np.clip(r, 0, 1)
-    return (1 - r * r) ** 2
+    return (1 - r ** borda) ** cheio
 
 
-def pesos_parte(nome, ys, ths, musculos):
+def pesos_parte(nome, ys, ths, cabecas):
     """Retorna lista por vértice de [(osso, peso)] (até 4)."""
     nv = len(ys)
     influencias = [dict() for _ in range(nv)]
-    # articulações
     base = np.ones(nv)
-    vizinhos = []
     for parte, vizinho, y0, y1 in ARTICULACOES:
         if parte != nome:
             continue
         t = np.clip((ys - y0) / (y1 - y0), 0, 1)
-        w = 0.5 * t * t * (3 - 2 * t)  # smoothstep, até 0.5 no limite
-        vizinhos.append((vizinho, w))
-    for vizinho, w in vizinhos:
+        w = 0.5 * t * t * (3 - 2 * t)
         for k in np.nonzero(w > 1e-4)[0]:
             influencias[k][vizinho] = influencias[k].get(vizinho, 0) + w[k]
             base[k] -= w[k]
-    # músculos (o peso sai do osso da própria parte)
-    for mu in musculos:
-        if mu["parte"] != nome:
+    for cab in cabecas:
+        if cab["parte"] != nome:
             continue
-        dth = (ths - mu["th"] + 180) % 360 - 180
-        r = np.sqrt((dth / mu["dth"]) ** 2 + ((ys - mu["y"]) / mu["dy"]) ** 2)
-        w = bump(r) * 0.98
+        u = ((ths - cab["th"] + 180) % 360 - 180) / cab["dth"]
+        v = (ys - cab["y"]) / cab["dy"]
+        r = np.sqrt(u * u + v * v)
+        w = forma_musculo(r, cab["borda"], cab["cheio"]) * 0.98
+        phi = np.arctan2(v, u)
         for k in np.nonzero(w > 1e-3)[0]:
-            ww = min(w[k], base[k])
-            influencias[k][mu["osso"]] = ww
-            base[k] -= ww
+            wk = min(w[k], base[k])
+            if wk <= 0:
+                continue
+            base[k] -= wk
+            if not cab["multi"]:
+                influencias[k][cab["osso"]] = wk
+                continue
+            borda = min(r[k], 1.0) ** 1.2
+            influencias[k][cab["osso"]] = wk * (1 - borda)
+            cu, sv = math.cos(phi[k]), math.sin(phi[k])
+            lobos = {"L": max(cu, 0) ** 2, "O": max(-cu, 0) ** 2, "N": max(sv, 0) ** 2, "S": max(-sv, 0) ** 2}
+            for chave, l in lobos.items():
+                if l > 1e-4:
+                    influencias[k][f"{cab['osso']}_{chave}"] = wk * borda * l
     lista = []
     for k in range(nv):
         inf = influencias[k]
@@ -291,14 +335,42 @@ def pesos_parte(nome, ys, ths, musculos):
     return lista
 
 
-def deformar(P, pesos, desloc):
-    """desloc: osso -> vetor (aplica crescimento)."""
+def rotacao(eixo, ang):
+    eixo = normalizar(eixo)
+    x, y, z = eixo
+    c, s_, C = math.cos(ang), math.sin(ang), 1 - math.cos(ang)
+    return np.array([[c + x * x * C, x * y * C - z * s_, x * z * C + y * s_],
+                     [y * x * C + z * s_, c + y * y * C, y * z * C - x * s_],
+                     [z * x * C - y * s_, z * y * C + x * s_, c + z * z * C]])
+
+
+def transformacoes(cabecas, g, origem_extra=0.0):
+    """osso -> (origem, R, t) para crescimento g, girando em volta da origem do osso."""
+    tr = {}
+    for cab in cabecas:
+        for o in cab["ossos"]:
+            tr[o["nome"]] = (o["pos"] + o["T"] * origem_extra, rotacao(o["eixo"], o["ang"] * g), o["T"] * g)
+    return tr
+
+
+def esfolar(P, N, pesos, tr):
+    """Skinning linear: aplica as transformações dos ossos nos vértices e normais."""
     Q = P.copy()
+    M = N.copy()
     for k, inf in enumerate(pesos):
+        dp = np.zeros(3)
+        dn = np.zeros(3)
+        mexeu = False
         for o, w in inf:
-            if o in desloc:
-                Q[k] += w * desloc[o]
-    return Q
+            if o in tr:
+                origem, R, t = tr[o]
+                dp += w * (origem + t + R @ (P[k] - origem) - P[k])
+                dn += w * (R @ N[k] - N[k])
+                mexeu = True
+        if mexeu:
+            Q[k] = P[k] + dp
+            M[k] = normalizar(N[k] + dn)
+    return Q, M
 
 
 def normais(P, I):
@@ -309,29 +381,33 @@ def normais(P, I):
     return N / np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9)
 
 
-def deslocamentos(musculos, g):
-    return {mu["osso"]: mu["dir"] * mu["dmax"] * g for mu in musculos}
-
-
 def construir_corpo():
-    musculos = todos_musculos()
+    cabecas = todos_musculos()
     partes = {}
+    tr_base = transformacoes(cabecas, G_BASE)
     for nome in FORMAS:
         P, ys, ths, I = construir_parte(nome)
-        pesos = pesos_parte(nome, ys, ths, musculos)
-        # orientação das faces para fora
+        pesos = pesos_parte(nome, ys, ths, cabecas)
         c = P.mean(axis=0)
         f = np.cross(P[I[:, 1]] - P[I[:, 0]], P[I[:, 2]] - P[I[:, 0]])
         if np.mean(np.sum(f * (P[I[:, 0]] - c), axis=1)) < 0:
             I = I[:, [0, 2, 1]]
-        P = deformar(P, pesos, deslocamentos(musculos, G_BASE))
-        Pg = deformar(P, pesos, deslocamentos(musculos, G_NORMAIS - G_BASE))
-        N = normais(Pg, I)
+        P, _ = esfolar(P, normais(P, I), pesos, tr_base)
+        N = normais(P, I)
         partes[nome] = dict(P=P, I=I, N=N, ys=ys, ths=ths, pesos=pesos)
-    return partes, musculos
+    return partes, cabecas
 
 
-# ---------------------------------------------------------------------------
+def transformacoes_jogo(cabecas, g):
+    """Igual ao Roblox: a partir do corpo de repouso, ossos já na posição de G_BASE."""
+    tr = {}
+    k = (1 - G_BASE) * g
+    for cab in cabecas:
+        for o in cab["ossos"]:
+            tr[o["nome"]] = (o["pos"] + o["T"] * G_BASE, rotacao(o["eixo"], o["ang"] * k), o["T"] * k)
+    return tr
+
+
 def textura_short(tam=256):
     """Metade de cima: short (opaco). Metade de baixo: transparente (mostra a pele)."""
     img = Image.new("RGBA", (tam, tam), (0, 0, 0, 0))
@@ -356,21 +432,16 @@ def uv_parte(nome, ys):
     return np.stack([u, v], axis=1)
 
 
-def escrever_glb(caminho, partes):
+def escrever_glb(caminho, partes, cabecas):
     nomes_ossos = list(OSSOS.keys())
-    musculos = todos_musculos()
     globais = {n: np.array(OSSOS[n][1], float) for n in OSSOS}
     pais = {n: OSSOS[n][0] for n in OSSOS}
-    for mu in musculos:
-        # osso do músculo fica no centro da barriga do músculo, filho do osso da parte
-        f = FORMAS[mu["parte"]]
-        a, b, dz = interp_perfil(f["perfil"], mu["y"])
-        th = math.radians(mu["th"])
-        x = cx_em(f, mu["y"]) + a * sgnpow(math.sin(th), 2 / f["p"])
-        z = dz + b * sgnpow(math.cos(th), 2 / f["p"])
-        globais[mu["osso"]] = np.array([x, mu["y"], z])
-        pais[mu["osso"]] = mu["parte"]
-        nomes_ossos.append(mu["osso"])
+    for cab in cabecas:
+        for o in cab["ossos"]:
+            # osso fica onde o músculo está no corpo inicial, filho do osso da parte
+            globais[o["nome"]] = o["pos"] + o["T"] * G_BASE
+            pais[o["nome"]] = cab["parte"]
+            nomes_ossos.append(o["nome"])
     indice = {n: i for i, n in enumerate(nomes_ossos)}
 
     binario = bytearray()
@@ -476,23 +547,27 @@ def escrever_glb(caminho, partes):
     return globais
 
 
-def escrever_luau(caminho, musculos):
+def escrever_luau(caminho, cabecas):
     linhas = [
         "--!strict",
         "-- ARQUIVO GERADO por tools/gerar_corpo.py — não edite à mão.",
-        "-- Cada osso de músculo do corpo: para onde ele empurra a pele (já no sistema do Roblox,",
-        "-- onde a frente é -Z) e quanto ele anda no máximo, em studs.",
+        "-- Cada osso de músculo: quanto ele anda (studs) e gira (radianos) no crescimento máximo.",
+        "-- Vetores já no sistema do Roblox (frente = -Z, direita do personagem = +X).",
         "",
-        "export type Osso = { osso: string, musculo: string, direcao: Vector3, maximo: number }",
+        "export type Osso = { osso: string, musculo: string, desloca: Vector3, eixo: Vector3, angulo: number }",
         "",
         "local OSSOS: { Osso } = {",
     ]
-    for mu in musculos:
-        d = mu["dir"] * np.array([-1, 1, -1])  # arquivo (+Z frente) -> Roblox (-Z frente)
-        linhas.append(
-            f'\t{{ osso = "{mu["osso"]}", musculo = "{mu["musculo"]}", '
-            f"direcao = Vector3.new({d[0]:.4f}, {d[1]:.4f}, {d[2]:.4f}), maximo = {mu['dmax'] * (1 - G_BASE):.3f} }},"
-        )
+    conv = np.array([-1, 1, -1])  # arquivo (+Z frente) -> Roblox (-Z frente)
+    for cab in cabecas:
+        for o in cab["ossos"]:
+            t = o["T"] * (1 - G_BASE) * conv
+            e = o["eixo"] * conv
+            linhas.append(
+                f'\t{{ osso = "{o["nome"]}", musculo = "{cab["musculo"]}", '
+                f"desloca = Vector3.new({t[0]:.4f}, {t[1]:.4f}, {t[2]:.4f}), "
+                f"eixo = Vector3.new({e[0]:.4f}, {e[1]:.4f}, {e[2]:.4f}), angulo = {o['ang'] * (1 - G_BASE):.4f} }},"
+            )
     linhas += ["}", "", "return OSSOS", ""]
     with open(caminho, "w") as fp:
         fp.write("\n".join(linhas))
@@ -500,11 +575,12 @@ def escrever_luau(caminho, musculos):
 
 def main():
     glb, luau = sys.argv[1], sys.argv[2]
-    partes, musculos = construir_corpo()
-    escrever_glb(glb, partes)
-    escrever_luau(luau, musculos)
+    partes, cabecas = construir_corpo()
+    escrever_glb(glb, partes, cabecas)
+    escrever_luau(luau, cabecas)
     tris = sum(len(d["I"]) for d in partes.values())
-    print(f"{len(partes)} partes, {tris} triângulos, {len(musculos)} ossos de músculo")
+    nossos = sum(len(c["ossos"]) for c in cabecas)
+    print(f"{len(partes)} partes, {tris} triângulos, {nossos} ossos de músculo")
 
 
 if __name__ == "__main__":
