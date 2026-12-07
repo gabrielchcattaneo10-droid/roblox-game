@@ -109,7 +109,11 @@ sc.render.engine = "CYCLES"
 sc.cycles.device = "CPU"
 sc.cycles.samples = 32
 sc.cycles.use_denoising = False
-sc.render.resolution_x, sc.render.resolution_y = 600, 700
+Vf = np.array([v.co[:] for v in ob.data.vertices])
+lo_, hi_ = Vf.min(0), Vf.max(0)
+larg, alt = (hi_[0] - lo_[0]) * 1.1, (hi_[2] - lo_[2]) * 1.08
+sc.render.resolution_y = 900 if alt > 4 else 700
+sc.render.resolution_x = int(sc.render.resolution_y * max(larg, alt * 0.6) / alt)
 w = bpy.data.worlds.new("w")
 w.use_nodes = True
 w.node_tree.nodes["Background"].inputs[0].default_value = (0.13, 0.14, 0.17, 1)
@@ -117,10 +121,10 @@ w.node_tree.nodes["Background"].inputs[1].default_value = 0.5
 sc.world = w
 cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
 cam.data.type = "ORTHO"
-cam.data.ortho_scale = 4.4
+cam.data.ortho_scale = max(larg, alt)
 sc.collection.objects.link(cam)
 sc.camera = cam
-cam.location = (0, -20, 0.9)
+cam.location = (0, -20, (lo_[2] + hi_[2]) / 2)
 cam.rotation_euler = (math.pi / 2, 0, 0)
 for nome, energia, rot in (("chave", 3.5, (math.radians(50), 0, math.radians(-35))),
                            ("fundo", 1.5, (math.radians(65), 0, math.radians(150))),
