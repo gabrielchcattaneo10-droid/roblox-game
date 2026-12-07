@@ -1,156 +1,275 @@
 --!strict
--- Músculos 3D presos ao personagem (avatares R15).
--- Cada cabeça de músculo é uma peça separada que nasce escondida dentro do
--- corpo e vai crescendo para fora conforme o jogador treina.
+-- Corpo do personagem com músculos integrados à pele.
 --
--- Os modelos 3D ficam em ServerStorage > Musculos (importados do arquivo
--- musculos.glb). Se ainda não foram importados, o jogo usa elipses simples
--- no lugar, para você já conseguir testar.
+-- O corpo vem de assets/corpo.glb (importado no Studio como StarterPlayer > StarterCharacter).
+-- Ele tem um osso em cada cabeça de músculo. Mover o osso para fora empurra a pele
+-- daquela região de forma suave: é a mesma malha e a mesma cor, sem peças coladas.
+--
+-- Aqui também: tirar as roupas do avatar (fica só o short de academia), usar a cor
+-- de pele do jogador em tudo e colocar a cabeça/rosto/cabelo do avatar no corpo.
 
-local ServerStorage = game:GetService("ServerStorage")
+local Players = game:GetService("Players")
 
-local FORMAS = require(script.Parent:WaitForChild("MusculosForma"))
+local OSSOS = require(script.Parent:WaitForChild("MusculosOssos"))
 
 local Corpo = {}
-
--- Se os músculos aparecerem virados (por exemplo o peito nas costas), mude para true.
-local GIRAR_MALHAS_180 = false
-
--- Tamanho do contorno e da espessura no começo (0) e no máximo (1).
-local CONTORNO_MIN = 0.6
-local ESPESSURA_MIN = 0.1
 
 -- Inchaço depois do treino ("pump"): soma até isso à fração do músculo.
 local PUMP_EXTRA = 0.12
 
-type Peca = {
-	peca: BasePart,
-	solda: Weld,
-	forma: FORMAS.Forma,
-	parte: BasePart,
+-- Tipos de acessório que são roupa (saem para o corpo ficar à mostra).
+local ROUPAS: { [Enum.AccessoryType]: boolean } = {
+	[Enum.AccessoryType.TShirt] = true,
+	[Enum.AccessoryType.Shirt] = true,
+	[Enum.AccessoryType.Pants] = true,
+	[Enum.AccessoryType.Jacket] = true,
+	[Enum.AccessoryType.Sweater] = true,
+	[Enum.AccessoryType.Shorts] = true,
+	[Enum.AccessoryType.DressSkirt] = true,
+	[Enum.AccessoryType.LeftShoe] = true,
+	[Enum.AccessoryType.RightShoe] = true,
+	[Enum.AccessoryType.Front] = true,
+	[Enum.AccessoryType.Back] = true,
+	[Enum.AccessoryType.Waist] = true,
+	[Enum.AccessoryType.Shoulder] = true,
 }
 
-local pecasPorPersonagem: { [Model]: { Peca } } = setmetatable({}, { __mode = "k" }) :: any
+type OssoPronto = {
+	bone: Bone,
+	musculo: string,
+	repouso: Vector3,
+	direcaoLocal: Vector3,
+	maximo: number,
+}
 
--- A cor que mais aparece no corpo (ponderada pelo tamanho de cada parte).
-local function corDaPele(personagem: Model): Color3
-	local areas: { [string]: number } = {}
-	local melhor, melhorArea = "EAB892", -1
-	for _, parte in personagem:GetChildren() do
-		if parte:IsA("BasePart") and parte.Name ~= "HumanoidRootPart" then
-			local s = parte.Size
-			local area = s.X * s.Y + s.Y * s.Z + s.X * s.Z
-			local chave = parte.Color:ToHex()
-			areas[chave] = (areas[chave] or 0) + area
-			if areas[chave] > melhorArea then
-				melhor, melhorArea = chave, areas[chave]
-			end
+local ossosPorPersonagem: { [Model]: { OssoPronto } } = setmetatable({}, { __mode = "k" }) :: any
+local descricoes: { [number]: HumanoidDescription } = {}
+local avisouSemCorpo = false
+
+local function descricaoDoJogador(player: Player): HumanoidDescription?
+	local salva = descricoes[player.UserId]
+	if salva then
+		return salva
+	end
+	local ok, desc = pcall(function()
+		return Players:GetHumanoidDescriptionFromUserId(math.max(player.UserId, 1))
+	end)
+	if ok and desc then
+		descricoes[player.UserId] = desc
+		return desc
+	end
+	return nil
+end
+
+-- A cor que mais aparece no avatar (o tronco conta mais, por ser maior).
+local function corDaPele(desc: HumanoidDescription?): Color3
+	if not desc then
+		return Color3.fromRGB(224, 172, 138)
+	end
+	local votos: { [string]: number } = {}
+	local function votar(cor: Color3, peso: number)
+		local chave = cor:ToHex()
+		votos[chave] = (votos[chave] or 0) + peso
+	end
+	votar(desc.TorsoColor, 3)
+	votar(desc.HeadColor, 1)
+	votar(desc.LeftArmColor, 1)
+	votar(desc.RightArmColor, 1)
+	votar(desc.LeftLegColor, 1.5)
+	votar(desc.RightLegColor, 1.5)
+	local melhor, maior = desc.TorsoColor:ToHex(), -1
+	for chave, total in votos do
+		if total > maior then
+			melhor, maior = chave, total
 		end
 	end
 	return Color3.fromHex(melhor)
 end
 
-local function novaPeca(forma: FORMAS.Forma, cor: Color3): BasePart
-	local modelos = ServerStorage:FindFirstChild("Musculos")
-	local modelo = modelos and modelos:FindFirstChild(forma.nome, true)
-	local peca: BasePart
-	if modelo and modelo:IsA("MeshPart") then
-		peca = modelo:Clone()
-		for _, filho in peca:GetChildren() do
-			if filho:IsA("SurfaceAppearance") then
-				-- deixa a cor da pele aparecer por baixo das veias
-				pcall(function()
-					(filho :: any).AlphaMode = Enum.AlphaMode.Overlay;
-					(filho :: any).Color = cor
-				end)
+local function tirarRoupas(personagem: Model)
+	local vistos: { [string]: boolean } = {}
+	for _, item in personagem:GetChildren() do
+		if item:IsA("Shirt") or item:IsA("Pants") or item:IsA("ShirtGraphic") then
+			item:Destroy()
+		elseif item:IsA("Accessory") then
+			local roupa3D = item:FindFirstChildWhichIsA("WrapLayer", true) ~= nil
+			if roupa3D or ROUPAS[item.AccessoryType] or vistos[item.Name] then
+				item:Destroy() -- roupa, ou acessório repetido
+			else
+				vistos[item.Name] = true
 			end
 		end
-	else
-		-- Sem o modelo importado: elipse simples
-		local parte = Instance.new("Part")
-		local malha = Instance.new("SpecialMesh")
-		malha.MeshType = Enum.MeshType.Sphere
-		malha.Parent = parte
-		peca = parte
 	end
-	peca.Name = forma.nome
-	peca.Color = cor
-	peca.Material = Enum.Material.SmoothPlastic
-	peca.Anchored = false
-	peca.CanCollide = false
-	peca.CanQuery = false
-	peca.CanTouch = false
-	peca.Massless = true
-	peca.Transparency = 1
-	return peca
 end
 
-local function criarPecas(personagem: Model): { Peca }?
+local function pintar(personagem: Model, cor: Color3)
+	for _, parte in personagem:GetChildren() do
+		if parte:IsA("BasePart") and parte.Name ~= "HumanoidRootPart" then
+			parte.Color = cor
+		end
+	end
+	local cores = personagem:FindFirstChildOfClass("BodyColors")
+	if cores then
+		cores.HeadColor3, cores.TorsoColor3 = cor, cor
+		cores.LeftArmColor3, cores.RightArmColor3 = cor, cor
+		cores.LeftLegColor3, cores.RightLegColor3 = cor, cor
+	end
+end
+
+-- Coloca a cabeça do avatar do jogador (com rosto e cabelo) no nosso corpo.
+local function trocarCabeca(personagem: Model, player: Player)
 	local humanoid = personagem:FindFirstChildOfClass("Humanoid")
-	if not humanoid or humanoid.RigType ~= Enum.HumanoidRigType.R15 then
+	local torso = personagem:FindFirstChild("UpperTorso")
+	local nossaCabeca = personagem:FindFirstChild("Head")
+	if not humanoid or not torso or not torso:IsA("BasePart") or not nossaCabeca or not nossaCabeca:IsA("BasePart") then
+		return
+	end
+	local ok, modelo = pcall(function()
+		return Players:CreateHumanoidModelFromUserId(math.max(player.UserId, 1))
+	end)
+	if not ok or not modelo then
+		return
+	end
+	local novaCabeca = modelo:FindFirstChild("Head")
+	local anexoTorso = torso:FindFirstChild("NeckRigAttachment")
+	local anexoCabeca = novaCabeca and novaCabeca:FindFirstChild("NeckRigAttachment")
+	if
+		not novaCabeca
+		or not novaCabeca:IsA("BasePart")
+		or not anexoTorso
+		or not anexoTorso:IsA("Attachment")
+		or not anexoCabeca
+		or not anexoCabeca:IsA("Attachment")
+		or personagem.Parent == nil
+	then
+		modelo:Destroy()
+		return
+	end
+
+	for _, junta in novaCabeca:GetDescendants() do
+		if junta:IsA("JointInstance") then
+			junta:Destroy()
+		end
+	end
+	local acessorios = {}
+	for _, item in modelo:GetChildren() do
+		if item:IsA("Accessory") and not item:FindFirstChildWhichIsA("WrapLayer", true) and not ROUPAS[item.AccessoryType] then
+			table.insert(acessorios, item)
+		end
+	end
+
+	humanoid.RequiresNeck = false
+	-- tira a cabeça antiga e os acessórios presos nela
+	for _, item in personagem:GetChildren() do
+		if item:IsA("Accessory") then
+			item:Destroy()
+		end
+	end
+	nossaCabeca:Destroy()
+
+	novaCabeca.Name = "Head"
+	novaCabeca.Anchored = false
+	novaCabeca.CFrame = torso.CFrame * anexoTorso.CFrame * anexoCabeca.CFrame:Inverse()
+	novaCabeca.Parent = personagem
+	local pescoco = Instance.new("Motor6D")
+	pescoco.Name = "Neck"
+	pescoco.Part0 = torso
+	pescoco.Part1 = novaCabeca
+	pescoco.C0 = anexoTorso.CFrame
+	pescoco.C1 = anexoCabeca.CFrame
+	pescoco.Parent = novaCabeca
+	humanoid.RequiresNeck = true
+
+	for _, acessorio in acessorios do
+		humanoid:AddAccessory(acessorio)
+	end
+	modelo:Destroy()
+end
+
+local function prepararOssos(personagem: Model): { OssoPronto }?
+	local raiz = personagem:FindFirstChild("HumanoidRootPart")
+	if not raiz or not raiz:IsA("BasePart") then
 		return nil
 	end
-	local antiga = personagem:FindFirstChild("Musculos")
-	if antiga then
-		antiga:Destroy()
-	end
-	local pasta = Instance.new("Folder")
-	pasta.Name = "Musculos"
-
-	local cor = corDaPele(personagem)
-	local pecas: { Peca } = {}
-	for _, forma in FORMAS do
-		local parte = personagem:FindFirstChild(forma.parte)
-		if not parte or not parte:IsA("BasePart") then
+	local lista: { OssoPronto } = {}
+	for _, info in OSSOS do
+		local bone = personagem:FindFirstChild(info.osso, true)
+		if not bone or not bone:IsA("Bone") then
 			continue
 		end
-		local peca = novaPeca(forma, cor)
-		local solda = Instance.new("Weld")
-		solda.Name = "SoldaMusculo"
-		solda.Part0 = parte
-		solda.Part1 = peca
-		solda.Parent = peca
-		peca.Parent = pasta
-		table.insert(pecas, { peca = peca, solda = solda, forma = forma, parte = parte })
+		-- direção pensada no sistema do personagem -> sistema do osso pai
+		local pai = bone.Parent
+		local cframePai: CFrame
+		if pai and pai:IsA("Bone") then
+			cframePai = pai.WorldCFrame
+		elseif pai and pai:IsA("BasePart") then
+			cframePai = pai.CFrame
+		else
+			continue
+		end
+		local direcaoMundo = raiz.CFrame:VectorToWorldSpace(info.direcao)
+		table.insert(lista, {
+			bone = bone,
+			musculo = info.musculo,
+			repouso = bone.Position,
+			direcaoLocal = cframePai:VectorToObjectSpace(direcaoMundo),
+			maximo = info.maximo,
+		})
 	end
-	pasta.Parent = personagem
-	pecasPorPersonagem[personagem] = pecas
-	return pecas
+	if #lista == 0 then
+		if not avisouSemCorpo then
+			avisouSemCorpo = true
+			warn(
+				"[Corpo] O personagem não tem os ossos de músculo. Importe assets/corpo.glb e coloque "
+					.. "em StarterPlayer com o nome StarterCharacter (veja o README)."
+			)
+		end
+		return nil
+	end
+	ossosPorPersonagem[personagem] = lista
+	return lista
 end
 
--- Apaga e recria os músculos (chamar quando o visual do avatar carregar).
-function Corpo.reiniciar(personagem: Model)
-	pecasPorPersonagem[personagem] = nil
-	criarPecas(personagem)
+-- Chamar quando o personagem nasce. Pode demorar um pouco (baixa o avatar).
+function Corpo.preparar(player: Player, personagem: Model)
+	personagem:WaitForChild("HumanoidRootPart", 10)
+	personagem:WaitForChild("UpperTorso", 10)
+	-- guarda a posição de repouso dos ossos antes de qualquer mudança
+	ossosPorPersonagem[personagem] = nil
+	local temCorpoNovo = prepararOssos(personagem) ~= nil
+
+	local desc = descricaoDoJogador(player)
+	tirarRoupas(personagem)
+	if temCorpoNovo then
+		trocarCabeca(personagem, player)
+		tirarRoupas(personagem)
+	end
+	pintar(personagem, corDaPele(desc))
+end
+
+-- Chamar de novo se o Roblox colocar roupas depois (CharacterAppearanceLoaded).
+function Corpo.limparRoupas(player: Player, personagem: Model)
+	tirarRoupas(personagem)
+	pintar(personagem, corDaPele(descricaoDoJogador(player)))
 end
 
 -- fracoes: quanto cada músculo já cresceu (0 a 1). pump: inchaço atual (0 a 1).
 function Corpo.aplicar(personagem: Model, fracoes: { [string]: number }, pump: { [string]: number })
-	local pecas = pecasPorPersonagem[personagem] or criarPecas(personagem)
-	if not pecas then
-		return -- avatar R6: não suportado
+	local lista = ossosPorPersonagem[personagem]
+	if not lista then
+		return
 	end
-	for _, item in pecas do
-		local forma = item.forma
-		local g = math.clamp((fracoes[forma.musculo] or 0) + (pump[forma.musculo] or 0) * PUMP_EXTRA, 0, 1.1)
-		if g < 0.02 then
-			item.peca.Transparency = 1 -- ainda não treinou: fica escondido
+	for _, item in lista do
+		if item.bone.Parent == nil then
 			continue
 		end
-		local contorno = CONTORNO_MIN + (1 - CONTORNO_MIN) * g
-		local espessura = ESPESSURA_MIN + (1 - ESPESSURA_MIN) * g
-		local escala = Vector3.new(
-			if forma.eixo == "X" then espessura else contorno,
-			if forma.eixo == "Y" then espessura else contorno,
-			if forma.eixo == "Z" then espessura else contorno
-		)
-		local tamanhoParte = item.parte.Size
-		item.peca.Size = forma.tamanho * escala * tamanhoParte
-		local deslocamento = (forma.ancora + (forma.centro - forma.ancora) * escala) * tamanhoParte
-		local giro = if GIRAR_MALHAS_180 then CFrame.Angles(0, math.pi, 0) else CFrame.identity
-		item.solda.C0 = CFrame.new(deslocamento) * giro
-		item.peca.Transparency = 0
+		local g = math.clamp((fracoes[item.musculo] or 0) + (pump[item.musculo] or 0) * PUMP_EXTRA, 0, 1.1)
+		item.bone.Position = item.repouso + item.direcaoLocal * (item.maximo * g)
 	end
 end
+
+Players.PlayerRemoving:Connect(function(player: Player)
+	descricoes[player.UserId] = nil
+end)
 
 return Corpo
