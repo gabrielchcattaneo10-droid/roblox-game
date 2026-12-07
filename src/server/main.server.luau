@@ -128,10 +128,12 @@ for _, estacao in estacoes do
 	end)
 end
 
--- Quando o visual do avatar termina de carregar, aplica os músculos
+-- Quando o personagem nasce: corpo novo, cor da pele, cabeça do avatar e músculos
 local function prepararPersonagem(player: Player, personagem: Model)
-	Corpo.reiniciar(personagem)
-	atualizarCorpo(player)
+	Corpo.preparar(player, personagem)
+	if player.Character == personagem then
+		atualizarCorpo(player)
+	end
 end
 
 local function aoEntrar(player: Player)
@@ -142,9 +144,16 @@ local function aoEntrar(player: Player)
 	forca.Parent = placar
 	placar.Parent = player
 
-	player.CharacterAppearanceLoaded:Connect(function(personagem: Model)
+	player.CharacterAdded:Connect(function(personagem: Model)
 		prepararPersonagem(player, personagem)
 	end)
+	-- o Roblox pode vestir roupas do avatar depois: tira de novo
+	player.CharacterAppearanceLoaded:Connect(function(personagem: Model)
+		Corpo.limparRoupas(player, personagem)
+	end)
+	if player.Character then
+		task.spawn(prepararPersonagem, player, player.Character)
+	end
 end
 
 Players.PlayerAdded:Connect(aoEntrar)
@@ -160,10 +169,7 @@ end)
 
 Dados.aoCarregar(function(player: Player, perfil: Dados.Perfil)
 	publicar(player, perfil)
-	local personagem = player.Character
-	if personagem and player:HasAppearanceLoaded() then
-		prepararPersonagem(player, personagem)
-	end
+	atualizarCorpo(player)
 end)
 
 Dados.iniciar()

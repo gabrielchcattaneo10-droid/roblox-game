@@ -29,23 +29,28 @@ Edite os arquivos em `src/` no seu editor: o Studio atualiza sozinho enquanto o 
 ## O jogo: Academia
 
 - `src/server/Academia.luau` → constrói a academia e os 9 aparelhos (aparece quando você aperta **Play**)
-- `src/server/Corpo.luau` → coloca os músculos 3D no personagem e faz eles crescerem
-- `src/server/MusculosForma.luau` → posição de cada cabeça de músculo (gerado, não editar)
+- `src/server/Corpo.luau` → corpo do personagem: tira as roupas, usa a cor de pele e a cabeça do avatar e faz os músculos crescerem
+- `src/server/MusculosOssos.luau` → direção e tamanho máximo de cada osso de músculo (gerado, não editar)
 - `src/server/Dados.luau` → salva o progresso de cada jogador
 - `src/server/main.server.luau` → liga tudo e cuida do treino
 - `src/shared/Musculos.luau` → regras: lista de músculos, o que cada aparelho treina, velocidade de crescimento
 - `src/client/main.client.luau` → tela com os níveis
-- `assets/musculos.glb` → modelos 3D dos músculos (67 peças) com textura de veias
-- `tools/gerar_musculos.py` → script que gera os modelos e o `MusculosForma.luau`
+- `assets/corpo.glb` → corpo 3D único (pele lisa + short de academia) com um osso em cada cabeça de músculo
+- `tools/gerar_corpo.py` → script que gera o `corpo.glb` e o `MusculosOssos.luau`
 
-### Importar os músculos 3D (só uma vez)
+### Como os músculos funcionam
 
-1. No Studio, aba **Home**, clique em **Import 3D**.
-2. Escolha o arquivo `~/roblox-game/assets/musculos.glb` e clique em **Import**.
-3. Vai aparecer um modelo no **Workspace**. Renomeie para `Musculos` e arraste para dentro de **ServerStorage**.
-4. Salve o jogo (**Ctrl+S**).
+O corpo é uma pele só. Cada cabeça de músculo (ex.: peitoral de cima e de baixo, 3 cabeças do ombro,
+2 do bíceps, 3 do tríceps, 4 da coxa) tem um osso escondido. Quando você treina, o osso daquele músculo
+anda um pouco para fora e empurra a pele junto, de forma suave. Por isso não há emendas e a cor é a mesma.
 
-Sem esse passo o jogo funciona, mas os músculos aparecem como elipses simples.
+### Colocar o corpo no jogo (só uma vez)
+
+1. Se existir **ServerStorage > Musculos** (da versão antiga), apague.
+2. No Studio, aba **Home**, clique em **Import 3D** e escolha `~/roblox-game/assets/corpo.glb`.
+3. Na janela de importação, confira: **Rig Type = R15** e unidade/dimensão em **Studs**. Clique em **Import**.
+4. Vai aparecer um modelo no **Workspace**. Renomeie para `StarterCharacter` e arraste para dentro de **StarterPlayer**.
+5. Salve (**Ctrl+S**) e aperte **Play**.
 
 Para treinar: chegue perto de um aparelho e segure **E**. Cada aparelho treina músculos diferentes
 (a lista está em `src/shared/Musculos.luau`).
