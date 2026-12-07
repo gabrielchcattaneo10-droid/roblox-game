@@ -40,7 +40,7 @@ def desenhar(malhas, ang, W=420):
 
 def cena(corpo, info, g):
     """Corpo com todos os músculos em g (0 = magro, 1 = 100%, 2 = 200%), igual ao jogo faz na pele."""
-    P = info["base"] + (info["alvo"] - info["base"]) * min(g, 1) + info["extra"] * max(g - 1, 0)
+    P = info["base"] + (info["alvo"] - info["base"]) * min(g, 1) ** GM.CURVA + info["extra"] * max(g - 1, 0)
     m = []
     for nome, d in corpo.items():
         cor = SHORT if nome == "LowerTorso" else PELE

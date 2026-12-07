@@ -4,6 +4,7 @@
 -- Como é a própria pele (com os ossos dela), nada se separa quando o personagem anda.
 -- Usa EditableMesh: só muda o visual, cada jogador faz isso na própria tela.
 
+local CURVA = 0.5 -- 1 = cresce igual do 0% ao 100%; menor = cresce mais rápido no começo
 local AssetService = game:GetService("AssetService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -191,7 +192,8 @@ local function crescer(personagem: Model, vivas: { Viva })
 		for i = 1, #viva.ids do
 			local b = viva.mistura[i]
 			local gv = (g[viva.m1[i]] or 0) * (1 - b) + (g[viva.m2[i]] or 0) * b
-			posicoes[i] = viva.base[i] + viva.delta[i] * math.min(gv, 1) + viva.extra[i] * math.max(gv - 1, 0)
+			-- até o 100% cresce rápido no começo (com 50% de treino já fica bem maior)
+			posicoes[i] = viva.base[i] + viva.delta[i] * math.min(gv, 1) ^ CURVA + viva.extra[i] * math.max(gv - 1, 0)
 		end
 		local ok = pcall(function()
 			viva.em:BatchSetValues(viva.ids, posicoes)

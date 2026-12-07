@@ -104,6 +104,7 @@ MISTURA_JUNTAS = 16  # quanto a pele mistura os ossos perto das juntas (dobra li
 MISTURA_GRUPOS = 6   # quanto um músculo se mistura com o vizinho na borda
 MENOS_FRENTE = 0.45  # peito e ombro da frente: tira isso do quanto crescem para frente
 DEFINICAO = 0.7      # realce dos sulcos do modelo (0 = igual ao modelo)
+CURVA = 0.5          # igual ao CURVA de src/client/pele.client.luau (só para as imagens)
 DEPOIS_DO_100 = 0.6  # quanto cresce a cada 100% a mais, comparado com o caminho até o 100%
 TANQUINHO = 0.035    # fundura das linhas do tanquinho (studs)
 COLUNA = 0.03        # fundura do sulco da coluna (studs)

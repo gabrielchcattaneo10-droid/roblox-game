@@ -27,22 +27,21 @@ def ponto(x, h, z):
 # Manequim magro. Coordenadas do molde, lado direito (x negativo); o esquerdo é espelhado.
 #   ("bola", centro, raios x/altura/frente)   ("tubo", ponta A, ponta B, raio)
 CENTRO = [
-    ("tubo", (0, 5.15, -0.04), (0, 5.5, -0.02), 0.21),      # pescoço
-    ("bola", (0, 4.6, -0.01), (0.66, 0.62, 0.4)),       # caixa torácica
-    ("bola", (0, 4.0, 0.02), (0.55, 0.55, 0.33)),       # barriga
-    ("bola", (0, 3.5, 0.0), (0.5, 0.38, 0.3)),          # cintura
-    ("bola", (0, 3.0, -0.02), (0.68, 0.48, 0.38)),      # quadril (short)
+    ("tubo", (0, 5.15, -0.03), (0, 5.5, -0.02), 0.22),      # pescoço
+    ("bola", (0, 4.62, 0.0), (0.74, 0.5, 0.4)),         # peito (largo, liso)
+    ("bola", (0, 4.05, 0.01), (0.62, 0.6, 0.36)),       # barriga
+    ("bola", (0, 3.5, 0.0), (0.58, 0.4, 0.33)),         # cintura
+    ("bola", (0, 3.0, -0.01), (0.7, 0.48, 0.38)),       # quadril (short)
 ]
 LADO = [
-    ("tubo", (-0.12, 5.1, -0.06), (-1.0, 4.85, -0.02), 0.25),   # caimento do ombro (pescoço até o ombro)
-    ("bola", (-1.13, 4.8, 0.0), (0.28, 0.27, 0.27)),   # ombro
-    ("bola", (-0.78, 4.35, -0.1), (0.4, 0.34, 0.17)),   # axila / dorsal fino, achatado (liga o tronco ao braço)
-    ("tubo", (-1.2, 4.75, 0.0), (-1.33, 3.68, 0.0), 0.2),    # braço
-    ("tubo", (-1.33, 3.66, 0.0), (-1.36, 3.08, 0.0), 0.17),  # antebraço
-    ("bola", (-1.37, 2.85, 0.0), (0.17, 0.25, 0.17)),   # mão (só para o encaixe; a mão fica igual ao modelo)
+    ("tubo", (-0.15, 5.0, -0.03), (-0.98, 4.82, 0.0), 0.24),   # ombro (do pescoço até a ponta)
+    ("bola", (-1.1, 4.75, 0.0), (0.3, 0.3, 0.3)),       # ponta do ombro, redonda
+    ("tubo", (-1.2, 4.7, 0.0), (-1.33, 3.68, 0.0), 0.22),    # braço
+    ("tubo", (-1.33, 3.66, 0.0), (-1.36, 3.1, 0.0), 0.2),    # antebraço
+    ("bola", (-1.37, 2.86, 0.02), (0.2, 0.27, 0.2)),    # mão (luva lisa, como no Roblox)
     ("tubo", (-0.3, 2.6, 0.0), (-0.41, 1.35, 0.02), 0.3),    # coxa (encostada em cima: sem buraco no meio das pernas)
-    ("tubo", (-0.41, 1.3, 0.0), (-0.41, 0.5, -0.02), 0.2),   # canela
-    ("bola", (-0.41, 0.35, 0.1), (0.2, 0.18, 0.35)),    # pé (só para o encaixe)
+    ("tubo", (-0.41, 1.3, 0.0), (-0.41, 0.5, -0.02), 0.23),  # canela
+    ("bola", (-0.41, 0.33, 0.08), (0.24, 0.2, 0.36)),   # pé
 ]
 PELE_RAIO = 1.0   # multiplica todos os raios
 ALISAR_MANEQUIM = 60  # suaviza as emendas entre as formas
@@ -117,11 +116,7 @@ def main():
     bpy.context.scene.collection.objects.link(obj)
 
     # mãos e pés ficam iguais ao modelo; o resto encolhe até o manequim
-    h = (V[:, 1] - PE_NO_CHAO) / ESCALA + 0.17
-    ax = np.abs(V[:, 0]) / ESCALA
-    mao = np.clip((3.05 - h) / 0.2, 0, 1) * (ax > 0.95)
-    pe = np.clip((0.6 - h) / 0.2, 0, 1)
-    peso = 1 - np.maximum(mao, pe)
+    peso = np.ones(len(V))   # tudo encolhe, até mãos e pés (ficam lisos, como no Roblox)
     grupo = obj.vertex_groups.new(name="encolhe")
     for i, w in enumerate(peso):
         if w > 0:
