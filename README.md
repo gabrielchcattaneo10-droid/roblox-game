@@ -36,9 +36,10 @@ Edite os arquivos em `src/` no seu editor: o Studio atualiza sozinho enquanto o 
 - `src/client/main.client.luau` → tela com os níveis
 - `src/client/pele.client.luau` → faz a pele crescer onde tem músculo (EditableMesh)
 - `src/shared/MusculosPele.luau` → dados da pele que cresce (gerado, não editar)
-- `assets/corpo.glb` → corpo R15 com ossos e o mapa de fibras (é o StarterCharacter)
+- `assets/corpo.glb` → corpo R15 com ossos, o mapa de fibras e a textura de cor do short (é o StarterCharacter)
+- `assets/corpo_cor.png` → a textura de cor (pele branca = cor do jogador; o short vermelho com cós e frisos dourados)
 - `assets/corpo_niveis.npz` → a mesma malha no 0%, 50% e 100% (guardada para não precisar do Blender)
-- `tools/tronco/` → o corpo esculpido por código (veja "Mudar o corpo" abaixo)
+- `tools/tronco/` → o corpo esculpido por código (veja "Mudar o corpo" abaixo); as mãos em `tools/tronco/mao.py`
 
 ### Como os músculos funcionam
 
@@ -48,6 +49,11 @@ no de 100% esculpidos em `tools/tronco/tronco.py`, e depois do 100% continua cre
 forma. Só treinar perna deixa o personagem mais alto (`Corpo.ALTURA_PERNAS`). As fibras são um mapa
 de relevo (SurfaceAppearance) que aparece quando a parte já cresceu um pouco.
 Como é a própria pele (com os ossos dela), nada se separa quando ele anda.
+
+As mãos têm cinco dedos e fecham de verdade em volta da barra: a pele de cada mão guarda o caminho da
+mão aberta até a fechada (`tools/tronco/mao.py`), e a animação dos aparelhos fecha os dedos com os
+atributos `PegadaRight`/`PegadaLeft` (0 a 1) do personagem. O short é pintado na textura de cor
+(`SHORT` em `tools/tronco/gerar_jogo.py`: altura do cós, da barra, a fenda do lado e as cores).
 
 Isso usa EditableMesh: no Studio ligue **Game Settings > Security > Allow Mesh / Image APIs**
 (o jogo precisa estar publicado). O Output mostra `[Pele] pele pronta em 14 partes`.
@@ -63,8 +69,11 @@ Isso usa EditableMesh: no Studio ligue **Game Settings > Security > Allow Mesh /
 Para treinar: chegue perto de um aparelho e segure **E**. A região que está sendo treinada brilha verde
 a cada repetição. No **supino** o primeiro **E** deita no banco: as duas mãos sobem e seguram a barra parada
 no suporte e depois tiram a barra até em cima dos ombros. Daí em diante cada **clique** (ou **E**, ou toque na
-tela) é uma repetição: a barra desce até encostar no peito e sobe. **Espaço** levanta do banco
-(`src/server/Supino.luau`, `src/client/supino.client.luau`; tempos em `src/shared/TemposSupino.luau`).
+tela) é uma repetição: a barra desce até encostar no peito e sobe. **Espaço** levanta do banco.
+No **agachamento** é a mesma ideia: o primeiro **E** põe o jogador embaixo da barra, as mãos seguram a barra
+parada nos ganchos, ela assenta nas costas e ele dá uns passos para trás; cada **clique** é um agachamento
+(quadril para trás até a coxa ficar paralela ao chão) e **Espaço** sai do aparelho
+(`src/server/Barra.luau`, `src/client/barra.client.luau`; tempos em `src/shared/TemposBarra.luau`).
 
 A academia é um ginásio da Grécia antiga (`src/server/Academia.luau`): mármore, colunas, pórtico, tochas
 e luz de fim de tarde. Dica: em **Lighting > Technology** escolha **Future** para as sombras das tochas.

@@ -16,6 +16,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np  # noqa: E402
 from PIL import Image  # noqa: E402
 
+import mao as MAO  # noqa: E402
 import sdf as S  # noqa: E402
 import tronco as T  # noqa: E402
 
@@ -50,7 +51,20 @@ for _n in list(JUNTAS):
         JUNTAS[_n.replace("Right", "Left")] = (pai.replace("Right", "Left"), (-x, y, z))
 PARTES = ["UpperTorso", "LowerTorso", "Head"] + [f"{l}{p}" for l in ("Right", "Left")
                                                   for p in ("UpperArm", "LowerArm", "Hand", "UpperLeg", "LowerLeg", "Foot")]
-CINTURA = -0.12    # abaixo disso é o LowerTorso (o short vermelho), embaixo do último gominho
+CINTURA = -0.12    # abaixo disso é o LowerTorso, embaixo do último gominho
+UV_MAO = (0.003, 0.997)   # a mão usa um cantinho liso da textura (sem fibras, cor de pele)
+
+# Short de academia (pintado na textura de cor; o resto do corpo fica com a cor de pele do jogador)
+SHORT = dict(
+    cintura=-0.13,            # altura do cós (na frente; atrás sobe um pouco)
+    barra=-0.98,              # altura da barra na coxa
+    fenda=0.15,               # quanto a barra sobe no lado de fora da coxa (fenda lateral)
+    cos=0.065,                # altura do cós
+    friso=0.02,               # largura dos frisos dourados
+    cor=(160, 20, 26),        # vermelho espartano
+    cor_cos=(105, 12, 16),
+    cor_friso=(214, 170, 62),
+)
 
 
 def jogo(P):
@@ -272,15 +286,172 @@ def montar(d):
         ids = np.array(ids)
         corpo[nome] = dict(P=jogo(P0[ids]), N=N0[ids], UV=np.array(uvs), I=np.array(I, np.uint32),
                            pesos=[pesos[k] for k in ids], idx=ids)
+    G_mao = {}
+    for lado in ("Right", "Left"):
+        sel = np.where(partes_v == lado + "Hand")[0]
+        G_mao[lado] = dict(t1=(P50[sel] - P0[sel]).mean(0), t2=(P100[sel] - P0[sel] - (P50[sel] - P0[sel])).mean(0),
+                           G=G[sel].mean(0))
+    for lado in ("Right", "Left"):
+        corpo[lado + "Hand"] = mao_do_jogo(lado, G_mao[lado], P0[partes_v == "RightLowerArm"])
     Vh, Ih = cabeca()
     corpo["Head"] = dict(P=jogo(Vh), N=normais_tri(jogo(Vh), Ih), UV=np.full((len(Vh), 2), 0.0001),
                          I=Ih.astype(np.uint32), pesos=[[("Head", 1.0)]] * len(Vh))
-    info = dict(base=jogo(P0), meio=jogo(P50), cem=jogo(P100), G=G, grupos=grupos, partes=partes_v)
+    info = dict(base=jogo(P0), meio=jogo(P50), cem=jogo(P100), G=G, grupos=grupos, partes=partes_v,
+                tris=tris, cantos=cantos, dono=dono, UV=UV, P0=P0)
     return corpo, info
 
 
 # ---------------------------------------------------------------------------
-def escrever_glb(caminho, partes, textura_png):
+def mao_do_jogo(lado, crescer, antebraco):
+    """Mão nova (tools/tronco/mao.py) no punho do corpo: malha, caminho do aberto ao fechado e a pegada."""
+    V, Q, Vf, centro = MAO.mao()
+    I = np.concatenate([Q[:, [0, 1, 2]], Q[:, [0, 2, 3]]])
+    _, (px, py, pz) = JUNTAS["RightHand"]
+    _, (cx, cy, cz) = JUNTAS["RightLowerArm"]
+    punho = np.array([px, py, pz], float)
+    d = punho - np.array([cx, cy, cz], float)
+    d /= np.linalg.norm(d)
+    # gira a mão (feita com os dedos para -y) para continuar a linha do antebraço
+    a, b = np.array([0.0, -1.0, 0.0]), d
+    eixo = np.cross(a, b)
+    ang = np.degrees(np.arctan2(np.linalg.norm(eixo), a @ b))
+    R = MAO.rot(eixo, ang) if np.linalg.norm(eixo) > 1e-9 else np.eye(3)
+    P, Pf = V @ R.T + punho, Vf @ R.T + punho
+    c = R @ centro + punho
+    # o punho da mão segue o formato do fim do antebraço (encaixe liso, sem degrau)
+    e1 = np.cross(d, [0.0, 0.0, 1.0])
+    e1 /= np.linalg.norm(e1)
+    e2 = np.cross(d, e1)
+
+    def polar(Q):
+        v = Q - punho
+        alt = -(v @ d)                       # > 0: dentro do antebraço
+        w = v + np.outer(alt, d)
+        return alt, np.arctan2(w @ e2, w @ e1), np.linalg.norm(w, axis=1), w
+    alt_a, th_a, r_a, _ = polar(antebraco)
+    perto = (alt_a > -0.01) & (alt_a < 0.12)
+    caixas = np.linspace(-np.pi, np.pi, 25)
+    raio = np.array([np.percentile(r_a[perto & (th_a >= a) & (th_a < b)], 90) if (perto & (th_a >= a) & (th_a < b)).sum()
+                     else np.nan for a, b in zip(caixas[:-1], caixas[1:])])
+    raio = np.where(np.isnan(raio), np.nanmean(raio), raio)
+    meio = (caixas[:-1] + caixas[1:]) / 2
+    alt, th, r, w = polar(P)
+    alvo = np.interp(th, meio, raio, period=2 * np.pi) * 0.985
+    quanto = np.clip((alt + 0.07) / 0.07, 0, 1)
+    quanto = quanto * quanto * (3 - 2 * quanto)
+    novo_r = r + (alvo - r) * quanto
+    desloca = w / np.maximum(r, 1e-9)[:, None] * (novo_r - r)[:, None]
+    P, Pf = P + desloca, Pf + desloca
+    polegar, palma = R @ np.array([0.0, 0.0, 1.0]), R @ np.array([1.0, 0.0, 0.0])
+    if lado == "Left":
+        espelho = np.array([-1.0, 1.0, 1.0])
+        P, Pf, c, polegar, palma = P * espelho, Pf * espelho, c * espelho, polegar * espelho, palma * espelho
+        I = I[:, ::-1]
+    # faces para fora
+    vol = np.einsum("ij,ij->i", P[I[:, 0]], np.cross(P[I[:, 1]], P[I[:, 2]])).sum()
+    if vol < 0:
+        I = I[:, ::-1]
+    n = len(P)
+    nome = lado + "Hand"
+    Pj = jogo(P)
+    return dict(P=Pj, N=normais_tri(Pj, I), UV=np.tile(np.array(UV_MAO), (n, 1)), I=I.astype(np.uint32),
+                pesos=[[(nome, 1.0)]] * n,
+                pele=dict(d1=np.tile(crescer["t1"] * K, (n, 1)), d2=np.tile(crescer["t2"] * K, (n, 1)),
+                          G=np.tile(crescer["G"], (n, 1)), fechar=(Pf - P) * K),
+                pegada=dict(centro=jogo(c), polegar=polegar, palma=palma))
+
+
+# ---------------------------------------------------------------------------
+def pintar_short(info, tamanho):
+    """Textura de cor (RGBA): pele = branco com alfa 1 (o jogo pinta com a cor de pele do jogador);
+    short = cor do short com alfa 0. Devolve também a máscara do short (para alisar o relevo do tecido)."""
+    P0, tris, cantos, UV, dono = info["P0"], info["tris"], info["cantos"], info["UV"], info["dono"]
+    N = tamanho * 2   # pinta no dobro e reduz (bordas lisas)
+    cor = np.zeros((N, N, 3), np.float32)
+    alfa = np.zeros((N, N), np.float32)
+    pintado = np.zeros((N, N), bool)
+    pele = np.array([255.0, 255.0, 255.0])
+    fora_dos_bracos = np.array([not str(p).endswith(("Arm", "Hand")) for p in dono])
+    for t in range(len(tris)):
+        uv = UV[cantos[t]]
+        px = np.stack([uv[:, 0] * N, (1 - uv[:, 1]) * N], 1) - 0.5
+        lo = np.floor(px.min(0)).astype(int)
+        hi = np.ceil(px.max(0)).astype(int)
+        lo = np.clip(lo, 0, N - 1)
+        hi = np.clip(hi, 0, N - 1)
+        xs, ys = np.meshgrid(np.arange(lo[0], hi[0] + 1), np.arange(lo[1], hi[1] + 1))
+        q = np.stack([xs.ravel(), ys.ravel()], 1).astype(float)
+        a, b, c = px
+        m = np.array([b - a, c - a]).T
+        det = np.linalg.det(m)
+        if abs(det) < 1e-12:
+            continue
+        lam = np.linalg.solve(m, (q - a).T).T
+        w = np.stack([1 - lam.sum(1), lam[:, 0], lam[:, 1]], 1)
+        dentro = (w > -0.02).all(1)
+        if not dentro.any():
+            continue
+        q, w = q[dentro].astype(int), w[dentro]
+        pos = w @ P0[tris[t]]
+        if fora_dos_bracos[t]:
+            c_, a_ = cor_short(pos)
+        else:
+            c_, a_ = np.tile(pele, (len(pos), 1)), np.ones(len(pos))
+        cor[q[:, 1], q[:, 0]] = c_
+        alfa[q[:, 1], q[:, 0]] = a_
+        pintado[q[:, 1], q[:, 0]] = True
+    # o que não é pele de ninguém: cor de pele (evita borda colorida nas costuras ao reduzir a textura)
+    cor[~pintado] = pele
+    alfa[~pintado] = 1
+    # espalha um pouco as bordas das ilhas para fora (costuras sem risco)
+    for _ in range(4):
+        borda = ~pintado
+        viz = np.zeros_like(alfa)
+        soma_c = np.zeros_like(cor)
+        soma_a = np.zeros_like(alfa)
+        for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            pv = np.roll(np.roll(pintado, dy, 0), dx, 1)
+            soma_c += np.roll(np.roll(cor, dy, 0), dx, 1) * pv[..., None]
+            soma_a += np.roll(np.roll(alfa, dy, 0), dx, 1) * pv
+            viz += pv
+        novo = borda & (viz > 0)
+        cor[novo] = soma_c[novo] / viz[novo][:, None]
+        alfa[novo] = soma_a[novo] / viz[novo]
+        pintado |= novo
+    rgba = np.concatenate([cor, alfa[..., None] * 255], -1).reshape(tamanho, 2, tamanho, 2, 4).mean((1, 3))
+    # cantinho da mão: pele lisa
+    rgba[:8, :8] = [255, 255, 255, 255]
+    return np.clip(rgba, 0, 255).astype(np.uint8)
+
+
+def cor_short(P):
+    """Cor e alfa do short em cada ponto (coordenadas do 0%)."""
+    x, y, z = P[:, 0], P[:, 1], P[:, 2]
+    ax = np.abs(x)
+    S_ = SHORT
+    tras = 1 / (1 + np.exp(z / 0.08))
+    topo = S_["cintura"] + 0.03 * tras
+    # barra: na coxa, sobe no lado de fora (fenda lateral)
+    lado_fora = np.arctan2(z, ax - 0.44)
+    barra = S_["barra"] + S_["fenda"] * np.exp(-(lado_fora / 0.4) ** 2) * (ax > 0.3)
+    dentro = (y < topo) & (y > barra)
+    cor = np.tile(np.array([255.0, 255.0, 255.0]), (len(P), 1))
+    alfa = np.ones(len(P))
+    base = np.array(S_["cor"], float)
+    cor[dentro] = base
+    alfa[dentro] = 0
+    cos = dentro & (y > topo - S_["cos"])
+    cor[cos] = S_["cor_cos"]
+    f = S_["friso"]
+    friso = dentro & (((y <= topo - S_["cos"]) & (y > topo - S_["cos"] - f))     # embaixo do cós
+                      | (y < barra + f * 1.4)                                    # na barra
+                      | ((np.abs(z) < f * 1.1) & (ax > 0.5) & (y < topo - S_["cos"])))  # costura do lado
+    cor[friso] = S_["cor_friso"]
+    return cor, alfa
+
+
+# ---------------------------------------------------------------------------
+def escrever_glb(caminho, partes, textura_png, cor_rgba=None):
     ossos = {n: (pai, jogo(p)) for n, (pai, p) in JUNTAS.items()}
     nomes = list(ossos)
     indice = {n: i for i, n in enumerate(nomes)}
@@ -325,9 +496,20 @@ def escrever_glb(caminho, partes, textura_png):
     skin = {"joints": list(range(len(nomes))), "inverseBindMatrices": acc(ibm, 5126, "MAT4", alvo=None),
             "skeleton": 0, "name": "Corpo"}
     img = Image.open(textura_png).convert("RGB").resize((TEXTURA, TEXTURA), Image.LANCZOS)
+    if cor_rgba is not None:
+        # tecido do short: liso (sem as fibras dos músculos por baixo)
+        nm = np.asarray(img).astype(np.float32)
+        tecido = (1 - cor_rgba[..., 3:4] / 255.0) * 0.85
+        nm = nm * (1 - tecido) + np.array([128, 128, 255], np.float32) * tecido
+        img = Image.fromarray(np.clip(nm, 0, 255).astype(np.uint8))
     buf = io.BytesIO()
     img.save(buf, "PNG", optimize=True)
     imagem_view = view(buf.getvalue())
+    cor_view = None
+    if cor_rgba is not None:
+        buf = io.BytesIO()
+        Image.fromarray(cor_rgba, "RGBA").save(buf, "PNG", optimize=True)
+        cor_view = view(buf.getvalue())
     meshes, malhas = [], []
     for nome, d in partes.items():
         J = np.zeros((len(d["P"]), 4), np.uint16)
@@ -353,12 +535,14 @@ def escrever_glb(caminho, partes, textura_png):
         "scene": 0,
         "scenes": [{"name": "CorpoAcademia", "nodes": [0] + malhas}],
         "nodes": nodes, "meshes": meshes, "skins": [skin],
-        "images": [{"bufferView": imagem_view, "mimeType": "image/png", "name": "Fibras"}],
+        "images": [{"bufferView": imagem_view, "mimeType": "image/png", "name": "Fibras"}]
+        + ([{"bufferView": cor_view, "mimeType": "image/png", "name": "CorShort"}] if cor_view is not None else []),
         "samplers": [{"magFilter": 9729, "minFilter": 9987}],
-        "textures": [{"source": 0, "sampler": 0}],
+        "textures": [{"source": 0, "sampler": 0}] + ([{"source": 1, "sampler": 0}] if cor_view is not None else []),
         "materials": [
             {"name": "Pele", "normalTexture": {"index": 0},
-             "pbrMetallicRoughness": {"baseColorFactor": [1, 1, 1, 1], "metallicFactor": 0, "roughnessFactor": 0.6}},
+             "pbrMetallicRoughness": dict({"baseColorFactor": [1, 1, 1, 1], "metallicFactor": 0, "roughnessFactor": 0.6},
+                                          **({"baseColorTexture": {"index": 1}} if cor_view is not None else {}))},
             {"name": "Cabeca", "pbrMetallicRoughness": {"baseColorFactor": [1, 1, 1, 1], "metallicFactor": 0,
                                                          "roughnessFactor": 0.7}},
         ],
@@ -399,19 +583,28 @@ def escrever_pele(caminho, corpo, info):
     linhas += ["} :: { { nome: string, musculos: { string } } }", "", "M.PARTES = {"]
     total = 0
     for nome, d in corpo.items():
-        if "idx" not in d:
+        extra = ""
+        if "pele" in d:   # mão: todos os pontos (crescem junto com o punho e fecham na barra)
+            pl = d["pele"]
+            ids = np.arange(len(d["P"]))
+            pos, d1v, d2v, w = d["P"], pl["d1"], pl["d2"], pl["G"]
+            fechar = np.round(pl["fechar"] * ESCALA_PELE)
+            assert np.abs(fechar).max() < 32767
+            extra = f', fechar = "{base64.b64encode(fechar.astype("<i2").tobytes()).decode()}"'
+        elif "idx" in d:
+            idx = d["idx"]
+            d1, d2 = meio[idx] - base[idx], cem[idx] - meio[idx]
+            mexe = (np.linalg.norm(d1, axis=1) + np.linalg.norm(d2, axis=1)) > LIMIAR
+            ids = idx[mexe]
+            pos, d1v, d2v, w = base[ids], d1[mexe], d2[mexe], W[ids]
+        else:
             continue
-        idx = d["idx"]
-        d1, d2 = meio[idx] - base[idx], cem[idx] - meio[idx]
-        mexe = (np.linalg.norm(d1, axis=1) + np.linalg.norm(d2, axis=1)) > LIMIAR
-        ids = idx[mexe]
-        w = W[ids]
         top = np.argsort(-w, axis=1)[:, :2]
         w1 = w[np.arange(len(ids)), top[:, 0]]
         w2 = w[np.arange(len(ids)), top[:, 1]]
         mistura = np.where(w1 + w2 > 0, w2 / np.maximum(w1 + w2, 1e-9), 0)
         reg = np.zeros(len(ids), dtype=[("p", "<i2", 3), ("d", "<i2", 3), ("e", "<i2", 3), ("m", "u1", 2), ("b", "u1")])
-        for campo_, v in (("p", base[ids]), ("d", d1[mexe]), ("e", d2[mexe])):
+        for campo_, v in (("p", pos), ("d", d1v), ("e", d2v)):
             assert np.abs(v).max() * ESCALA_PELE < 32767, f"{nome}: valor grande demais para int16"
             reg[campo_] = np.round(v * ESCALA_PELE)
         reg["m"] = top + 1
@@ -420,9 +613,18 @@ def escrever_pele(caminho, corpo, info):
         mn, mx = d["P"].min(0), d["P"].max(0)
         linhas.append(f"\t{nome} = {{ n = {len(ids)}, minimo = Vector3.new({mn[0]:.4f}, {mn[1]:.4f}, {mn[2]:.4f}), "
                       f"maximo = Vector3.new({mx[0]:.4f}, {mx[1]:.4f}, {mx[2]:.4f}),")
-        linhas.append(f'\t\tdados = "{texto}" }},')
+        linhas.append(f'\t\tdados = "{texto}"{extra} }},')
         total += len(ids)
-    linhas += ["} :: { [string]: { n: number, minimo: Vector3, maximo: Vector3, dados: string } }", "", "return M", ""]
+    linhas += ["} :: { [string]: { n: number, minimo: Vector3, maximo: Vector3, dados: string, fechar: string? } }", ""]
+    # pegada: onde fica a barra na mão fechada (centro) e para onde apontam o polegar e a palma (arquivo)
+    linhas.append("-- Mão fechada: centro da barra, lado do polegar e lado da palma (sistema do ARQUIVO).")
+    linhas.append("M.PEGADA = {")
+    for nome, d in corpo.items():
+        if "pegada" in d:
+            g = d["pegada"]
+            v = lambda a: f"Vector3.new({a[0]:.4f}, {a[1]:.4f}, {a[2]:.4f})"  # noqa: E731
+            linhas.append(f"\t{nome} = {{ centro = {v(g['centro'])}, polegar = {v(g['polegar'])}, palma = {v(g['palma'])} }},")
+    linhas += ["} :: { [string]: { centro: Vector3, polegar: Vector3, palma: Vector3 } }", "", "return M", ""]
     with open(caminho, "w") as fp:
         fp.write("\n".join(linhas))
     return total
@@ -431,7 +633,9 @@ def escrever_pele(caminho, corpo, info):
 def main():
     d = np.load(sys.argv[1], allow_pickle=True)
     corpo, info = montar(d)
-    escrever_glb(sys.argv[3], corpo, sys.argv[2])
+    cor = pintar_short(info, TEXTURA)
+    Image.fromarray(cor, "RGBA").save(os.path.join(RAIZ, "assets", "corpo_cor.png"))
+    escrever_glb(sys.argv[3], corpo, sys.argv[2], cor)
     n = escrever_pele(os.path.join(RAIZ, "src", "shared", "MusculosPele.luau"), corpo, info)
     if len(sys.argv) > 4:   # para conferir as regiões e as partes nas fotos
         np.savez(sys.argv[4], G=info["G"], partes=info["partes"].astype(str),

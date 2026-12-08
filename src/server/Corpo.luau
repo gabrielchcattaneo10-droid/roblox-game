@@ -93,7 +93,9 @@ local function tirarRoupas(personagem: Model)
 	end
 end
 
--- Cor do short de academia (o quadril inteiro do corpo novo é o short).
+-- Cor do short de academia. No corpo novo o short (com cós e frisos) vem pintado na textura de cor
+-- (assets/corpo_cor.png) e a aparência fica em TintMask: a cor da parte só pinta a pele (onde a textura
+-- é branca) e o short fica com a cor da textura. No corpo antigo (sem textura) o quadril inteiro é o short.
 local COR_SHORT = Color3.fromRGB(200, 35, 35) -- short vermelho
 
 local travas: { [BasePart]: RBXScriptConnection } = setmetatable({}, { __mode = "k" }) :: any
@@ -128,6 +130,7 @@ local function pintar(personagem: Model, cor: Color3)
 					if aparencia:IsA("SurfaceAppearance") then
 						pcall(function()
 							(aparencia :: any).Color = corParte
+							aparencia.AlphaMode = Enum.AlphaMode.TintMask
 						end)
 					end
 				end

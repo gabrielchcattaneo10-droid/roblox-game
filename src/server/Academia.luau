@@ -12,8 +12,8 @@ export type Estacao = {
 	exercicio: string, -- chave em Musculos.EXERCICIOS
 	prompt: ProximityPrompt,
 	barra: BasePart, -- peça que sobe e desce quando o jogador treina
-	banco: BasePart?, -- supino: onde o jogador deita
-	rack: CFrame?, -- supino: onde a barra fica apoiada
+	apoio: BasePart?, -- exercícios com barra (src/server/Barra.luau): onde o jogador fica (banco, plataforma)
+	rack: CFrame?, -- exercícios com barra: onde a barra fica apoiada no suporte
 }
 
 local CHAO = 1 -- altura do piso
@@ -466,7 +466,7 @@ local function construirSupino(mapa: Model): Estacao
 	placa(m, Vector3.new(cx, CHAO + 7, cz - 2.6), "Supino")
 	local prompt = criarPrompt(m, Vector3.new(cx, CHAO + 3, cz + 1), "Supino")
 	local banco = m:FindFirstChild("Banco") :: BasePart
-	return { exercicio = "Supino", prompt = prompt, barra = barra, banco = banco, rack = barra.CFrame }
+	return { exercicio = "Supino", prompt = prompt, barra = barra, apoio = banco, rack = barra.CFrame }
 end
 
 local function construirRosca(mapa: Model): Estacao
@@ -501,7 +501,7 @@ local function construirAgachamento(mapa: Model): Estacao
 	m.Name = "Agachamento"
 	m.Parent = mapa
 	local cx, cz = 22, -20
-	parte({ Name = "Plataforma", Size = Vector3.new(9, 0.2, 7), CFrame = CFrame.new(cx, CHAO + 0.1, cz), Color = CORES.madeira, Material = Enum.Material.Wood }, m)
+	local plataforma = parte({ Name = "Plataforma", Size = Vector3.new(9, 0.2, 7), CFrame = CFrame.new(cx, CHAO + 0.1, cz), Color = CORES.madeira, Material = Enum.Material.Wood }, m)
 	for _, dx in { -3.2, 3.2 } do
 		for _, dz in { -2.4, 2.4 } do
 			parte({ Name = "Coluna", Size = Vector3.new(0.5, 9, 0.5), CFrame = CFrame.new(cx + dx, CHAO + 4.7, cz + dz), Color = CORES.metal, Material = Enum.Material.Metal }, m)
@@ -511,10 +511,17 @@ local function construirAgachamento(mapa: Model): Estacao
 	for _, dz in { -2.4, 2.4 } do
 		parte({ Name = "TraveTopo", Size = Vector3.new(6.9, 0.5, 0.5), CFrame = CFrame.new(cx, CHAO + 9.2, cz + dz), Color = CORES.metal, Material = Enum.Material.Metal }, m)
 	end
-	local barra = barraComAnilhas(m, Vector3.new(cx, CHAO + 5.2, cz - 1.6), 9.5, 1.5)
+	-- barra na altura dos ombros, apoiada em dois ganchos presos nas colunas de trás
+	local yBarra = CHAO + 4.55
+	local barra = barraComAnilhas(m, Vector3.new(cx, yBarra, cz - 1.6), 9.5, 1.5)
+	barra.CanCollide = false -- quem está embaixo segura a barra; ela não empurra ninguém
+	for _, dx in { -3.2, 3.2 } do
+		parte({ Name = "Gancho", Size = Vector3.new(0.4, 0.3, 1.1), CFrame = CFrame.new(cx + dx, yBarra - 0.27, cz - 1.95), Color = CORES.cromado, Material = Enum.Material.Metal }, m)
+		parte({ Name = "Gancho", Size = Vector3.new(0.4, 0.45, 0.15), CFrame = CFrame.new(cx + dx, yBarra - 0.05, cz - 1.42), Color = CORES.cromado, Material = Enum.Material.Metal }, m)
+	end
 	placa(m, Vector3.new(cx, CHAO + 10.3, cz - 2.4), "Agachamento")
 	local prompt = criarPrompt(m, Vector3.new(cx, CHAO + 3, cz), "Agachamento")
-	return { exercicio = "Agachamento", prompt = prompt, barra = barra }
+	return { exercicio = "Agachamento", prompt = prompt, barra = barra, apoio = plataforma, rack = barra.CFrame }
 end
 
 function Academia.construir(): { Estacao }
