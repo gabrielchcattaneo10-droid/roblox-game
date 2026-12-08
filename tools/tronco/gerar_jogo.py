@@ -168,7 +168,7 @@ def grupos_regioes(P50, partes, viz):
         add(f"AntebracoFrente_{lado}", ["Braquiorradial", "FlexoresAntebraco"], s * antebraco * frente)
         add(f"AntebracoTras_{lado}", ["ExtensoresAntebraco"], s * antebraco * tras)
         add(f"TrapezioSuperior_{lado}", ["TrapezioSuperior"], s * tronco * sig(y - 1.8) * nao_ombro)
-        add(f"Dorsal_{lado}", ["Dorsal"], s * tronco * tras * sig(y - 0.1) * (1 - sig(y - 1.4)) * sig(ax - 0.3) * nao_ombro)
+        add(f"Dorsal_{lado}", ["Dorsal"], s * tronco * tras * sig(y - 0.25) * (1 - sig(y - 1.6)) * sig(ax - 0.3) * nao_ombro)
         add(f"Obliquos_{lado}", ["Obliquos"], s * tronco * sig(ax - 0.36) * sig(z + 0.1) * sig(y + 0.3) * (1 - sig(y - 0.95))
             * nao_ombro)
         add(f"Quadriceps_{lado}", ["RetoFemoral", "VastoLateral", "VastoMedial", "Adutores"], s * coxa * frente)

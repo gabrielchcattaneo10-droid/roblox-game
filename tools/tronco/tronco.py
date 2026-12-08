@@ -237,9 +237,9 @@ def campo_musculoso(P, nivel=0.5):
     f = U(f, E(P, (0, -0.12, -0.02), (0.58, 0.4, 0.42)), 0.2)      # quadril
     f = U(f, C(P, (0, 1.8, -0.06), (0, 2.7, -0.04), 0.3 + 0.04 * t), 0.15)    # pescoço
     # --- costas: dorsais largas (asa do V), trapézio, redondo maior, eretores
-    dors = E(Pm, L((-0.76, 1.12, -0.2), (-0.86, 1.13, -0.22)), L((0.5, 0.76, 0.31), (0.6, 0.86, 0.35)))
+    dors = E(Pm, L((-0.76, 1.3, -0.2), (-0.86, 1.31, -0.22)), L((0.5, 0.68, 0.31), (0.6, 0.76, 0.35)))
     f = U(f, dors, 0.2)
-    f = U(f, E(Pm, (-0.42, 0.68, -0.2), (0.3, 0.45, 0.25)), 0.2)   # dorsal descendo até a cintura
+    f = U(f, E(Pm, (-0.42, 0.86, -0.2), (0.28, 0.42, 0.25)), 0.2)   # dorsal descendo até a cintura
     f = U(f, C(Pm, L((-0.05, 2.02, -0.12), (-0.05, 2.1, -0.14)), L((-0.95, 1.8, -0.05), (-1.08, 1.8, -0.06)), 0.22 + 0.08 * t), 0.18)   # trapézio (pescoço -> ombro)
     f = U(f, E(P, L((0, 1.5, -0.36), (0, 1.52, -0.42)), L((0.42, 0.5, 0.22), (0.5, 0.58, 0.26))), 0.15)       # trapézio médio
     f = U(f, E(Pm, L((-0.58, 1.4, -0.4), (-0.64, 1.42, -0.46)), L((0.36, 0.3, 0.2), (0.42, 0.34, 0.23))), 0.1)      # infraespinhal (em cima da escápula)
@@ -290,7 +290,7 @@ def campo_musculoso(P, nivel=0.5):
     trap = np.abs(E(P, (0, 1.5, -0.36), (0.42, 0.5, 0.22)))
     f = sulco(P, f, trap, 0.022 * tras, 0.035)
     # borda da dorsal (linha do V nas costas) e sulcos da escápula
-    f = sulco(P, f, np.abs(dors), 0.014 * tras * abaixo(y, 0.97, 0.12), 0.05)
+    f = sulco(P, f, np.abs(dors), 0.014 * tras * abaixo(y, 1.15, 0.12), 0.05)
     f = sulco(P, f, np.abs(E(Pm, (-0.58, 1.4, -0.4), (0.36, 0.3, 0.2))), 0.02 * tras * abaixo(y, 1.38, 0.05), 0.035)
     f = sulco(P, f, np.abs(E(Pm, (-0.86, 1.3, -0.3), (0.26, 0.22, 0.2))), 0.014 * tras * abaixo(y, 1.3, 0.05), 0.035)
     # coluna e os dois eretores do lado
@@ -307,8 +307,8 @@ def campo_musculoso(P, nivel=0.5):
     fase = np.arctan2(y - 2.3, ax) * 0.9
     f = fibras(f, (1 - abaixo(y, 1.75)) * abaixo(y, 2.05) * tras * abaixo(ax, 1.0), fase)
     # dorsal: fibras subindo para a axila
-    fase = np.arctan2(1.62 - y, 1.0 - ax) * 0.9
-    f = fibras(f, dentro(dors) * tras * abaixo(y, 1.47), fase, fundo=0.004)
+    fase = np.arctan2(1.8 - y, 1.0 - ax) * 0.9
+    f = fibras(f, dentro(dors) * tras * abaixo(y, 1.65), fase, fundo=0.004)
     if PERNAS:
         f = pernas(P, Pm, f, t, L, frente, tras)
     if BRACOS:

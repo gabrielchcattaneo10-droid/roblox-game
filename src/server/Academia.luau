@@ -175,18 +175,21 @@ local function tocha(pai: Instance, posicao: Vector3)
 	end
 	local bacia = parte({ Name = "Bacia", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.7, 2.2, 2.2), CFrame = CFrame.new(posicao + Vector3.new(0, 3.5, 0)) * VERTICAL, Color = CORES.cromado, Material = Enum.Material.Metal }, m)
 	parte({ Name = "Brasas", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.2, 1.8, 1.8), CFrame = CFrame.new(posicao + Vector3.new(0, 3.85, 0)) * VERTICAL, Color = Color3.fromRGB(255, 120, 30), Material = Enum.Material.Neon, CanCollide = false }, m)
+	-- O fogo sobe pelo "para cima" da peça onde ele fica. A bacia é um cilindro deitado e virado
+	-- (VERTICAL), então o fogo ia de lado: ele fica numa peça invisível sem giro, em cima das brasas.
+	local chama = parte({ Name = "Chama", Size = Vector3.new(1.6, 0.2, 1.6), CFrame = CFrame.new(posicao + Vector3.new(0, 3.95, 0)), Transparency = 1, CanCollide = false, CanQuery = false, CanTouch = false }, m)
 	local fogo = Instance.new("Fire")
 	fogo.Size = 4
 	fogo.Heat = 9
 	fogo.Color = Color3.fromRGB(255, 140, 40)
 	fogo.SecondaryColor = Color3.fromRGB(255, 60, 10)
-	fogo.Parent = bacia
+	fogo.Parent = chama
 	local luz = Instance.new("PointLight")
 	luz.Color = Color3.fromRGB(255, 170, 90)
 	luz.Range = 22
 	luz.Brightness = 1.6
 	luz.Shadows = true
-	luz.Parent = bacia
+	luz.Parent = chama
 end
 
 -- Ânfora de bronze num pedestal de mármore (decoração).
@@ -233,6 +236,15 @@ local function construirSala(mapa: Model)
 	parte({ Name = "ParedeFrenteEsq", Size = Vector3.new(38, altura, 2), CFrame = CFrame.new(-28, yParede, 36), Color = CORES.parede, Material = Enum.Material.Marble }, mapa)
 	parte({ Name = "ParedeFrenteDir", Size = Vector3.new(38, altura, 2), CFrame = CFrame.new(28, yParede, 36), Color = CORES.parede, Material = Enum.Material.Marble }, mapa)
 	parte({ Name = "SobrePorta", Size = Vector3.new(18, 8, 2), CFrame = CFrame.new(0, CHAO + altura - 4, 36), Color = CORES.parede, Material = Enum.Material.Marble }, mapa)
+	-- Porta fechada (por enquanto ninguém sai para a área de fora): duas folhas de madeira com bronze
+	local alturaPorta = altura - 8
+	for _, lado in { -1, 1 } do
+		parte({ Name = "Porta", Size = Vector3.new(9, alturaPorta, 1.2), CFrame = CFrame.new(lado * 4.5, CHAO + alturaPorta / 2, 36), Color = CORES.madeira, Material = Enum.Material.Wood }, mapa)
+		for _, y in { 2.5, alturaPorta - 2.5 } do -- faixas de bronze (de dentro e de fora)
+			parte({ Name = "FaixaPorta", Size = Vector3.new(8.6, 0.5, 1.4), CFrame = CFrame.new(lado * 4.5, CHAO + y, 36), Color = CORES.metal, Material = Enum.Material.Metal, CanCollide = false }, mapa)
+		end
+		parte({ Name = "Argola", Shape = Enum.PartType.Cylinder, Size = Vector3.new(1.6, 0.9, 0.9), CFrame = CFrame.new(lado * 1, CHAO + alturaPorta / 2, 36) * CFrame.Angles(0, math.pi / 2, 0), Color = CORES.cromado, Material = Enum.Material.Metal, CanCollide = false }, mapa)
+	end
 	-- rodapé e faixa dourada nas paredes
 	for _, info in {
 		{ Vector3.new(90, 1.2, 0.3), Vector3.new(0, 0, -34.9) },
@@ -510,10 +522,11 @@ function Academia.construir(): { Estacao }
 	if antigo then
 		antigo:Destroy()
 	end
-	-- Desliga outros pontos de nascimento para todo mundo começar na academia.
+	-- Tira os outros pontos de nascimento (o SpawnLocation padrão do Roblox fica no meio do piso e
+	-- mostra a estrela dele no chão); assim todo mundo começa na entrada da academia.
 	for _, objeto in Workspace:GetDescendants() do
 		if objeto:IsA("SpawnLocation") then
-			objeto.Enabled = false
+			objeto:Destroy()
 		end
 	end
 
