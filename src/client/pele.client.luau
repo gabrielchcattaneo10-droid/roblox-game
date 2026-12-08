@@ -1,24 +1,39 @@
 --!strict
 -- PELE QUE CRESCE: em cada jogador que o servidor marcou com o atributo "MusculosPele", a pele das
--- partes do corpo vai do corpo magro (0) até o 100% (1) e continua crescendo depois, músculo por músculo.
+-- partes do corpo vai do corpo comum (0) ao 50% (0.5) e ao 100% (1), região por região, e continua
+-- crescendo depois do 100% com a mesma forma.
 -- Como é a própria pele (com os ossos dela), nada se separa quando o personagem anda.
 -- Usa EditableMesh: só muda o visual, cada jogador faz isso na própria tela.
 
+local DEPOIS_DO_100 = 1.2 -- depois do 100%: a cada 100% a mais, anda 1.2x o caminho do 50% ao 100%
+local FIBRAS_A_PARTIR = 0.15 -- abaixo disso (média da parte) o mapa de fibras some: corpo comum é liso
 local AssetService = game:GetService("AssetService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local Pele = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("MusculosPele"))
+local RunService = game:GetService("RunService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Pele = require(Shared:WaitForChild("MusculosPele"))
+local Musculos = require(Shared:WaitForChild("Musculos"))
+
+-- Brilho verde na região que está sendo treinada (a cada repetição)
+local VERDE = Color3.fromRGB(70, 255, 110)
+local BRILHO_FORCA = 0.75 -- 1 = fica todo verde no auge
+local BRILHO_TEMPO = 1.4 -- segundos até apagar
 
 type Viva = {
 	em: EditableMesh,
 	ids: { number }, -- vértices da malha
-	base: { Vector3 }, -- posição no corpo magro (espaço da malha)
-	delta: { Vector3 }, -- quanto anda até o 100% (espaço da malha)
-	extra: { Vector3 }, -- quanto anda a cada 100% a mais depois disso
+	parte: MeshPart,
+	fibras: SurfaceAppearance?, -- mapa de fibras da parte (some no corpo comum)
+	base: { Vector3 }, -- posição no 0% (espaço da malha)
+	delta: { Vector3 }, -- caminho do 0% ao 50% (espaço da malha)
+	extra: { Vector3 }, -- caminho do 50% ao 100% (espaço da malha)
 	m1: { number },
 	m2: { number },
 	mistura: { number },
+	cores: { number }, -- cor de cada ponto (para o brilho verde)
 }
 
 -- ---------------------------------------------------------------------------
@@ -131,7 +146,19 @@ local function prepararParte(parte: MeshPart): Viva?
 	end
 	local giro = melhor :: CFrame
 
-	local viva: Viva = { em = malha, ids = {}, base = {}, delta = {}, extra = {}, m1 = {}, m2 = {}, mistura = {} }
+	local viva: Viva = {
+		em = malha,
+		parte = parte,
+		fibras = parte:FindFirstChildWhichIsA("SurfaceAppearance"),
+		ids = {},
+		base = {},
+		delta = {},
+		extra = {},
+		m1 = {},
+		m2 = {},
+		mistura = {},
+		cores = {},
+	}
 	local faltando = 0
 	local normaisLivres: { [number]: boolean } = {}
 	for _, r in lista do
@@ -159,6 +186,23 @@ local function prepararParte(parte: MeshPart): Viva?
 	for nId in normaisLivres do
 		malha:ResetNormal(nId)
 	end
+	-- uma cor por ponto (branca = cor normal da pele), para o brilho verde do treino
+	pcall(function()
+		local corDoPonto: { [number]: number } = {}
+		for _, v in viva.ids do
+			if not corDoPonto[v] then
+				corDoPonto[v] = malha:AddColor(Color3.new(1, 1, 1), 1)
+			end
+		end
+		local branca = malha:AddColor(Color3.new(1, 1, 1), 1)
+		for _, f in malha:GetFaces() do
+			local vs = malha:GetFaceVertices(f)
+			malha:SetFaceColors(f, { corDoPonto[vs[1]] or branca, corDoPonto[vs[2]] or branca, corDoPonto[vs[3]] or branca })
+		end
+		for i, v in viva.ids do
+			viva.cores[i] = corDoPonto[v]
+		end
+	end)
 	if faltando > #lista * 0.05 then
 		warn(string.format("[Pele] %s: %d de %d pontos não encontrados (erro de encaixe %.4f)",
 			parte.Name, faltando, #lista, menorErro))
@@ -188,10 +232,19 @@ local function crescer(personagem: Model, vivas: { Viva })
 	end
 	for _, viva in vivas do
 		local posicoes = table.create(#viva.ids)
+		local soma = 0
 		for i = 1, #viva.ids do
 			local b = viva.mistura[i]
 			local gv = (g[viva.m1[i]] or 0) * (1 - b) + (g[viva.m2[i]] or 0) * b
-			posicoes[i] = viva.base[i] + viva.delta[i] * math.min(gv, 1) + viva.extra[i] * math.max(gv - 1, 0)
+			soma += gv
+			-- 0% -> 50% -> 100% pelos corpos esculpidos; depois continua na mesma direção, mais devagar
+			local ate50 = math.clamp(gv * 2, 0, 1)
+			local ate100 = math.clamp(gv * 2 - 1, 0, 1) + DEPOIS_DO_100 * math.max(gv - 1, 0)
+			posicoes[i] = viva.base[i] + viva.delta[i] * ate50 + viva.extra[i] * ate100
+		end
+		local fibras = viva.fibras
+		if fibras then
+			fibras.Parent = if soma / math.max(#viva.ids, 1) >= FIBRAS_A_PARTIR then viva.parte else nil
 		end
 		local ok = pcall(function()
 			viva.em:BatchSetValues(viva.ids, posicoes)
@@ -202,6 +255,61 @@ local function crescer(personagem: Model, vivas: { Viva })
 			end
 		end
 	end
+end
+
+
+-- ---------------------------------------------------------------------------
+-- Brilho verde: as regiões do exercício acendem e apagam devagar (só o visual de quem olha).
+local function pintarBrilho(vivas: { Viva }, porGrupo: { number }, forca: number)
+	for _, viva in vivas do
+		if #viva.cores == 0 then
+			continue
+		end
+		for i, cor in viva.cores do
+			local b = viva.mistura[i]
+			local w = (porGrupo[viva.m1[i]] or 0) * (1 - b) + (porGrupo[viva.m2[i]] or 0) * b
+			if w > 0.01 then
+				viva.em:SetColor(cor, Color3.new(1, 1, 1):Lerp(VERDE, math.clamp(w * forca, 0, 1)))
+			end
+		end
+	end
+end
+
+local function brilhar(vivas: { Viva }, exercicio: string, estado: { fim: number, porGrupo: { number }? })
+	local dados = Musculos.EXERCICIOS[exercicio]
+	if not dados then
+		return
+	end
+	local maior = 0
+	for _, peso in dados.pesos do
+		maior = math.max(maior, peso)
+	end
+	local porGrupo: { number } = {}
+	for i, grupo in Pele.GRUPOS do
+		local soma = 0
+		if grupo.nome ~= "Geral" then
+			for _, musculo in grupo.musculos do
+				soma = math.max(soma, (dados.pesos[musculo] or 0) / math.max(maior, 1e-6))
+			end
+		end
+		porGrupo[i] = soma
+	end
+	local ativo = estado.porGrupo ~= nil
+	estado.porGrupo = porGrupo
+	estado.fim = os.clock() + BRILHO_TEMPO
+	if ativo then
+		return -- o laço que já está rodando continua com o exercício novo
+	end
+	task.spawn(function()
+		while os.clock() < estado.fim do
+			local resta = (estado.fim - os.clock()) / BRILHO_TEMPO
+			pcall(pintarBrilho, vivas, estado.porGrupo :: { number }, BRILHO_FORCA * math.sin(resta * math.pi / 2))
+			RunService.Heartbeat:Wait()
+			RunService.Heartbeat:Wait()
+		end
+		pcall(pintarBrilho, vivas, table.create(#Pele.GRUPOS, 1), 0) -- tudo de volta à cor da pele
+		estado.porGrupo = nil
+	end)
 end
 
 local function ligar(personagem: Model)
@@ -240,6 +348,21 @@ local function ligar(personagem: Model)
 		end)
 	end)
 	crescer(personagem, vivas)
+
+	-- cada repetição (atributo UltimaRep = "Exercicio:numero" no jogador) acende a região treinada
+	local dono = Players:GetPlayerFromCharacter(personagem)
+	local estado = { fim = 0, porGrupo = nil :: { number }? }
+	if dono then
+		local conexao = dono:GetAttributeChangedSignal("UltimaRep"):Connect(function()
+			local valor = dono:GetAttribute("UltimaRep")
+			if typeof(valor) == "string" and personagem.Parent then
+				brilhar(vivas, string.match(valor, "^([^:]+)") or "", estado)
+			end
+		end)
+		personagem.Destroying:Connect(function()
+			conexao:Disconnect()
+		end)
+	end
 	personagem.Destroying:Connect(function()
 		for _, viva in vivas do
 			viva.em:Destroy()

@@ -121,11 +121,14 @@ local function pintar(personagem: Model, cor: Color3)
 	end
 	for _, parte in personagem:GetChildren() do
 		if parte:IsA("BasePart") and parte.Name ~= "HumanoidRootPart" then
+			local corParte = if temCorpoNovo and parte.Name == "LowerTorso" then COR_SHORT else cor
 			if temCorpoNovo and parte.Name ~= "Head" then
-				-- textura/aparência antiga deixaria a parte com outra cor
+				-- o mapa de fibras do corpo novo fica (só relevo, a cor vem da parte)
 				for _, aparencia in parte:GetChildren() do
 					if aparencia:IsA("SurfaceAppearance") then
-						aparencia:Destroy()
+						pcall(function()
+							(aparencia :: any).Color = corParte
+						end)
 					end
 				end
 				if parte:IsA("MeshPart") and parte.TextureID ~= "" then
@@ -134,7 +137,7 @@ local function pintar(personagem: Model, cor: Color3)
 					end)
 				end
 			end
-			travarCor(parte, if temCorpoNovo and parte.Name == "LowerTorso" then COR_SHORT else cor)
+			travarCor(parte, corParte)
 		end
 	end
 end
@@ -305,17 +308,21 @@ function Corpo.limparRoupas(player: Player, personagem: Model)
 	pintar(personagem, corDaPele(descricaoDoJogador(player)))
 end
 
--- fracoes: quanto cada músculo já cresceu (0 = magro, 1 = igual ao modelo, depois continua). pump: inchaço (0 a 1).
--- Quanto o personagem inteiro cresce junto com os músculos (0.25 = 25% maior com tudo em 100%).
-Corpo.CRESCIMENTO_CORPO = 0.25
+-- fracoes: quanto cada músculo já cresceu (0 = corpo comum, 0.5 = 50%, 1 = 100%, depois continua). pump: inchaço (0 a 1).
+-- Altura: só a perna faz o personagem ficar mais alto (0.15 = 15% mais alto com as pernas em 100%).
+Corpo.ALTURA_PERNAS = 0.15
+Corpo.MUSCULOS_PERNA = {
+	"Gluteo", "RetoFemoral", "VastoLateral", "VastoMedial", "Adutores", "BicepsFemoral", "Semitendinoso",
+	"GastrocnemioMedial", "GastrocnemioLateral", "Soleo", "TibialAnterior",
+}
 
 function Corpo.aplicar(personagem: Model, fracoes: { [string]: number }, pump: { [string]: number })
-	-- o corpo todo acompanha os músculos (média de todos, sem contar o pump)
+	-- a altura acompanha só as pernas (sem contar o pump)
 	local soma = 0
-	for _, musculo in Musculos.LISTA do
+	for _, musculo in Corpo.MUSCULOS_PERNA do
 		soma += fracoes[musculo] or 0
 	end
-	local alvo = 1 + Corpo.CRESCIMENTO_CORPO * soma / math.max(#Musculos.LISTA, 1)
+	local alvo = 1 + Corpo.ALTURA_PERNAS * soma / #Corpo.MUSCULOS_PERNA
 	if math.abs(personagem:GetScale() - alvo) > 0.005 then
 		personagem:ScaleTo(alvo)
 	end
