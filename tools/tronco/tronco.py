@@ -64,11 +64,11 @@ def pernas(P, Pm, f, t, L, frente, tras):
     def junta(a, b, k):
         return b if a is None else U(a, b, k)
     p = junta(p, C(Pm, (-0.42, -0.4, -0.02), (-0.46, -1.8, 0.02), 0.3 * g), 0.1)          # eixo da coxa
-    p = junta(p, E(Pm, L((-0.66, -1.05, 0.04), (-0.72, -1.05, 0.04)), (0.24 * g, 0.6, 0.3 * g)), 0.12)   # vasto lateral
+    p = junta(p, E(Pm, L((-0.6, -1.05, 0.04), (-0.62, -1.05, 0.04)), (0.22 * g, 0.6, 0.28 * g)), 0.12)   # vasto lateral
     p = junta(p, E(Pm, L((-0.46, -0.95, 0.2), (-0.47, -0.95, 0.24)), (0.21 * g, 0.62, 0.19 * g)), 0.1)  # reto femoral
-    p = junta(p, E(Pm, L((-0.3, -1.52, 0.14), (-0.27, -1.5, 0.16)), (0.18 * g, 0.27, 0.18 * g)), 0.08)  # vasto medial (gota)
-    p = junta(p, E(Pm, (-0.33, -0.8, -0.02), (0.15 * g, 0.42, 0.24 * g)), 0.1)             # adutores
-    p = junta(p, E(Pm, L((-0.47, -1.1, -0.2), (-0.48, -1.1, -0.24)), (0.26 * g, 0.62, 0.21 * g)), 0.12)  # posterior
+    p = junta(p, E(Pm, L((-0.33, -1.5, 0.14), (-0.31, -1.48, 0.16)), (0.19 * g, 0.29, 0.18 * g)), 0.08)  # vasto medial (gota)
+    p = junta(p, E(Pm, (-0.32, -0.95, -0.02), (0.17 * g, 0.5, 0.24 * g)), 0.1)             # adutores (equilibra o lado de dentro)
+    p = junta(p, E(Pm, L((-0.45, -1.1, -0.2), (-0.45, -1.1, -0.24)), (0.25 * g, 0.62, 0.21 * g)), 0.12)  # posterior
     p = junta(p, E(Pm, (-0.46, -1.82, 0.06), (0.2, 0.17, 0.2)), 0.1)                       # joelho
     p = junta(p, C(Pm, (-0.46, -1.88, 0.0), (-0.46, -3.0, -0.03), 0.165), 0.08)             # canela
     p = junta(p, E(Pm, L((-0.39, -2.25, -0.13), (-0.38, -2.25, -0.16)), (0.16 * g, 0.4, 0.18 * g)), 0.14)  # panturrilha (dentro)
@@ -83,7 +83,7 @@ def pernas(P, Pm, f, t, L, frente, tras):
     # entre vasto lateral e reto femoral (frente da coxa, linha descendo)
     f = sulco(P, f, np.abs(lado_x + 0.13 + 0.05 * (y + 1.0)), (0.022 + 0.008 * t) * frente * abaixo(y, -0.55) * (1 - abaixo(y, -1.6)), 0.03)
     # contorno da "gota" (vasto medial)
-    f = sulco(P, f, np.abs(E(Pm, L((-0.3, -1.52, 0.14), (-0.27, -1.5, 0.16)), (0.18 * g, 0.27, 0.18 * g))),
+    f = sulco(P, f, np.abs(E(Pm, L((-0.33, -1.5, 0.14), (-0.31, -1.48, 0.16)), (0.19 * g, 0.29, 0.18 * g))),
               0.02 * frente * (1 - abaixo(y, -1.75)), 0.03)
     # dobra do glúteo (embaixo, atrás)
     f = sulco(P, f, np.abs(y + 0.8 - 0.15 * (ax - 0.3)), 0.022 * tras * abaixo(ax, 0.62, 0.08) * (1 - abaixo(ax, 0.08, 0.04)), 0.045)
@@ -237,9 +237,9 @@ def campo_musculoso(P, nivel=0.5):
     f = U(f, E(P, (0, -0.12, -0.02), (0.58, 0.4, 0.42)), 0.2)      # quadril
     f = U(f, C(P, (0, 1.8, -0.06), (0, 2.7, -0.04), 0.3 + 0.04 * t), 0.15)    # pescoço
     # --- costas: dorsais largas (asa do V), trapézio, redondo maior, eretores
-    dors = E(Pm, L((-0.76, 1.0, -0.2), (-0.86, 1.0, -0.22)), L((0.5, 0.76, 0.31), (0.6, 0.86, 0.35)))
+    dors = E(Pm, L((-0.76, 1.12, -0.2), (-0.86, 1.13, -0.22)), L((0.5, 0.76, 0.31), (0.6, 0.86, 0.35)))
     f = U(f, dors, 0.2)
-    f = U(f, E(Pm, (-0.42, 0.55, -0.2), (0.3, 0.45, 0.25)), 0.2)   # dorsal descendo até a cintura
+    f = U(f, E(Pm, (-0.42, 0.68, -0.2), (0.3, 0.45, 0.25)), 0.2)   # dorsal descendo até a cintura
     f = U(f, C(Pm, L((-0.05, 2.02, -0.12), (-0.05, 2.1, -0.14)), L((-0.95, 1.8, -0.05), (-1.08, 1.8, -0.06)), 0.22 + 0.08 * t), 0.18)   # trapézio (pescoço -> ombro)
     f = U(f, E(P, L((0, 1.5, -0.36), (0, 1.52, -0.42)), L((0.42, 0.5, 0.22), (0.5, 0.58, 0.26))), 0.15)       # trapézio médio
     f = U(f, E(Pm, L((-0.58, 1.4, -0.4), (-0.64, 1.42, -0.46)), L((0.36, 0.3, 0.2), (0.42, 0.34, 0.23))), 0.1)      # infraespinhal (em cima da escápula)
@@ -251,7 +251,7 @@ def campo_musculoso(P, nivel=0.5):
     if not BRACOS:
         f = U(f, E(Pm, L((-1.3, 1.15, 0.0), (-1.44, 1.15, 0.0)), L((0.36, 0.42, 0.38), (0.42, 0.48, 0.44))), 0.15)
     # --- peito: dois peitorais volumosos, projetados para frente
-    pec = E(Pm, L((-0.47, 1.32, 0.31), (-0.53, 1.33, 0.35)), L((0.58, 0.42, 0.29), (0.68, 0.5, 0.34)))
+    pec = E(Pm, L((-0.47, 1.45, 0.31), (-0.53, 1.47, 0.35)), L((0.58, 0.42, 0.29), (0.68, 0.5, 0.34)))
     f = U(f, pec, 0.12)
     # --- abdômen e oblíquos
     f = U(f, E(P, L((0, 0.42, 0.24), (0, 0.42, 0.27)), L((0.36, 0.6, 0.24), (0.38, 0.62, 0.26))), 0.14)
@@ -276,11 +276,11 @@ def campo_musculoso(P, nivel=0.5):
     f = sulco(P, f, np.abs(ax - 0.36 - 0.05 * (0.7 - y)), 0.035 * frente * (1 - abaixo(y, -0.05)) * abaixo(y, 1.05), 0.035)
     # serrátil: "dedinhos" na costela, embaixo do peitoral
     for k in range(4):
-        hc = 1.08 - 0.13 * k
+        hc = 1.16 - 0.13 * k
         d = np.abs((y - hc) - 0.45 * (ax - 0.62))
         f = sulco(P, f, d, 0.022 * frente * np.exp(-((ax - 0.62) / 0.12) ** 2) * abaixo(np.abs(z), 0.45), 0.025)
     # borda de baixo do peitoral
-    f = sulco(P, f, np.abs(pec), 0.03 * frente * abaixo(y, 1.42), 0.035)
+    f = sulco(P, f, np.abs(pec), 0.03 * frente * abaixo(y, 1.55), 0.035)
     # separação peito / deltoide e as 3 cabeças do deltoide
     f = sulco(P, f, np.abs(delt), 0.026 * abaixo(y, 1.95), 0.035)
     for zc in (-0.17, 0.17):
@@ -290,7 +290,7 @@ def campo_musculoso(P, nivel=0.5):
     trap = np.abs(E(P, (0, 1.5, -0.36), (0.42, 0.5, 0.22)))
     f = sulco(P, f, trap, 0.022 * tras, 0.035)
     # borda da dorsal (linha do V nas costas) e sulcos da escápula
-    f = sulco(P, f, np.abs(dors), 0.014 * tras * abaixo(y, 0.85, 0.12), 0.05)
+    f = sulco(P, f, np.abs(dors), 0.014 * tras * abaixo(y, 0.97, 0.12), 0.05)
     f = sulco(P, f, np.abs(E(Pm, (-0.58, 1.4, -0.4), (0.36, 0.3, 0.2))), 0.02 * tras * abaixo(y, 1.38, 0.05), 0.035)
     f = sulco(P, f, np.abs(E(Pm, (-0.86, 1.3, -0.3), (0.26, 0.22, 0.2))), 0.014 * tras * abaixo(y, 1.3, 0.05), 0.035)
     # coluna e os dois eretores do lado
@@ -298,7 +298,7 @@ def campo_musculoso(P, nivel=0.5):
     f = sulco(P, f, np.abs(ax - 0.29), 0.022 * tras * (1 - abaixo(y, -0.1)) * abaixo(y, 0.85), 0.04)
     # --- fibras
     # peitoral: fibras em leque, indo para a axila
-    fase = np.arctan2(1.55 - y, 1.05 - ax) * 0.75   # (o corte do ângulo fica fora do músculo)
+    fase = np.arctan2(1.68 - y, 1.05 - ax) * 0.75   # (o corte do ângulo fica fora do músculo)
     f = fibras(f, dentro(pec) * frente * (1 - lado * 0.5), fase)
     # deltoide: fibras descendo pelo ombro
     fase = np.arctan2(z, ax - 0.7) * 0.55
@@ -307,8 +307,8 @@ def campo_musculoso(P, nivel=0.5):
     fase = np.arctan2(y - 2.3, ax) * 0.9
     f = fibras(f, (1 - abaixo(y, 1.75)) * abaixo(y, 2.05) * tras * abaixo(ax, 1.0), fase)
     # dorsal: fibras subindo para a axila
-    fase = np.arctan2(1.5 - y, 1.0 - ax) * 0.9
-    f = fibras(f, dentro(dors) * tras * abaixo(y, 1.35), fase, fundo=0.004)
+    fase = np.arctan2(1.62 - y, 1.0 - ax) * 0.9
+    f = fibras(f, dentro(dors) * tras * abaixo(y, 1.47), fase, fundo=0.004)
     if PERNAS:
         f = pernas(P, Pm, f, t, L, frente, tras)
     if BRACOS:
