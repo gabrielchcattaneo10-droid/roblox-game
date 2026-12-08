@@ -1,7 +1,8 @@
 --!strict
--- SUPINO DE VERDADE: o jogador deita no banco (olhos embaixo da barra), tira a barra do suporte e
--- cada repetição desce a barra até o meio do peito e empurra de volta (a animação roda em cada tela:
--- src/client/supino.client.luau). Aqui o servidor só cuida de quem está deitado e de levantar.
+-- SUPINO DE VERDADE: o jogador deita no banco (olhos embaixo da barra), as duas mãos sobem e seguram a
+-- barra parada no suporte, tiram a barra e depois cada clique (ou E) desce a barra até o meio do peito e
+-- empurra de volta (a animação roda em cada tela: src/client/supino.client.luau; os tempos ficam em
+-- src/shared/TemposSupino.luau). Aqui o servidor cuida de quem está deitado, conta as repetições e levanta.
 --
 -- Como se faz (resumo da técnica): deitar com os olhos embaixo da barra, pés no chão, pegada um pouco
 -- mais aberta que os ombros; tirar a barra e levar até em cima dos ombros com os braços esticados;
@@ -10,14 +11,28 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+
+local Tempos = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("TemposSupino"))
 
 local Supino = {}
+
+-- main.server liga aqui o treino de verdade (XP, pump): chamado no clique de repetição
+Supino.aoRepetir = nil :: ((player: Player, estacao: any) -> ())?
 
 local TEMPO_PARADO = 25 -- segundos sem repetição: levanta sozinho
 local OMBRO_ACIMA_DA_RAIZ = 1.41 -- distância da raiz (quadril) até o ombro no nosso corpo, em studs (escala 1)
 local MEIA_ESPESSURA = 0.42 -- metade da grossura do tronco (costas até o meio), em studs (escala 1)
 
-type Uso = { player: Player, solda: WeldConstraint, ultima: number, textoAntigo: string }
+type Uso = {
+	player: Player,
+	solda: WeldConstraint,
+	ultima: number, -- último sinal de vida (deitou ou repetiu): parado demais, levanta sozinho
+	deitouEm: number,
+	ultimaRep: number,
+	textoAntigo: string,
+	seguraAntigo: number,
+}
 local usos: { [BasePart]: Uso } = {}
 local bancoDe: { [Player]: BasePart } = {}
 local estacaoDe: { [BasePart]: any } = {}
@@ -25,6 +40,20 @@ local estacaoDe: { [BasePart]: any } = {}
 local evento = Instance.new("RemoteEvent")
 evento.Name = "SairDoAparelho"
 evento.Parent = ReplicatedStorage
+
+-- clique do mouse (ou toque na tela) enquanto está deitado = uma repetição
+local eventoRep = Instance.new("RemoteEvent")
+eventoRep.Name = "RepeticaoSupino"
+eventoRep.Parent = ReplicatedStorage
+
+-- chão embaixo de um ponto (sem contar o personagem)
+local function chaoEmbaixo(ponto: Vector3, ignorar: Instance): number?
+	local filtro = RaycastParams.new()
+	filtro.FilterType = Enum.RaycastFilterType.Exclude
+	filtro.FilterDescendantsInstances = { ignorar }
+	local acerto = Workspace:Raycast(ponto + Vector3.new(0, 4, 0), Vector3.new(0, -20, 0), filtro)
+	return if acerto then acerto.Position.Y else nil
+end
 
 local function levantar(banco: BasePart)
 	local uso = usos[banco]
@@ -37,22 +66,28 @@ local function levantar(banco: BasePart)
 	local estacao = estacaoDe[banco]
 	if estacao then
 		estacao.prompt.ActionText = uso.textoAntigo
+		estacao.prompt.HoldDuration = uso.seguraAntigo
 	end
 	local personagem = uso.player.Character
 	if personagem then
-		personagem:SetAttribute("Exercicio", nil)
 		local raiz = personagem:FindFirstChild("HumanoidRootPart") :: BasePart?
 		local humanoid = personagem:FindFirstChildOfClass("Humanoid")
 		if humanoid then
 			humanoid.PlatformStand = false
 			humanoid.AutoRotate = true
 		end
-		if raiz then
-			-- de pé, ao lado do banco
-			local lado = banco.CFrame * CFrame.new(3.5, 0, 0)
-			raiz.CFrame = CFrame.new(lado.Position + Vector3.new(0, 3, 0))
+		if raiz and humanoid then
+			-- de pé no chão, ao lado do banco, olhando para ele
+			local lado = (banco.CFrame * CFrame.new(-(banco.Size.X / 2 + 2), 0, 0)).Position
+			local chao = chaoEmbaixo(lado, personagem) or (banco.Position.Y - 2)
+			local pe = Vector3.new(lado.X, chao + humanoid.HipHeight + raiz.Size.Y / 2 + 0.1, lado.Z)
+			local destino = CFrame.lookAt(pe, Vector3.new(banco.Position.X, pe.Y, banco.Position.Z))
+			-- quem mexe no personagem é a tela do próprio jogador (supino.client), senão ele volta para o banco
+			personagem:SetAttribute("SairPara", destino)
+			personagem:PivotTo(destino)
 			raiz.AssemblyLinearVelocity = Vector3.zero
 		end
+		personagem:SetAttribute("Exercicio", nil)
 	end
 end
 
@@ -82,10 +117,20 @@ local function deitar(player: Player, estacao: any): boolean
 	solda.Part0 = banco
 	solda.Part1 = raiz
 	solda.Parent = raiz
-	usos[banco] = { player = player, solda = solda, ultima = os.clock(), textoAntigo = estacao.prompt.ActionText }
+	local agora = os.clock()
+	usos[banco] = {
+		player = player,
+		solda = solda,
+		ultima = agora,
+		deitouEm = agora,
+		ultimaRep = -math.huge,
+		textoAntigo = estacao.prompt.ActionText,
+		seguraAntigo = estacao.prompt.HoldDuration,
+	}
 	bancoDe[player] = banco
 	estacaoDe[banco] = estacao
 	estacao.prompt.ActionText = "Repetição"
+	estacao.prompt.HoldDuration = 0 -- deitado, cada toque no E já é uma repetição
 	personagem:SetAttribute("Exercicio", estacao.exercicio)
 	-- se o personagem sumir (morreu, trocou), libera o banco
 	personagem.Destroying:Once(function()
@@ -112,14 +157,20 @@ function Supino.usar(player: Player, estacao: any): boolean
 		if uso.player ~= player then
 			return false -- banco ocupado por outra pessoa
 		end
-		uso.ultima = os.clock()
+		local agora = os.clock()
+		uso.ultima = agora
+		-- ainda pegando / tirando a barra do suporte, ou no meio da repetição anterior: não conta
+		if agora - uso.deitouEm < Tempos.PRONTO - 0.15 or agora - uso.ultimaRep < Tempos.REPETICAO - 0.15 then
+			return false
+		end
+		uso.ultimaRep = agora
 		return true
 	end
 	if bancoDe[player] then
 		return false
 	end
 	deitar(player, estacao)
-	return false -- a primeira vez só deita e tira a barra
+	return false -- a primeira vez só deita, segura e tira a barra
 end
 
 function Supino.estaDeitado(player: Player): boolean
@@ -130,6 +181,14 @@ evento.OnServerEvent:Connect(function(player: Player)
 	local banco = bancoDe[player]
 	if banco then
 		levantar(banco)
+	end
+end)
+
+eventoRep.OnServerEvent:Connect(function(player: Player)
+	local banco = bancoDe[player]
+	local estacao = banco and estacaoDe[banco]
+	if estacao and Supino.aoRepetir then
+		Supino.aoRepetir(player, estacao)
 	end
 end)
 

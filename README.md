@@ -61,9 +61,10 @@ Isso usa EditableMesh: no Studio ligue **Game Settings > Security > Allow Mesh /
 3. Salve (**Ctrl+S**) e aperte **Play**.
 
 Para treinar: chegue perto de um aparelho e segure **E**. A região que está sendo treinada brilha verde
-a cada repetição. No **supino** o primeiro **E** deita no banco e tira a barra do suporte; cada **E** depois
-disso é uma repetição (a barra desce até o peito e sobe); **Espaço** levanta do banco
-(`src/server/Supino.luau` e `src/client/supino.client.luau`).
+a cada repetição. No **supino** o primeiro **E** deita no banco: as duas mãos sobem e seguram a barra parada
+no suporte e depois tiram a barra até em cima dos ombros. Daí em diante cada **clique** (ou **E**, ou toque na
+tela) é uma repetição: a barra desce até encostar no peito e sobe. **Espaço** levanta do banco
+(`src/server/Supino.luau`, `src/client/supino.client.luau`; tempos em `src/shared/TemposSupino.luau`).
 
 A academia é um ginásio da Grécia antiga (`src/server/Academia.luau`): mármore, colunas, pórtico, tochas
 e luz de fim de tarde. Dica: em **Lighting > Technology** escolha **Future** para as sombras das tochas.

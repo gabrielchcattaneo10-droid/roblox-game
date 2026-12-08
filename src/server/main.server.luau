@@ -136,7 +136,8 @@ local function treinar(player: Player, estacao: Academia.Estacao)
 	atualizarCorpo(player)
 end
 
--- Liga os aparelhos
+-- Liga os aparelhos (no supino, deitado, o clique do mouse também é uma repetição)
+Supino.aoRepetir = treinar
 for _, estacao in estacoes do
 	estacao.prompt.Triggered:Connect(function(player: Player)
 		treinar(player, estacao)
