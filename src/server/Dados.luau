@@ -75,7 +75,7 @@ local function sanear(dado: any): Perfil
 	end
 	if dado.versao == 1 then
 		-- Versão 1 guardava só 3 grupos: espalha os pontos pelos músculos de cada aparelho.
-		local antigos = { Peito = "Supino", Bracos = "Rosca", Pernas = "Agachamento" }
+		local antigos = { Peito = "Supino", Bracos = "RoscaDireta", Pernas = "Agachamento" }
 		for grupo, exercicio in antigos do
 			local valor = dado.xp[grupo]
 			if valido(valor) then

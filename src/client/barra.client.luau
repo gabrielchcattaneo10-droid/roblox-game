@@ -1,5 +1,5 @@
 --!strict
--- ANIMAÇÃO DOS EXERCÍCIOS COM BARRA (supino e agachamento), em cada tela, para todos os jogadores.
+-- ANIMAÇÃO DOS EXERCÍCIOS COM PESO LIVRE (supino, agachamento e rosca), em cada tela, para todos os jogadores.
 -- O servidor (src/server/Barra.luau) põe o personagem no lugar e marca o atributo Exercicio.
 -- Aqui, na ordem (tempos em src/shared/TemposBarra.luau):
 --   1. as duas mãos vão até a barra, que continua parada no suporte;
@@ -7,9 +7,11 @@
 --   3. tiram a barra do suporte:
 --        supino: levam a barra até em cima dos ombros, braços esticados;
 --        agachamento: a barra assenta nas costas (trapézio) e o jogador dá uns passos para trás;
+--        rosca: traz um halter em cada mão até o lado do corpo, girando a palma para a frente;
 --   4. cada repetição (atributo UltimaRep do jogador):
 --        supino: desce a barra até o peito e empurra de volta;
---        agachamento: desce jogando o quadril para trás até a coxa ficar paralela ao chão e sobe.
+--        agachamento: desce jogando o quadril para trás até a coxa ficar paralela ao chão e sobe;
+--        rosca: sobe os halteres até os ombros dobrando só o cotovelo e desce devagar.
 -- Braços e pernas são calculados para a mão chegar exatamente na barra e o pé ficar plantado no chão
 -- (IK de dois ossos). Funciona com as juntas do corpo novo (AnimationConstraint) e com Motor6D.
 -- No aparelho: clique (ou toque na tela) faz uma repetição; Espaço (pular) sai do aparelho.
@@ -21,15 +23,16 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local TemposBarra = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("TemposBarra"))
+local Pesos = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Pesos"))
 type Tempos = TemposBarra.Tempos
 
 -- Supino
-local PEGADA = 1.45 -- metade da distância entre as mãos na barra (um pouco mais aberta que os ombros), escala 1
 local ESTICADO = 0.97 -- em cima o braço fica quase todo esticado (sem travar o cotovelo)
 -- Embaixo, o centro da barra fica a esta altura da linha dos ombros (frente do peito + raio da barra):
 -- no corpo comum o peito está 0,27 acima da linha dos ombros; no 100% uns 0,5.
 local PEITO = 0.42 -- escala 1
 local PEITO_MUSCULO = 0.25 -- quanto o peito cresce até 100% (a barra encosta no peito maior)
+local ABRE_HALTER = math.rad(65) -- supino com halteres, embaixo: ângulo do braço com o tronco (90 = em cruz)
 local DESCE_PARA_OS_PES = 0.35 -- a barra desce no meio do peito, um pouco abaixo da linha dos ombros
 local QUADRIL_ABERTO = 32 -- pernas para os lados do banco
 local JOELHO = 85 -- pés no chão
@@ -60,6 +63,40 @@ local PASSOS: { { lado: string, tras: number, fora: number } } = {
 }
 local ASSENTAR = 0.25 -- parte do tempo de tirar a barra em que ela sai dos ganchos e assenta nas costas
 
+-- Roscas. Cada variação diz:
+--   barra   true = uma barra nas duas mãos (pegada por baixo); senão um halter em cada mão
+--   sentado true = senta no "Assento" do aparelho (pés no chão)
+--   braco   graus do braço (ombro -> cotovelo) com a vertical, para a frente: 0 = solto do lado do tronco;
+--           no Scott fica apoiado na almofada (mesmo valor de SCOTT_BRACO em src/server/Academia.luau)
+--   fora    quanto o cotovelo fica afastado do tronco, escala 1
+--   baixo, cima  graus que o cotovelo está dobrado embaixo (braço quase esticado) e lá em cima
+--   apoiado true = o braço deita em cima da "Almofada" do aparelho (o ângulo sai dela)
+--   giraInicio, giraFim  polegar do halter: 0 = para dentro, 0,5 = para a frente, 1 = para fora (palma para a frente)
+--   preso   true = tenta tirar os halteres do rack e eles não saem (pesado demais)
+-- PegarHalter e TentarHalter são o tirar do rack (src/server/Halteres.luau): só as fases de pegar.
+type Rosca = {
+	barra: boolean?,
+	sentado: boolean?,
+	braco: number,
+	fora: number,
+	baixo: number,
+	cima: number,
+	apoiado: boolean?,
+	giraInicio: number?,
+	giraFim: number?,
+	preso: boolean?,
+}
+local ROSCAS: { [string]: Rosca } = {
+	RoscaBarra = { barra = true, braco = 0, fora = 0.15, baixo = 15, cima = 135 },
+	RoscaDireta = { sentado = true, braco = 0, fora = 0.35, baixo = 20, cima = 135, giraInicio = 0.5 },
+	RoscaScott = { barra = true, sentado = true, apoiado = true, braco = 55, fora = 0.1, baixo = 25, cima = 120 },
+	PegarHalter = { braco = 0, fora = 0.15, baixo = 15, cima = 15, giraInicio = 0.5, giraFim = 0.5 },
+	TentarHalter = { braco = 0, fora = 0.15, baixo = 15, cima = 15, giraInicio = 0.5, giraFim = 0.5, preso = true },
+}
+local COXA = 0.3 -- sentado: da junta do quadril até a parte de baixo da coxa (encosta no assento), escala 1
+local TORNOZELO = 0.23 -- da sola até a junta do tornozelo, escala 1
+local RAIO_DO_BRACO = 0.32 -- Scott: metade da grossura do braço (fica em cima da almofada), escala 1
+
 -- Uma junta qualquer: Motor6D (C0/C1) ou AnimationConstraint (Attachment0/1). Nas duas,
 -- Part1.CFrame = Part0.CFrame * c0 * Transform * c1:Inverse()
 type Junta = { obj: Motor6D | AnimationConstraint, c0: CFrame, c1: CFrame }
@@ -79,6 +116,15 @@ type Estado = {
 	subirRack: number?, -- agachamento: quanto os ganchos sobem para ficar na altura do ombro de quem treina
 	ganchos: { [BasePart]: CFrame }?, -- onde os ganchos estavam (voltam ao sair)
 	conexoes: { RBXScriptConnection },
+	-- rosca: o halter da mão esquerda (o da direita é "barra") e o assento
+	assento: BasePart?,
+	almofada: BasePart?, -- Scott: onde o braço deita
+	segura: boolean?, -- os halteres já estão na mão (trazidos do rack)
+	pilha: { { parte: BasePart, cf: CFrame } }?, -- Scott: as placas, de cima para baixo
+	pino: BasePart?,
+	halterEsquerdo: BasePart?,
+	rackEsquerdo: CFrame?,
+	alvoEsquerdo: CFrame?,
 }
 
 local ativos: { [Model]: Estado } = {}
@@ -88,18 +134,33 @@ local function suave(t: number): number
 	return t * t * (3 - 2 * t)
 end
 
+-- Com o peso perto da força a repetição fica mais lenta e tremida (o servidor marca Dificuldade = peso / força)
+local function ritmo(personagem: Model): (number, number)
+	local d = personagem:GetAttribute("Dificuldade")
+	return Pesos.dificuldade(if typeof(d) == "number" then d else 0)
+end
+
 -- 0 = em cima (braços esticados / em pé), 1 = embaixo (barra no peito / agachado)
 local function profundidade(estado: Estado, agora: number): number
 	local tempos = estado.tempos
+	local lento, treme = ritmo(estado.personagem)
+	local descer, embaixo, subir = tempos.DESCER * lento, tempos.EMBAIXO * lento, tempos.SUBIR * lento
 	local t = agora - estado.repInicio
+	local p
 	if t < 0 then
-		return 0
-	elseif t < tempos.DESCER then
-		return suave(t / tempos.DESCER)
-	elseif t < tempos.DESCER + tempos.EMBAIXO then
-		return 1
+		p = 0
+	elseif t < descer then
+		p = suave(t / descer)
+	elseif t < descer + embaixo then
+		p = 1
+	else
+		p = 1 - suave((t - descer - embaixo) / subir)
 	end
-	return 1 - suave((t - tempos.DESCER - tempos.EMBAIXO) / tempos.SUBIR)
+	if treme > 0 and p > 0 then
+		-- treme mais no meio do movimento, onde é mais difícil
+		p = math.clamp(p + treme * 0.12 * math.sin(math.pi * p) * math.noise(agora * 11, 0.5), 0, 1)
+	end
+	return p
 end
 
 local function juntasDe(personagem: Model): Juntas
@@ -257,16 +318,43 @@ local function pararAnimacoes(personagem: Model)
 	end
 end
 
-local function acharBarra(exercicio: string): BasePart?
+-- O par de halteres do rack que está com o personagem (atributo ParHalter, ou ParTentado enquanto ele tenta)
+local function parDe(personagem: Model, atributo: string?): Model?
+	local nome = personagem:GetAttribute(atributo or "ParHalter")
+	if not atributo and not nome then
+		nome = personagem:GetAttribute("ParTentado")
+	end
 	local academia = Workspace:FindFirstChild("Academia")
-	local aparelho = academia and academia:FindFirstChild(exercicio)
-	local barra = aparelho and aparelho:FindFirstChild("Barra")
-	return if barra and barra:IsA("BasePart") then barra else nil
+	local rack = academia and academia:FindFirstChild("RackHalteres")
+	local pares = rack and rack:FindFirstChild("Pares")
+	local par = if typeof(nome) == "string" and pares then pares:FindFirstChild(nome) else nil
+	return if par and par:IsA("Model") then par else nil
+end
+
+local function parte(pai: Instance?, nome: string): BasePart?
+	local p = pai and pai:FindFirstChild(nome)
+	return if p and p:IsA("BasePart") then p else nil
 end
 
 local function numero(personagem: Model, nome: string): number
 	local v = personagem:GetAttribute(nome)
 	return if typeof(v) == "number" then v else 0
+end
+
+-- Scott: as placas de cima até a do pino sobem "sobe" studs, e o pino junto
+local function moverPilha(estado: Estado, sobe: number)
+	local pilha, pino = estado.pilha, estado.pino
+	local config = Pesos.EXERCICIOS[estado.exercicio]
+	if not pilha or not pino or not config then
+		return
+	end
+	local peso = estado.personagem:GetAttribute("Peso")
+	local n = math.clamp(math.round((if typeof(peso) == "number" then peso else config.padrao) / config.passo), 1, #pilha)
+	for k, placa in pilha do
+		placa.parte.CFrame = placa.cf + Vector3.yAxis * (if k <= n then sobe else 0)
+	end
+	-- o mesmo lugar que Academia.mostrarPeso põe o pino (espetado na frente da placa n)
+	pino.CFrame = pilha[n].cf * CFrame.new(0, sobe, -0.5) * CFrame.Angles(0, math.pi / 2, 0)
 end
 
 local function parar(personagem: Model)
@@ -281,9 +369,16 @@ local function parar(personagem: Model)
 	for _, j in estado.juntas do
 		j.obj.Transform = CFrame.identity
 	end
-	if estado.barra and estado.rack then
-		estado.barra.CFrame = estado.rack -- a barra volta para o suporte
+	-- a barra volta para o suporte (os halteres do rack que ficam na mão continuam com ele)
+	if personagem.Parent == nil or not personagem:GetAttribute("ParHalter") then
+		if estado.barra and estado.rack then
+			estado.barra.CFrame = estado.rack
+		end
+		if estado.halterEsquerdo and estado.rackEsquerdo then
+			estado.halterEsquerdo.CFrame = estado.rackEsquerdo
+		end
 	end
+	moverPilha(estado, 0)
 	for gancho, cf in estado.ganchos or {} do
 		gancho.CFrame = cf
 	end
@@ -306,7 +401,18 @@ local function comecar(personagem: Model, exercicio: string)
 	if ativos[personagem] then
 		return
 	end
-	local barra = acharBarra(exercicio)
+	-- as peças: no modelo do aparelho (atributo Aparelho) ou, com halteres do rack, o par que ele pegou
+	local academia = Workspace:FindFirstChild("Academia")
+	local nomeAparelho = personagem:GetAttribute("Aparelho")
+	local aparelho = academia and academia:FindFirstChild(if typeof(nomeAparelho) == "string" then nomeAparelho else exercicio)
+	local par = parDe(personagem)
+	local barra = parte(par or aparelho, if par then "Direito" else "Barra")
+	local esquerdo = parte(par or aparelho, if par then "Esquerdo" else "BarraEsquerda")
+	-- o lugar de onde sai (e para onde volta): os halteres do rack voltam para o lugar deles no rack
+	local function lugar(p: BasePart?): CFrame?
+		local cf = p and p:GetAttribute("Lugar")
+		return if typeof(cf) == "CFrame" then cf elseif p then p.CFrame else nil
+	end
 	local estado: Estado = {
 		personagem = personagem,
 		exercicio = exercicio,
@@ -316,10 +422,27 @@ local function comecar(personagem: Model, exercicio: string)
 		proximaRep = nil,
 		juntas = juntasDe(personagem),
 		barra = barra,
-		rack = if barra then barra.CFrame else nil,
+		rack = lugar(barra),
 		alvoBarra = nil,
 		conexoes = {},
+		halterEsquerdo = esquerdo,
+		rackEsquerdo = lugar(esquerdo),
+		assento = parte(aparelho, "Assento"),
+		almofada = parte(aparelho, "Almofada"),
+		segura = par ~= nil and exercicio ~= "PegarHalter" and exercicio ~= "TentarHalter",
 	}
+	local pilha = aparelho and aparelho:FindFirstChild("Pilha")
+	local pino = aparelho and aparelho:FindFirstChild("Pino")
+	if pilha and pino and pino:IsA("BasePart") then
+		estado.pilha = {}
+		estado.pino = pino
+		for k = 1, #pilha:GetChildren() do
+			local placa = pilha:FindFirstChild("Placa" .. k)
+			if placa and placa:IsA("BasePart") then
+				table.insert(estado.pilha :: any, { parte = placa, cf = placa.CFrame })
+			end
+		end
+	end
 	ativos[personagem] = estado
 	local dono = Players:GetPlayerFromCharacter(personagem)
 	if dono then
@@ -328,7 +451,7 @@ local function comecar(personagem: Model, exercicio: string)
 			if typeof(valor) == "string" and string.sub(valor, 1, #exercicio + 1) == exercicio .. ":" then
 				local agora = os.clock()
 				local pronto = estado.inicio + estado.tempos.PRONTO
-				local fimDaAtual = estado.repInicio + estado.tempos.REPETICAO
+				local fimDaAtual = estado.repInicio + estado.tempos.REPETICAO * (ritmo(personagem))
 				if agora < fimDaAtual then
 					estado.proximaRep = fimDaAtual -- termina a atual e já começa a próxima
 				else
@@ -339,12 +462,43 @@ local function comecar(personagem: Model, exercicio: string)
 	end
 end
 
+-- o meu personagem anda uns passos para trás, devagar e de frente para o rack (se o jogador andar, ele assume)
+local function passosParaTras(personagem: Model)
+	local humanoid = personagem:FindFirstChildOfClass("Humanoid")
+	local raiz = personagem:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not humanoid or not raiz then
+		return
+	end
+	-- o servidor solta a raiz junto com o fim do PegarHalter, mas pode chegar um pouco depois do atributo
+	local limite = os.clock() + 1
+	while raiz.Anchored and os.clock() < limite do
+		task.wait()
+	end
+	local velocidade = humanoid.WalkSpeed
+	humanoid.AutoRotate = false
+	humanoid.WalkSpeed = 4 -- passinhos
+	humanoid:MoveTo(raiz.Position - raiz.CFrame.LookVector * 2.5 * personagem:GetScale())
+	local fim = os.clock() + 1.2
+	while os.clock() < fim and personagem.Parent and humanoid.MoveDirection.Magnitude > 0 or os.clock() < fim - 1.1 do
+		task.wait()
+	end
+	humanoid:Move(Vector3.zero, false)
+	humanoid.AutoRotate = true
+	if humanoid.WalkSpeed == 4 then
+		humanoid.WalkSpeed = velocidade -- a do servidor (mais devagar com halter pesado)
+	end
+end
+
 local function vigiar(personagem: Model)
 	local function conferir()
 		local exercicio = personagem:GetAttribute("Exercicio")
 		local estado = ativos[personagem]
 		if estado and estado.exercicio ~= exercicio then
 			parar(personagem)
+			-- acabou de tirar os halteres do rack: dá uns passos para trás
+			if estado.exercicio == "PegarHalter" and exercicio == nil and personagem == Players.LocalPlayer.Character and personagem:GetAttribute("ParHalter") then
+				task.spawn(passosParaTras, personagem)
+			end
 		end
 		if typeof(exercicio) == "string" and TemposBarra[exercicio] then
 			comecar(personagem, exercicio)
@@ -391,21 +545,27 @@ local function posarSupino(estado: Estado, agora: number, raiz: BasePart)
 	if eixo:Dot(direita) < 0 then
 		eixo = -eixo
 	end
-	local pegada = PEGADA * escala + numero(personagem, "PeleOmbro") * ABRE_COM_OMBRO
 
 	-- comprimento do braço até o centro da mão (para saber a altura com os braços esticados)
 	local jc, jp = juntas.RightLowerArm, juntas.RightHand
-	local alcance = 2.2 * escala
+	local umero, antebraco = 1.1 * escala, 1.1 * escala
 	if jc and jp then
-		alcance = (jc.c0.Position - jod.c1.Position).Magnitude
-			+ (jp.c0.Position - jc.c1.Position).Magnitude
-			+ jp.c1.Position.Magnitude
+		umero = (jc.c0.Position - jod.c1.Position).Magnitude
+		antebraco = (jp.c0.Position - jc.c1.Position).Magnitude + jp.c1.Position.Magnitude
 	end
-	local aberto = math.max(pegada - (ombroD - meioOmbros).Magnitude, 0)
-	local alturaEmCima = math.sqrt(math.max((alcance * ESTICADO) ^ 2 - aberto * aberto, 0.25))
-	local emCima = CFrame.new(meioOmbros + frente * alturaEmCima) * rack.Rotation
+	local alcance = umero + antebraco
+	-- pegada: cada mão logo acima do cotovelo quando o braço está alinhado com o peito (antebraço reto, como o
+	-- halter na rosca). Sai do corpo dele: ombros mais largos ou braço maior abrem a pegada sozinhos.
+	local paraOsPes = DESCE_PARA_OS_PES * escala
+	local aberto = math.sqrt(math.max(umero * umero - paraOsPes * paraOsPes, 0))
+	local pegada = (ombroD - meioOmbros).Magnitude + aberto
 	local peito = (PEITO + PEITO_MUSCULO * math.min(numero(personagem, "M_PeitoralEsternal"), 1)) * escala
-	local noPeito = CFrame.new(meioOmbros - cima * DESCE_PARA_OS_PES * escala + frente * peito) * rack.Rotation
+	-- a barra fica em cima do meio do peito (um pouco abaixo da linha dos ombros). Embaixo para quando o braço
+	-- fica alinhado com o peito (cotovelo na altura do ombro, sem descer mais); nunca abaixo do peito
+	local noPeito = CFrame.new(meioOmbros - cima * paraOsPes + frente * math.max(antebraco, peito)) * rack.Rotation
+	-- em cima: reto em cima do lugar do peito (a barra só desce e sobe, sem ir para a frente), braço quase esticado
+	local alturaEmCima = math.sqrt(math.max((alcance * ESTICADO) ^ 2 - aberto * aberto - paraOsPes * paraOsPes, 0.25))
+	local emCima = CFrame.new(meioOmbros - cima * paraOsPes + frente * alturaEmCima) * rack.Rotation
 
 	-- fase: pegar a barra parada -> segurar -> tirar do suporte -> repetições
 	local t = agora - estado.inicio
@@ -424,7 +584,7 @@ local function posarSupino(estado: Estado, agora: number, raiz: BasePart)
 	-- braços: cotovelos para os lados, um pouco para os pés e para o chão
 	for _, lado in { "Right", "Left" } do
 		local s = if lado == "Right" then 1 else -1
-		braco(juntas, tronco, lado, barra.Position + eixo * pegada * s, direita * s - cima * 0.6 - frente * 0.4, pesoBraco, eixo)
+		braco(juntas, tronco, lado, barra.Position + eixo * pegada * s, direita * s - cima * 0.6, pesoBraco, eixo)
 	end
 	-- pernas para os lados do banco, pés no chão
 	girar(juntas, "RightUpperLeg", 0, QUADRIL_ABERTO)
@@ -450,6 +610,18 @@ local function pesNosPassos(u: number): { [string]: Pe }
 		pe.sobe = math.max(pe.sobe, math.sin(math.pi * f))
 	end
 	return pes
+end
+
+-- perna inteira até o tornozelo ficar em "tornozelo" e o pé em "peAlvo", com o joelho para "polo"
+local function plantarPe(juntas: Juntas, quadril: CFrame, lado: string, tornozelo: Vector3, peAlvo: CFrame, polo: Vector3)
+	local jp = juntas[lado .. "Foot"]
+	local tCoxa, tJoelho, canela = cadeia(juntas, quadril, { lado .. "UpperLeg", lado .. "LowerLeg", lado .. "Foot" },
+		tornozelo, polo, -Vector3.xAxis, false)
+	if jp and tCoxa and tJoelho and canela then
+		por(juntas, lado .. "UpperLeg", tCoxa)
+		por(juntas, lado .. "LowerLeg", tJoelho)
+		por(juntas, lado .. "Foot", (canela * jp.c0):Inverse() * peAlvo * jp.c1)
+	end
 end
 
 local function posarAgachamento(estado: Estado, agora: number, raiz: BasePart)
@@ -550,13 +722,7 @@ local function posarAgachamento(estado: Estado, agora: number, raiz: BasePart)
 			local peEmPe = filho(canelaEmPe, jp, CFrame.identity)
 			local giroPe = cfRaiz.Rotation * CFrame.Angles(0, -s * abrir, 0) * cfRaiz.Rotation:Inverse()
 			local peAlvo = CFrame.new(tornozelo) * giroPe * (CFrame.new(-(canelaEmPe * jp.c0).Position) * peEmPe)
-			local tCoxa, tJoelho, canela = cadeia(juntas, quadril, { lado .. "UpperLeg", lado .. "LowerLeg", lado .. "Foot" },
-				tornozelo, frente + direita * s * JOELHOS_PARA_FORA, -Vector3.xAxis, false)
-			if tCoxa and tJoelho and canela then
-				por(juntas, lado .. "UpperLeg", tCoxa)
-				por(juntas, lado .. "LowerLeg", tJoelho)
-				por(juntas, lado .. "Foot", (canela * jp.c0):Inverse() * peAlvo * jp.c1)
-			end
+			plantarPe(juntas, quadril, lado, tornozelo, peAlvo, frente + direita * s * JOELHOS_PARA_FORA)
 		end
 	end
 
@@ -578,6 +744,185 @@ local function posarAgachamento(estado: Estado, agora: number, raiz: BasePart)
 	end
 end
 
+-- ------------------------------------------------------------------------------------------------ rosca
+-- Sentado no "Assento" (com o tronco reto, inclinado ou deitado no encosto): o quadril vai para cima do assento
+-- e os pés para o chão, na frente. Devolve o Transform da junta da raiz (para calcular o tronco).
+local function sentar(estado: Estado, cfRaiz: CFrame, escala: number): CFrame
+	local juntas = estado.juntas
+	local assento = estado.assento
+	local jRaiz, jd, je = juntas.LowerTorso, juntas.RightUpperLeg, juntas.LeftUpperLeg
+	if not assento or not jRaiz or not jd or not je then
+		return CFrame.identity
+	end
+	local quadrilEmPe = filho(cfRaiz, jRaiz, CFrame.identity)
+	local meio = quadrilEmPe * ((jd.c0.Position + je.c0.Position) / 2)
+	local topo = assento.Position.Y + assento.Size.Y / 2
+	local alvo = Vector3.new(assento.Position.X, topo + COXA * escala, assento.Position.Z)
+	local tRaiz = CFrame.new((cfRaiz * jRaiz.c0):VectorToObjectSpace(alvo - meio))
+	por(juntas, "LowerTorso", tRaiz)
+	local quadril = filho(cfRaiz, jRaiz, tRaiz)
+	-- para onde ficam os pés, no chão: o lado oposto ao da cabeça
+	local f = cfRaiz.LookVector - cfRaiz.UpVector
+	f = Vector3.new(f.X, 0, f.Z).Unit
+	-- o pé fica reto no chão: a pose do pé em pé, girada como se estivesse em pé olhando para "f"
+	local giro = CFrame.lookAlong(Vector3.zero, f) * cfRaiz.Rotation:Inverse()
+	local filtro = RaycastParams.new()
+	filtro.FilterType = Enum.RaycastFilterType.Exclude
+	filtro.FilterDescendantsInstances = { estado.personagem, estado.barra, estado.halterEsquerdo } :: { Instance }
+	for _, lado in { "Right", "Left" } do
+		local jc, jj, jp = juntas[lado .. "UpperLeg"], juntas[lado .. "LowerLeg"], juntas[lado .. "Foot"]
+		if jc and jj and jp then
+			local canelaEmPe = filho(filho(quadrilEmPe, jc, CFrame.identity), jj, CFrame.identity)
+			local tornozeloEmPe = (canelaEmPe * jp.c0).Position
+			local joelho = (quadril * jc.c0).Position + f * (jj.c0.Position - jc.c1.Position).Magnitude
+			local acerto = Workspace:Raycast(Vector3.new(joelho.X, topo, joelho.Z), Vector3.new(0, -10, 0), filtro)
+			local chao = if acerto then acerto.Position.Y else topo - 1.4
+			local tornozelo = Vector3.new(joelho.X, chao + TORNOZELO * escala, joelho.Z)
+			local peAlvo = CFrame.new(tornozelo) * giro * (CFrame.new(-tornozeloEmPe) * filho(canelaEmPe, jp, CFrame.identity))
+			plantarPe(juntas, quadril, lado, tornozelo, peAlvo, f + Vector3.yAxis * 0.5)
+		end
+	end
+	return tRaiz
+end
+
+local function posarRosca(estado: Estado, agora: number, raiz: BasePart)
+	local personagem = estado.personagem
+	local juntas = estado.juntas
+	local tempos = estado.tempos
+	local v = ROSCAS[estado.exercicio]
+	for _, j in juntas do
+		j.obj.Transform = CFrame.identity -- parado; só os braços (e, sentado, as pernas) se mexem
+	end
+	local escala = personagem:GetScale()
+	local cfRaiz = raiz.CFrame
+	local cima, frente, direita = cfRaiz.UpVector, cfRaiz.LookVector, cfRaiz.RightVector
+	local tRaiz = if v.sentado then sentar(estado, cfRaiz, escala) else CFrame.identity
+	local _, tronco = troncoDe(juntas, cfRaiz, tRaiz)
+	local jod, joe, jcd, jmd = juntas.RightUpperArm, juntas.LeftUpperArm, juntas.RightLowerArm, juntas.RightHand
+	if not tronco or not jod or not joe or not jcd or not jmd then
+		return
+	end
+	local umero = (jcd.c0.Position - jod.c1.Position).Magnitude
+	local antebraco = (jmd.c0.Position - jcd.c1.Position).Magnitude + jmd.c1.Position.Magnitude
+
+	local t = agora - estado.inicio
+	local p = if t < tempos.PRONTO then 0 else profundidade(estado, agora)
+	local angulo = math.rad(v.baixo + (v.cima - v.baixo) * p)
+	local a = math.rad(v.braco)
+	local almofada = estado.almofada
+	if v.apoiado and almofada then
+		-- braço deitado em cima da almofada: o cotovelo fica no plano de cima dela (mais a grossura do braço)
+		local n = almofada.CFrame.UpVector
+		local plano = almofada.Position + n * (almofada.Size.Y / 2 + RAIO_DO_BRACO * escala)
+		local ombros = ((tronco * jod.c0).Position + (tronco * joe.c0).Position) / 2
+		local b = math.atan2(n:Dot(cima), n:Dot(frente)) -- inclinação da almofada
+		a = b + math.asin(math.clamp(-(ombros - plano):Dot(n) / umero, -1, 1))
+	end
+	local umeroDir = frente * math.sin(a) - cima * math.cos(a) -- ombro -> cotovelo
+	local dobraDir = frente * math.cos(a) + cima * math.sin(a) -- para onde o antebraço sobe
+	local antebracoDir = umeroDir * math.cos(angulo) + dobraDir * math.sin(angulo)
+	-- onde cada mão fica nesta hora da repetição: cotovelo parado, o antebraço gira em volta dele
+	local noLado: { [string]: Vector3 } = {}
+	for _, lado in { "Right", "Left" } do
+		local s = if lado == "Right" then 1 else -1
+		local jo = juntas[lado .. "UpperArm"]
+		local cotovelo = (tronco * jo.c0).Position + umeroDir * umero + direita * s * v.fora * escala
+		noLado[lado] = cotovelo + antebracoDir * antebraco
+	end
+	local meia = (noLado.Right - noLado.Left):Dot(direita) / 2 -- barra: metade da distância entre as mãos
+
+	-- fases: pegar parado -> segurar -> trazer até o lugar de começar -> repetições. Com os halteres já na
+	-- mão (trazidos do rack) não tem o que pegar: as mãos já estão neles.
+	local pegando = not estado.segura and t < tempos.PEGAR + tempos.SEGURAR
+	local trazer = if pegando then 0 elseif t < tempos.PRONTO then suave((t - tempos.PEGAR - tempos.SEGURAR) / tempos.TIRAR) else 1
+	local peso = if pegando then suave(t / tempos.PEGAR) else 1
+	local _, treme = ritmo(personagem)
+	for _, lado in { "Right", "Left" } do
+		local s = if lado == "Right" then 1 else -1
+		local rack = if v.barra or lado == "Right" then estado.rack else estado.rackEsquerdo
+		if not rack then
+			continue
+		end
+		local inicio = if estado.segura then noLado[lado] elseif v.barra then rack.Position + direita * s * meia else rack.Position
+		local mao = inicio:Lerp(noLado[lado], trazer)
+		if v.preso then
+			-- pesado demais: puxa, treme e o halter não sai do lugar
+			mao = rack.Position + cima * 0.05 * trazer * (1 + math.noise(agora * 13, s))
+			treme = 1
+		end
+		-- polegar: de dentro (gira 0) passando pela frente (0,5) até fora (1, palma para a frente)
+		local gi, gf = v.giraInicio or 0, v.giraFim or 1
+		local gira = if v.barra then 1 else gi + (gf - gi) * trazer
+		local polegar = -direita * s * math.cos(math.pi * gira) + frente * math.sin(math.pi * gira)
+		braco(juntas, tronco, lado, mao, umeroDir - dobraDir * 0.5 + direita * s * 0.3, peso, -polegar * s)
+		if not v.barra then
+			local halter = if (pegando and not estado.segura) or v.preso then rack else CFrame.fromMatrix(mao, polegar, cima)
+			if lado == "Right" then
+				estado.alvoBarra = halter
+			else
+				estado.alvoEsquerdo = halter
+			end
+		end
+	end
+	if v.barra and estado.rack then
+		-- a barra no meio das mãos, com o "para cima" dela na direção do antebraço (a alavanca do Scott
+		-- aponta para o cotovelo)
+		local naMao = CFrame.fromMatrix((noLado.Right + noLado.Left) / 2, direita, antebracoDir)
+		estado.alvoBarra = if pegando then estado.rack else estado.rack:Lerp(naMao, trazer)
+	end
+end
+
+-- Supino com halteres no banco ajustável (reto ou inclinado): deitado no encosto, os halteres sobem do lado do
+-- peito até os braços esticarem em cima dos ombros
+local function posarSupinoHalteres(estado: Estado, agora: number, raiz: BasePart)
+	local personagem = estado.personagem
+	local juntas = estado.juntas
+	local tempos = estado.tempos
+	for _, j in juntas do
+		j.obj.Transform = CFrame.identity
+	end
+	local escala = personagem:GetScale()
+	local cfRaiz = raiz.CFrame
+	local cima, frente, direita = cfRaiz.UpVector, cfRaiz.LookVector, cfRaiz.RightVector -- frente = para fora do peito
+	local _, tronco = troncoDe(juntas, cfRaiz, sentar(estado, cfRaiz, escala))
+	local jod, jcd, jmd = juntas.RightUpperArm, juntas.RightLowerArm, juntas.RightHand
+	if not tronco or not jod or not jcd or not jmd then
+		return
+	end
+	local umero = (jcd.c0.Position - jod.c1.Position).Magnitude
+	local antebraco = (jmd.c0.Position - jcd.c1.Position).Magnitude + jmd.c1.Position.Magnitude
+	local alcance = umero + antebraco
+	local t = agora - estado.inicio
+	local trazer = if t < tempos.PRONTO then suave((t - tempos.PEGAR - tempos.SEGURAR) / tempos.TIRAR) else 1
+	local p = if t < tempos.PRONTO then 0 else profundidade(estado, agora)
+	-- embaixo o braço fica alinhado com o tronco (não desce do peito), aberto a ABRE_HALTER do tronco
+	local bracoEmbaixo = direita * math.sin(ABRE_HALTER) - cima * math.cos(ABRE_HALTER)
+	for _, lado in { "Right", "Left" } do
+		local s = if lado == "Right" then 1 else -1
+		local jo = juntas[lado .. "UpperArm"]
+		local ombro = (tronco * jo.c0).Position
+		-- embaixo: cotovelo do lado do tronco, na altura do ombro (o braço alinhado com o peito), e a mão
+		-- logo acima dele (antebraço reto, na vertical)
+		local dir = bracoEmbaixo - direita * (1 - s) * bracoEmbaixo:Dot(direita) -- espelha para a esquerda
+		local cotovelo = ombro + dir * umero
+		local embaixo = cotovelo + Vector3.yAxis * antebraco
+		-- em cima: reto para cima de onde estava embaixo (também no inclinado), com o braço quase esticado; os
+		-- halteres continuam afastados, em cima dos antebraços
+		local h = embaixo - ombro
+		h = Vector3.new(h.X, 0, h.Z)
+		local emCima = ombro + h + Vector3.yAxis * math.sqrt(math.max((alcance * 0.95) ^ 2 - h:Dot(h), 0.25))
+		-- começa com os halteres do lado do peito, sobe (tirar) e cada repetição desce e sobe
+		local mao = if t < tempos.PRONTO then embaixo:Lerp(emCima, trazer) else emCima:Lerp(embaixo, p)
+		braco(juntas, tronco, lado, mao, dir, 1, direita)
+		local halter = CFrame.fromMatrix(mao, direita, Vector3.yAxis)
+		if lado == "Right" then
+			estado.alvoBarra = halter
+		else
+			estado.alvoEsquerdo = halter
+		end
+	end
+end
+
 -- antes da física: pose (substitui a animação de ficar parado)
 RunService.PreSimulation:Connect(function()
 	local agora = os.clock()
@@ -591,6 +936,10 @@ RunService.PreSimulation:Connect(function()
 			end
 			if estado.exercicio == "Supino" then
 				posarSupino(estado, agora, raiz)
+			elseif estado.exercicio == "SupinoHalteres" or estado.exercicio == "SupinoInclinado" then
+				posarSupinoHalteres(estado, agora, raiz)
+			elseif ROSCAS[estado.exercicio] then
+				posarRosca(estado, agora, raiz)
 			else
 				posarAgachamento(estado, agora, raiz)
 			end
@@ -604,6 +953,10 @@ RunService.PreRender:Connect(function()
 		if estado.barra and estado.alvoBarra then
 			estado.barra.CFrame = estado.alvoBarra
 		end
+		if estado.halterEsquerdo and estado.alvoEsquerdo then
+			estado.halterEsquerdo.CFrame = estado.alvoEsquerdo
+		end
+		moverPilha(estado, profundidade(estado, os.clock()) * 1.4)
 	end
 end)
 
@@ -642,4 +995,349 @@ UserInputService.InputBegan:Connect(function(entrada: InputObject, usadoPelaTela
 	if entrada.UserInputType == Enum.UserInputType.MouseButton1 or entrada.UserInputType == Enum.UserInputType.Touch then
 		repeticao:FireServer()
 	end
+end)
+
+-- PAINEL DE PESO: no aparelho, - e + trocam o peso (o servidor confere e limita à força do jogador)
+local mudarPeso = ReplicatedStorage:WaitForChild("MudarPeso") :: RemoteEvent
+local tela = Instance.new("ScreenGui")
+tela.Name = "PesoGui"
+tela.ResetOnSpawn = false
+tela.Enabled = false
+local painel = Instance.new("Frame")
+painel.AnchorPoint = Vector2.new(0.5, 1)
+painel.Position = UDim2.new(0.5, 0, 1, -24)
+painel.Size = UDim2.fromOffset(380, 56)
+painel.BackgroundColor3 = Color3.fromRGB(20, 20, 24)
+painel.BackgroundTransparency = 0.15
+painel.Parent = tela
+Instance.new("UICorner").Parent = painel
+local textoPeso = Instance.new("TextLabel")
+textoPeso.Position = UDim2.fromOffset(60, 0)
+textoPeso.Size = UDim2.new(1, -120, 1, 0)
+textoPeso.BackgroundTransparency = 1
+textoPeso.Font = Enum.Font.GothamBold
+textoPeso.TextScaled = true
+textoPeso.TextColor3 = Color3.new(1, 1, 1)
+textoPeso.Parent = painel
+for _, info in { { "-", -1, UDim2.fromOffset(6, 6) }, { "+", 1, UDim2.new(1, -54, 0, 6) } } do
+	local botao = Instance.new("TextButton")
+	botao.Text = info[1] :: string
+	botao.Position = info[3] :: UDim2
+	botao.Size = UDim2.fromOffset(48, 44)
+	botao.BackgroundColor3 = Color3.fromRGB(212, 168, 70)
+	botao.Font = Enum.Font.GothamBlack
+	botao.TextScaled = true
+	botao.TextColor3 = Color3.fromRGB(20, 20, 24)
+	botao.Parent = painel
+	Instance.new("UICorner").Parent = botao
+	botao.Activated:Connect(function()
+		mudarPeso:FireServer(info[2])
+	end)
+end
+tela.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+
+local function mostrarPainel()
+	local personagem = Players.LocalPlayer.Character
+	local peso = personagem and personagem:GetAttribute("Peso")
+	local maximo = personagem and personagem:GetAttribute("PesoMax")
+	local exercicio = personagem and personagem:GetAttribute("Exercicio")
+	local config = if typeof(exercicio) == "string" then Pesos.EXERCICIOS[exercicio] else nil
+	tela.Enabled = typeof(peso) == "number" and config ~= nil
+	if tela.Enabled and config then
+		textoPeso.Text = `{peso} kg{if config.halteres then " cada" else ""}  (máx {maximo})`
+	end
+end
+local function vigiarPainel(personagem: Model)
+	for _, nome in { "Peso", "PesoMax", "Exercicio" } do
+		personagem:GetAttributeChangedSignal(nome):Connect(mostrarPainel)
+	end
+	mostrarPainel()
+end
+Players.LocalPlayer.CharacterAdded:Connect(vigiarPainel)
+if Players.LocalPlayer.Character then
+	vigiarPainel(Players.LocalPlayer.Character)
+end
+
+-- HALTERES NA MÃO: quem está com um par do rack (atributo ParHalter) leva um halter em cada mão, com os dedos
+-- fechados, enquanto anda (em cada tela, para todos os jogadores). Quando guarda, eles voltam para o rack.
+local carregando: { [Model]: Model } = {} -- personagem -> par
+
+local function devolverAoRack(par: Model)
+	for _, nome in { "Direito", "Esquerdo" } do
+		local h = parte(par, nome)
+		local cf = h and h:GetAttribute("Lugar")
+		if h and typeof(cf) == "CFrame" then
+			h.CFrame = cf
+		end
+	end
+end
+
+-- o halter dentro da mão fechada: no centro da pegada, com o eixo na direção do polegar
+local function naMao(mao: BasePart): CFrame
+	local centro, polegar = mao:GetAttribute("PegadaCentro"), mao:GetAttribute("PegadaPolegar")
+	if typeof(centro) == "Vector3" and typeof(polegar) == "Vector3" then
+		local eixo = mao.CFrame:VectorToWorldSpace(polegar).Unit
+		local outro = mao.CFrame.UpVector
+		outro = (outro - eixo * outro:Dot(eixo)).Unit
+		return CFrame.fromMatrix(mao.CFrame:PointToWorldSpace(centro), eixo, outro)
+	end
+	return mao.CFrame * CFrame.new(0, -mao.Size.Y * 0.3, 0) -- mão antiga (sem dedos)
+end
+
+RunService.PreRender:Connect(function()
+	for _, player in Players:GetPlayers() do
+		local personagem = player.Character
+		local par = personagem and parDe(personagem, "ParHalter")
+		if personagem and par and not ativos[personagem] then
+			carregando[personagem] = par
+			for lado, nome in { Right = "Direito", Left = "Esquerdo" } do
+				local mao, h = parte(personagem, lado .. "Hand"), parte(par, nome)
+				if mao and h then
+					h.CFrame = naMao(mao)
+				end
+				fecharMao(personagem, lado, 1)
+			end
+		end
+	end
+	for personagem, par in carregando do
+		if personagem.Parent == nil or parDe(personagem, "ParHalter") ~= par then
+			carregando[personagem] = nil
+			devolverAoRack(par)
+			fecharMao(personagem, "Right", 0)
+			fecharMao(personagem, "Left", 0)
+		end
+	end
+end)
+
+-- Carregando: os braços ficam esticados para baixo com o peso (as pernas continuam andando). Depois da
+-- animação (PreSimulation), só os braços; um pouco abertos para os halteres não baterem nas coxas.
+local juntasCarregando: { [Model]: Juntas } = {}
+local ABRIR_BRACO = math.rad(8)
+RunService.PreSimulation:Connect(function()
+	for personagem in juntasCarregando do
+		if not carregando[personagem] or ativos[personagem] then
+			juntasCarregando[personagem] = nil
+		end
+	end
+	for personagem in carregando do
+		if not ativos[personagem] and personagem.Parent then
+			local juntas = juntasCarregando[personagem] or juntasDe(personagem)
+			juntasCarregando[personagem] = juntas
+			por(juntas, "RightUpperArm", CFrame.Angles(0, 0, ABRIR_BRACO))
+			por(juntas, "LeftUpperArm", CFrame.Angles(0, 0, -ABRIR_BRACO))
+			for _, nome in { "RightLowerArm", "LeftLowerArm", "RightHand", "LeftHand" } do
+				por(juntas, nome, CFrame.identity)
+			end
+		end
+	end
+end)
+
+-- RACK: passar o mouse em cima de um par mostra o peso; segurar o clique (ou o dedo) pega
+local SEGURAR_PARA_PEGAR = 0.45
+local DISTANCIA_RACK = 10 -- a mesma do servidor (src/server/Halteres.luau)
+local pegar = ReplicatedStorage:WaitForChild("PegarHalter") :: RemoteEvent
+local eu = Players.LocalPlayer
+local guiEu = eu:WaitForChild("PlayerGui")
+
+local etiqueta = Instance.new("BillboardGui")
+etiqueta.Name = "PesoDoHalter"
+etiqueta.Size = UDim2.fromOffset(160, 50)
+etiqueta.StudsOffsetWorldSpace = Vector3.new(0, 1.4, 0)
+etiqueta.AlwaysOnTop = true
+etiqueta.Enabled = false
+local textoEtiqueta = Instance.new("TextLabel")
+textoEtiqueta.Size = UDim2.fromScale(1, 1)
+textoEtiqueta.BackgroundTransparency = 1
+textoEtiqueta.Font = Enum.Font.GothamBlack
+textoEtiqueta.TextScaled = true
+textoEtiqueta.TextColor3 = Color3.new(1, 1, 1)
+textoEtiqueta.TextStrokeTransparency = 0.3
+textoEtiqueta.Parent = etiqueta
+etiqueta.Parent = guiEu
+
+local function paresDoRack(): Instance?
+	local academia = Workspace:FindFirstChild("Academia")
+	local rack = academia and academia:FindFirstChild("RackHalteres")
+	return rack and rack:FindFirstChild("Pares")
+end
+
+-- o par que está embaixo do mouse / do dedo (menos os que alguém está carregando)
+local function parNoRaio(raio: Ray): Model?
+	local pares = paresDoRack()
+	if not pares then
+		return nil
+	end
+	local filtro = RaycastParams.new()
+	filtro.FilterType = Enum.RaycastFilterType.Include
+	filtro.FilterDescendantsInstances = { pares }
+	local acerto = Workspace:Raycast(raio.Origin, raio.Direction * 80, filtro)
+	local coisa: Instance? = acerto and acerto.Instance
+	while coisa and coisa.Parent ~= pares do
+		coisa = coisa.Parent
+	end
+	for _, carregado in carregando do
+		if carregado == coisa then
+			return nil
+		end
+	end
+	return if coisa and coisa:IsA("Model") then coisa else nil
+end
+
+local function raioDoMouse(): Ray
+	local m = UserInputService:GetMouseLocation()
+	return Workspace.CurrentCamera:ViewportPointToRay(m.X, m.Y)
+end
+
+local function livreParaPegar(): boolean
+	local personagem = eu.Character
+	return personagem ~= nil and not personagem:GetAttribute("ParHalter") and not personagem:GetAttribute("Exercicio")
+end
+
+local function pertoDoPar(par: Model): boolean
+	local raiz = eu.Character and parte(eu.Character, "HumanoidRootPart")
+	local d = parte(par, "Direito")
+	return raiz ~= nil and d ~= nil and (raiz.Position - d.Position).Magnitude <= DISTANCIA_RACK
+end
+
+local apertado: { par: Model, desde: number, raio: Ray?, toque: boolean }? = nil
+
+UserInputService.InputBegan:Connect(function(entrada: InputObject, usadoPelaTela: boolean)
+	if usadoPelaTela or not livreParaPegar() then
+		return
+	end
+	local raio: Ray? = nil
+	if entrada.UserInputType == Enum.UserInputType.MouseButton1 then
+		raio = raioDoMouse()
+	elseif entrada.UserInputType == Enum.UserInputType.Touch then
+		raio = Workspace.CurrentCamera:ScreenPointToRay(entrada.Position.X, entrada.Position.Y)
+	end
+	local par = raio and parNoRaio(raio)
+	if par then
+		local toque = entrada.UserInputType == Enum.UserInputType.Touch
+		apertado = { par = par, desde = os.clock(), raio = if toque then raio else nil, toque = toque }
+	end
+end)
+UserInputService.InputEnded:Connect(function(entrada: InputObject)
+	if entrada.UserInputType == Enum.UserInputType.MouseButton1 or entrada.UserInputType == Enum.UserInputType.Touch then
+		apertado = nil
+	end
+end)
+
+RunService.RenderStepped:Connect(function()
+	local livre = livreParaPegar()
+	local segurado = apertado
+	local par: Model? = nil
+	if livre and segurado then
+		-- continua em cima do mesmo par (o dedo não tem "mouse em cima": vale onde tocou)
+		par = if segurado.toque then segurado.par else parNoRaio(raioDoMouse())
+		if par ~= segurado.par then
+			apertado, segurado = nil, nil
+		end
+	elseif livre and UserInputService.MouseEnabled then
+		par = parNoRaio(raioDoMouse())
+	end
+	if not par then
+		etiqueta.Enabled = false
+		return
+	end
+	local kg = par:GetAttribute("Kg")
+	local perto = pertoDoPar(par)
+	etiqueta.Adornee = parte(par, "Direito")
+	etiqueta.Enabled = true
+	textoEtiqueta.TextColor3 = if perto then Color3.new(1, 1, 1) else Color3.fromRGB(190, 190, 190)
+	textoEtiqueta.Text = if not perto then `{kg} kg\nchegue mais perto` elseif segurado then `{kg} kg…` else `{kg} kg`
+	if segurado and perto and os.clock() - segurado.desde >= SEGURAR_PARA_PEGAR then
+		apertado = nil
+		pegar:FireServer(par)
+	end
+end)
+
+-- O "Guardar halteres" (E) do rack só aparece para quem está com halteres na mão
+RunService.Heartbeat:Connect(function()
+	local pares = paresDoRack()
+	local guardar = pares and pares.Parent and pares.Parent:FindFirstChild("Guardar", true)
+	local personagem = eu.Character
+	if guardar and guardar:IsA("ProximityPrompt") then
+		guardar.Enabled = personagem ~= nil and personagem:GetAttribute("ParHalter") ~= nil and not personagem:GetAttribute("Exercicio")
+	end
+end)
+
+-- BANCO AJUSTÁVEL: perto dele, com halteres na mão, aparece o menu de exercícios
+local DISTANCIA_BANCO = 8 -- a mesma do servidor
+local usarBanco = ReplicatedStorage:WaitForChild("UsarBanco") :: RemoteEvent
+local menuBanco = Instance.new("ScreenGui")
+menuBanco.Name = "BancoGui"
+menuBanco.ResetOnSpawn = false
+menuBanco.Enabled = false
+local caixa = Instance.new("Frame")
+caixa.AnchorPoint = Vector2.new(0.5, 1)
+caixa.Position = UDim2.new(0.5, 0, 1, -24)
+caixa.Size = UDim2.fromOffset(540, 60)
+caixa.BackgroundTransparency = 1
+caixa.Parent = menuBanco
+local lista = Instance.new("UIListLayout")
+lista.FillDirection = Enum.FillDirection.Horizontal
+lista.HorizontalAlignment = Enum.HorizontalAlignment.Center
+lista.Padding = UDim.new(0, 10)
+lista.Parent = caixa
+for _, opcao in { { "RoscaDireta", "Rosca direta" }, { "SupinoHalteres", "Supino reto" }, { "SupinoInclinado", "Supino inclinado" } } do
+	local botao = Instance.new("TextButton")
+	botao.Size = UDim2.fromOffset(170, 56)
+	botao.BackgroundColor3 = Color3.fromRGB(212, 168, 70)
+	botao.Font = Enum.Font.GothamBold
+	botao.TextScaled = true
+	botao.TextColor3 = Color3.fromRGB(20, 20, 24)
+	botao.Text = opcao[2]
+	botao.Parent = caixa
+	Instance.new("UICorner").Parent = botao
+	botao.Activated:Connect(function()
+		usarBanco:FireServer(opcao[1])
+	end)
+end
+menuBanco.Parent = guiEu
+
+RunService.Heartbeat:Connect(function()
+	local personagem = eu.Character
+	local raiz = personagem and parte(personagem, "HumanoidRootPart")
+	local academia = Workspace:FindFirstChild("Academia")
+	local assento = parte(academia and academia:FindFirstChild("BancoAjustavel"), "Assento")
+	menuBanco.Enabled = personagem ~= nil and raiz ~= nil and assento ~= nil
+		and personagem:GetAttribute("ParHalter") ~= nil and not personagem:GetAttribute("Exercicio")
+		and (raiz.Position - assento.Position).Magnitude <= DISTANCIA_BANCO
+end)
+
+-- No aparelho o aviso do E some (o servidor desliga o prompt), mas o E continua fazendo a repetição
+UserInputService.InputBegan:Connect(function(entrada: InputObject, usadoPelaTela: boolean)
+	if not usadoPelaTela and entrada.KeyCode == Enum.KeyCode.E and noAparelho() then
+		repeticao:FireServer()
+	end
+end)
+
+-- AVISOS do servidor ("muito pesado", "guarde os halteres primeiro"...)
+local avisoGui = Instance.new("ScreenGui")
+avisoGui.Name = "AvisoGui"
+avisoGui.ResetOnSpawn = false
+local aviso = Instance.new("TextLabel")
+aviso.AnchorPoint = Vector2.new(0.5, 0.5)
+aviso.Position = UDim2.fromScale(0.5, 0.3)
+aviso.Size = UDim2.fromOffset(520, 50)
+aviso.BackgroundTransparency = 1
+aviso.Font = Enum.Font.GothamBlack
+aviso.TextScaled = true
+aviso.TextColor3 = Color3.fromRGB(255, 90, 80)
+aviso.TextStrokeTransparency = 0.2
+aviso.Visible = false
+aviso.Parent = avisoGui
+avisoGui.Parent = guiEu
+local avisoAtual = 0
+;(ReplicatedStorage:WaitForChild("Aviso") :: RemoteEvent).OnClientEvent:Connect(function(texto: string)
+	avisoAtual += 1
+	local este = avisoAtual
+	aviso.Text = texto
+	aviso.Visible = true
+	task.delay(2.5, function()
+		if avisoAtual == este then
+			aviso.Visible = false
+		end
+	end)
 end)

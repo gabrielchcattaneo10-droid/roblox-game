@@ -1,6 +1,6 @@
 --!strict
--- EXERCÍCIOS COM BARRA LIVRE (supino e agachamento): o primeiro E põe o jogador no lugar (deitado no banco
--- ou em pé embaixo da barra), as duas mãos seguram a barra parada no suporte e tiram a barra; depois cada
+-- EXERCÍCIOS COM PESO LIVRE (supino, agachamento e rosca): o primeiro E põe o jogador no lugar (deitado no
+-- banco, em pé embaixo da barra ou em pé na frente da prateleira dos halteres), as duas mãos seguram a barra parada no suporte e tiram a barra; depois cada
 -- clique (ou E) é uma repetição. A animação roda em cada tela (src/client/barra.client.luau) e os tempos
 -- ficam em src/shared/TemposBarra.luau. Aqui o servidor cuida de quem está no aparelho, conta as
 -- repetições e tira o jogador de lá.
@@ -11,12 +11,18 @@
 -- Agachamento (técnica): entrar embaixo da barra de frente para o suporte, barra em cima do trapézio,
 -- mãos um pouco mais abertas que os ombros; levantar a barra dos ganchos e dar uns passos para trás;
 -- descer jogando o quadril para trás, joelhos na direção dos pés, até a coxa ficar paralela ao chão; subir.
+-- Roscas (em pé com halteres ou com barra, sentada com halteres, Scott com o braço apoiado na almofada).
+-- Rosca com halteres (técnica): pegar um halter em cada mão, braços esticados ao lado do corpo com as palmas
+-- para a frente; subir os halteres dobrando só o cotovelo (ele fica parado do lado do tronco) e descer devagar.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local TemposBarra = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("TemposBarra"))
+local Pesos = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Pesos"))
+local Academia = require(script.Parent:WaitForChild("Academia"))
+local Dados = require(script.Parent:WaitForChild("Dados"))
 
 local Barra = {}
 
@@ -27,6 +33,7 @@ local TEMPO_PARADO = 25 -- segundos sem repetição: sai sozinho do aparelho
 local RAIZ_DEPOIS_DO_SUPORTE = 1.76 -- supino: da barra no suporte até a raiz, na direção dos pés (olhos embaixo da barra)
 local MEIA_ESPESSURA = 0.42 -- metade da grossura do tronco (costas até o meio), escala 1
 local BARRA_ATRAS_DOS_OMBROS = 0.5 -- agachamento: a barra fica nas costas, atrás da linha dos ombros
+local LONGE_DA_PRATELEIRA = 1.8 -- rosca: dos halteres na prateleira até a raiz (alcança com o braço quase esticado)
 
 type Uso = {
 	player: Player,
@@ -35,15 +42,27 @@ type Uso = {
 	ultima: number, -- último sinal de vida (entrou ou repetiu): parado demais, sai sozinho
 	entrouEm: number,
 	ultimaRep: number,
-	textoAntigo: string,
-	seguraAntigo: number,
+	promptLigado: boolean, -- como o prompt do aparelho estava (fica desligado enquanto ele treina)
+	kg: number?, -- peso escolhido (src/shared/Pesos.luau)
+	lento: number, -- quanto a repetição demora mais com esse peso (1 = normal)
+	mudouPeso: number,
 }
 local usos: { [BasePart]: Uso } = {} -- por apoio (banco ou plataforma)
 local apoioDe: { [Player]: BasePart } = {}
+local escolhas: { [Player]: { [string]: number } } = {} -- último peso de cada exercício (até sair do jogo)
 
 local evento = Instance.new("RemoteEvent")
 evento.Name = "SairDoAparelho"
 evento.Parent = ReplicatedStorage
+
+local eventoAviso = Instance.new("RemoteEvent")
+eventoAviso.Name = "Aviso"
+eventoAviso.Parent = ReplicatedStorage
+
+-- botões - e + do painel de peso (barra.client)
+local eventoPeso = Instance.new("RemoteEvent")
+eventoPeso.Name = "MudarPeso"
+eventoPeso.Parent = ReplicatedStorage
 
 -- clique do mouse (ou toque na tela) enquanto está no aparelho = uma repetição
 local eventoRep = Instance.new("RemoteEvent")
@@ -66,6 +85,41 @@ local function dePe(personagem: Model, humanoid: Humanoid, raiz: BasePart, ponto
 	return CFrame.lookAt(pe, pe + Vector3.new(olhar.X, 0, olhar.Z))
 end
 
+-- Põe o peso "kg" (ou, sem ele, o último escolhido / metade da força) dentro do que o jogador aguenta, mostra no
+-- aparelho e avisa a animação: atributos Peso, PesoMax e Dificuldade (peso / força) do personagem.
+local function aplicarPeso(uso: Uso, kg: number?)
+	local exercicio = uso.estacao.exercicio
+	local config = Pesos.EXERCICIOS[exercicio]
+	local personagem = uso.player.Character
+	if not config or not personagem then
+		return
+	end
+	local perfil = Dados.obter(uso.player)
+	local forca = Pesos.forca(exercicio, if perfil then perfil.xp else {})
+	local fixo = uso.estacao.kgFixo
+	if fixo then
+		-- halteres trazidos do rack: o peso é o deles (sem o painel de - e +)
+		uso.kg = fixo
+		uso.lento = (Pesos.dificuldade(fixo / forca))
+		personagem:SetAttribute("Dificuldade", fixo / forca)
+		return
+	end
+	local maximo = Pesos.maximo(exercicio, forca)
+	local minhas = escolhas[uso.player] or {}
+	escolhas[uso.player] = minhas
+	local pedido = kg or minhas[exercicio] or math.floor(forca / 2 / config.passo) * config.passo
+	local novo = math.clamp(pedido, config.minimo, maximo)
+	minhas[exercicio] = novo
+	if novo ~= uso.kg then
+		uso.kg = novo
+		Academia.mostrarPeso(uso.estacao, novo)
+	end
+	uso.lento = (Pesos.dificuldade(novo / forca))
+	personagem:SetAttribute("Peso", novo)
+	personagem:SetAttribute("PesoMax", maximo)
+	personagem:SetAttribute("Dificuldade", novo / forca)
+end
+
 local function sair(apoio: BasePart)
 	local uso = usos[apoio]
 	if not uso then
@@ -75,8 +129,8 @@ local function sair(apoio: BasePart)
 	apoioDe[uso.player] = nil
 	uso.solda:Destroy()
 	local estacao = uso.estacao
-	estacao.prompt.ActionText = uso.textoAntigo
-	estacao.prompt.HoldDuration = uso.seguraAntigo
+	Academia.mostrarPeso(estacao) -- o próximo encontra o aparelho com o peso de sempre
+	estacao.prompt.Enabled = uso.promptLigado
 	local personagem = uso.player.Character
 	if personagem then
 		local raiz = personagem:FindFirstChild("HumanoidRootPart") :: BasePart?
@@ -87,12 +141,12 @@ local function sair(apoio: BasePart)
 		end
 		if raiz and humanoid then
 			local destino: CFrame
-			if estacao.exercicio == "Supino" then
+			if estacao.exercicio == "Supino" or estacao.sentado then
 				-- de pé no chão, ao lado do banco, olhando para ele
 				local lado = (apoio.CFrame * CFrame.new(-(apoio.Size.X / 2 + 2), 0, 0)).Position
 				destino = dePe(personagem, humanoid, raiz, lado, apoio.Position - lado, { personagem })
 			else
-				-- agachamento: fica onde terminou (uns passos para trás do suporte), olhando para ele
+				-- agachamento e rosca: fica onde terminou (uns passos para trás do suporte), olhando para ele
 				local frente = raiz.CFrame.LookVector
 				local ponto = raiz.Position - frente * 1.2 * personagem:GetScale()
 				destino = dePe(personagem, humanoid, raiz, ponto, frente, { personagem, estacao.barra })
@@ -103,6 +157,10 @@ local function sair(apoio: BasePart)
 			raiz.AssemblyLinearVelocity = Vector3.zero
 		end
 		personagem:SetAttribute("Exercicio", nil)
+		personagem:SetAttribute("Peso", nil)
+		personagem:SetAttribute("PesoMax", nil)
+		personagem:SetAttribute("Dificuldade", nil)
+		personagem:SetAttribute("Aparelho", nil)
 	end
 end
 
@@ -117,6 +175,27 @@ local function lugar(estacao: any, personagem: Model, humanoid: Humanoid, raiz: 
 		-- a "cima" do corpo aponta para o suporte (-Z) e o rosto para o teto
 		local pos = Vector3.new(apoio.Position.X, topo + MEIA_ESPESSURA * escala, rack.Position.Z + RAIZ_DEPOIS_DO_SUPORTE * escala)
 		return CFrame.fromMatrix(pos, Vector3.new(-1, 0, 0), Vector3.new(0, 0, -1))
+	end
+	if estacao.inclinacao then
+		-- banco ajustável: o tronco deitado no encosto (0° = deitado, 90° = sentado), olhando para o lado do
+		-- encosto; o quadril fica em cima do assento e a animação acerta o resto (barra.client)
+		local escala = personagem:GetScale()
+		local a = math.rad(estacao.inclinacao)
+		local cima = Vector3.new(0, math.sin(a), math.cos(a))
+		local quadril = Vector3.new(apoio.Position.X, apoio.Position.Y + apoio.Size.Y / 2 + 0.3 * escala, apoio.Position.Z)
+		return CFrame.fromMatrix(quadril + cima * 1.2 * escala, Vector3.xAxis, cima)
+	end
+	if estacao.sentado then
+		-- sentado no assento, olhando para -Z: a raiz fica na altura de quem está em pé em cima do assento e a
+		-- animação (barra.client) desce o quadril até encostar no assento
+		local topo = apoio.Position.Y + apoio.Size.Y / 2
+		local pos = Vector3.new(apoio.Position.X, topo + humanoid.HipHeight + raiz.Size.Y / 2, apoio.Position.Z)
+		return CFrame.lookAt(pos, pos + Vector3.new(0, 0, -1))
+	end
+	if estacao.exercicio == "RoscaBarra" then
+		-- em pé na frente da prateleira / do suporte (que fica em -Z), olhando para ele
+		local olhar = Vector3.new(0, 0, -1)
+		return dePe(personagem, humanoid, raiz, rack.Position - olhar * (LONGE_DA_PRATELEIRA * escala), olhar, { personagem })
 	end
 	-- agachamento: em pé embaixo da barra, de frente para os ganchos, barra nas costas
 	local olhar = Vector3.new(0, 0, -1) -- os ganchos ficam nas colunas de trás (-Z)
@@ -151,13 +230,17 @@ local function entrar(player: Player, estacao: any): boolean
 		ultima = agora,
 		entrouEm = agora,
 		ultimaRep = -math.huge,
-		textoAntigo = estacao.prompt.ActionText,
-		seguraAntigo = estacao.prompt.HoldDuration,
+		promptLigado = estacao.prompt.Enabled,
+		kg = nil,
+		lento = 1,
+		mudouPeso = 0,
 	}
 	apoioDe[player] = apoio
-	estacao.prompt.ActionText = "Repetição"
-	estacao.prompt.HoldDuration = 0 -- no aparelho, cada toque no E já é uma repetição
+	aplicarPeso(usos[apoio])
+	-- no aparelho o aviso de apertar E some (para todos): a repetição é o clique ou o E (barra.client)
+	estacao.prompt.Enabled = false
 	personagem:SetAttribute("SairPara", nil)
+	personagem:SetAttribute("Aparelho", estacao.prompt.Parent.Parent.Name) -- modelo do aparelho (a animação acha as peças nele)
 	personagem:SetAttribute("Exercicio", estacao.exercicio)
 	-- se o personagem sumir (morreu, trocou), libera o aparelho
 	local function liberar()
@@ -185,11 +268,17 @@ function Barra.usar(player: Player, estacao: any): boolean
 		local agora = os.clock()
 		uso.ultima = agora
 		-- ainda pegando / tirando a barra do suporte, ou no meio da repetição anterior: não conta
-		if agora - uso.entrouEm < tempos.PRONTO - 0.15 or agora - uso.ultimaRep < tempos.REPETICAO - 0.15 then
+		if agora - uso.entrouEm < tempos.PRONTO - 0.15 or agora - uso.ultimaRep < tempos.REPETICAO * uso.lento - 0.15 then
 			return false
 		end
 		uso.ultimaRep = agora
+		aplicarPeso(uso, uso.kg) -- a força cresce com o treino: o mesmo peso vai ficando mais fácil
 		return true
+	end
+	local personagem = player.Character
+	if personagem and personagem:GetAttribute("ParHalter") and not estacao.kgFixo then
+		Barra.avisar(player, "Guarde os halteres no rack primeiro")
+		return false
 	end
 	if apoioDe[player] then
 		return false -- já está em outro aparelho
@@ -197,6 +286,17 @@ function Barra.usar(player: Player, estacao: any): boolean
 	entrar(player, estacao)
 	return false -- a primeira vez só se posiciona, segura e tira a barra
 end
+
+function Barra.livre(apoio: BasePart): boolean
+	return usos[apoio] == nil
+end
+
+-- mensagem rápida no meio da tela do jogador (barra.client)
+function Barra.avisar(player: Player, texto: string)
+	eventoAviso:FireClient(player, texto)
+end
+
+Barra.dePe = dePe
 
 function Barra.estaNoAparelho(player: Player): boolean
 	return apoioDe[player] ~= nil
@@ -207,6 +307,17 @@ evento.OnServerEvent:Connect(function(player: Player)
 	if apoio then
 		sair(apoio)
 	end
+end)
+
+eventoPeso.OnServerEvent:Connect(function(player: Player, direcao: unknown)
+	local apoio = apoioDe[player]
+	local uso = apoio and usos[apoio]
+	local config = uso and Pesos.EXERCICIOS[uso.estacao.exercicio]
+	if not uso or not config or (direcao ~= 1 and direcao ~= -1) or os.clock() - uso.mudouPeso < 0.1 then
+		return
+	end
+	uso.mudouPeso = os.clock()
+	aplicarPeso(uso, (uso.kg or config.minimo) + (direcao :: number) * config.passo)
 end)
 
 eventoRep.OnServerEvent:Connect(function(player: Player)
@@ -222,6 +333,7 @@ Players.PlayerRemoving:Connect(function(player: Player)
 	if apoio then
 		sair(apoio)
 	end
+	escolhas[player] = nil
 end)
 
 task.spawn(function()

@@ -17,6 +17,7 @@ local estacoes = Academia.construir()
 local Corpo = require(pasta:WaitForChild("Corpo"))
 local Dados = require(pasta:WaitForChild("Dados"))
 local Barra = require(pasta:WaitForChild("Barra"))
+require(pasta:WaitForChild("Halteres")) -- rack de halteres e banco ajustável (se liga sozinho)
 local Musculos = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Musculos"))
 
 local INTERVALO_MINIMO_REP = 0.6 -- segundos entre repetições
@@ -111,7 +112,7 @@ local function treinar(player: Player, estacao: Academia.Estacao)
 	if (raiz.Position - ancora.Position).Magnitude > DISTANCIA_MAXIMA then
 		return
 	end
-	-- supino e agachamento: a primeira vez se posiciona e tira a barra; depois cada E/clique é uma repetição
+	-- supino, agachamento e rosca: a primeira vez se posiciona e tira a barra; depois cada E/clique é uma repetição
 	if estacao.apoio and not Barra.usar(player, estacao) then
 		return
 	end
@@ -131,12 +132,12 @@ local function treinar(player: Player, estacao: Academia.Estacao)
 	contadorReps[player] = (contadorReps[player] or 0) + 1
 	player:SetAttribute("UltimaRep", `{estacao.exercicio}:{contadorReps[player]}`)
 	if not estacao.apoio then
-		animarBarra(estacao.barra) -- no supino e no agachamento a barra anda junto com o corpo (barra.client)
+		animarBarra(estacao.barra) -- nos pesos livres a barra anda junto com o corpo (barra.client)
 	end
 	atualizarCorpo(player)
 end
 
--- Liga os aparelhos (no supino e no agachamento o clique do mouse também é uma repetição)
+-- Liga os aparelhos (nos pesos livres o clique do mouse também é uma repetição)
 Barra.aoRepetir = treinar
 for _, estacao in estacoes do
 	estacao.prompt.Triggered:Connect(function(player: Player)

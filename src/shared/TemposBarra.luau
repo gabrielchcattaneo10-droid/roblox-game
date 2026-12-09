@@ -8,6 +8,8 @@
 --   TIRAR   tiram a barra do suporte (supino: até em cima dos ombros; agachamento: apoia nas costas, dá
 --           uns passos para trás, um pé de cada vez, e abre um pouco a base);
 --   depois cada clique (ou E) é uma repetição: DESCER, EMBAIXO (parado) e SUBIR.
+-- A rosca também: PEGAR os halteres na prateleira, TIRAR = trazer até o lado do corpo girando a palma para a
+-- frente; na repetição, DESCER = subir o halter até o ombro, EMBAIXO = parado lá em cima, SUBIR = descer devagar.
 
 export type Tempos = {
 	PEGAR: number,
@@ -36,6 +38,15 @@ end
 local Tempos: { [string]: Tempos } = {
 	Supino = tempos({ PEGAR = 0.9, SEGURAR = 0.5, TIRAR = 0.9, DESCER = 0.6, EMBAIXO = 0.1, SUBIR = 0.5 }),
 	Agachamento = tempos({ PEGAR = 0.9, SEGURAR = 0.5, TIRAR = 2.4, DESCER = 0.9, EMBAIXO = 0.1, SUBIR = 0.7 }),
+	-- com os halteres do rack (eles já estão na mão: quase não tem a parte de pegar)
+	RoscaDireta = tempos({ PEGAR = 0.05, SEGURAR = 0, TIRAR = 0.5, DESCER = 0.6, EMBAIXO = 0.15, SUBIR = 0.8 }),
+	SupinoHalteres = tempos({ PEGAR = 0.05, SEGURAR = 0, TIRAR = 0.8, DESCER = 0.7, EMBAIXO = 0.1, SUBIR = 0.6 }),
+	SupinoInclinado = tempos({ PEGAR = 0.05, SEGURAR = 0, TIRAR = 0.8, DESCER = 0.7, EMBAIXO = 0.1, SUBIR = 0.6 }),
+	-- tirar os halteres do rack (ou tentar e não sair do lugar, se forem pesados demais)
+	PegarHalter = tempos({ PEGAR = 0.7, SEGURAR = 0.2, TIRAR = 0.8, DESCER = 0, EMBAIXO = 0, SUBIR = 0 }),
+	TentarHalter = tempos({ PEGAR = 0.7, SEGURAR = 0.2, TIRAR = 1.2, DESCER = 0, EMBAIXO = 0, SUBIR = 0 }),
+	RoscaBarra = tempos({ PEGAR = 0.8, SEGURAR = 0.3, TIRAR = 1.0, DESCER = 0.6, EMBAIXO = 0.15, SUBIR = 0.8 }),
+	RoscaScott = tempos({ PEGAR = 0.8, SEGURAR = 0.3, TIRAR = 0.5, DESCER = 0.6, EMBAIXO = 0.15, SUBIR = 0.8 }),
 }
 
 return Tempos

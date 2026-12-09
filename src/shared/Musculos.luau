@@ -44,8 +44,22 @@ Musculos.EXERCICIOS = {
 		PeitoralEsternal = 1, PeitoralClavicular = 0.6, DeltoideAnterior = 0.5,
 		TricepsLateral = 0.4, TricepsLongo = 0.3, TricepsMedial = 0.4,
 	} },
-	Rosca = { nome = "Rosca com halteres", pesos = {
+	RoscaDireta = { nome = "Rosca direta", pesos = {
 		BicepsLongo = 1, BicepsCurto = 1, Braquiorradial = 0.6, FlexoresAntebraco = 0.6,
+	} },
+	RoscaBarra = { nome = "Rosca com barra", pesos = {
+		BicepsLongo = 1, BicepsCurto = 1, Braquiorradial = 0.5, FlexoresAntebraco = 0.7,
+	} },
+	SupinoHalteres = { nome = "Supino reto com halteres", pesos = {
+		PeitoralEsternal = 1, PeitoralClavicular = 0.6, DeltoideAnterior = 0.5,
+		TricepsLateral = 0.3, TricepsLongo = 0.2, TricepsMedial = 0.3,
+	} },
+	SupinoInclinado = { nome = "Supino inclinado com halteres", pesos = { -- o banco inclinado puxa a parte de cima do peito
+		PeitoralClavicular = 1, PeitoralEsternal = 0.6, DeltoideAnterior = 0.7,
+		TricepsLateral = 0.3, TricepsLongo = 0.2, TricepsMedial = 0.3,
+	} },
+	RoscaScott = { nome = "Rosca Scott", pesos = { -- braço apoiado: trabalha mais a cabeça curta
+		BicepsCurto = 1, BicepsLongo = 0.7, Braquiorradial = 0.6, FlexoresAntebraco = 0.4,
 	} },
 	Agachamento = { nome = "Agachamento", pesos = {
 		VastoLateral = 1, VastoMedial = 1, RetoFemoral = 0.8, Gluteo = 0.9, Adutores = 0.6,

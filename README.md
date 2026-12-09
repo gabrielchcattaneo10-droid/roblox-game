@@ -73,9 +73,30 @@ tela) é uma repetição: a barra desce até encostar no peito e sobe. **Espaço
 No **agachamento** é a mesma ideia: o primeiro **E** põe o jogador embaixo da barra, as mãos seguram a barra
 parada nos ganchos, ela assenta nas costas e ele dá uns passos para trás; cada **clique** é um agachamento
 (quadril para trás até a coxa ficar paralela ao chão) e **Espaço** sai do aparelho
+As **roscas** com aparelho ficam no fundo da academia: o primeiro **E** pega o peso e cada **clique** sobe até o
+ombro (o cotovelo fica parado) e desce devagar:
+- **Rosca com barra** (em pé): pega a barra no suporte com as mãos por baixo.
+- **Rosca Scott** (máquina): senta, apoia os braços na almofada inclinada e gira a alavanca.
+
+**Halteres:** no canto da esquerda tem um rack comprido com pares de 2 a 40 kg. Passando o mouse em cima de um
+par aparece o peso; **segurando o clique** (ou o dedo) ele tira os halteres do rack, dá uns passinhos para trás
+e sai andando com eles na mão (mais devagar se forem pesados para ele). Se forem mais pesados que a força dele,
+ele tenta, os halteres não saem e aparece "muito pesado". Perto do **banco ajustável** aparecem os botões
+**Rosca direta**, **Supino reto** e **Supino inclinado**: o encosto inclina (sentado, deitado ou a 35°) e cada
+**clique** (ou **E**) é uma repetição; **Espaço** levanta do banco com os halteres. Para devolver, volta ao rack
+e aperta **E**. Código: `src/server/Halteres.luau` (servidor) e o fim de `src/client/barra.client.luau`.
+As variações são a tabela `ROSCAS` em `src/client/barra.client.luau`. Para fazer outra, copie uma função
+`construir…` em `src/server/Academia.luau` e acrescente a linha nas três tabelas (`ROSCAS`, `TemposBarra` e
+`Musculos.EXERCICIOS`, e `Pesos.EXERCICIOS` para o peso).
+
+**Peso:** no aparelho aparece um painel com **−** e **+**. Nas barras (supino, agachamento, rosca com barra)
+entram anilhas de 20, 10, 5 e 2,5 kg; nos halteres o peso é o do par que ele pegou no rack; na Scott o pino muda de placa na pilha do
+lado. A força de cada exercício vem do nível dos músculos que ele treina e o peso vai até ela. Quanto mais perto
+da força, mais lenta e tremida fica a repetição (com metade da força é quase normal). Os números ficam em
+`src/shared/Pesos.luau`; o servidor confere tudo (`src/server/Barra.luau`).
 (`src/server/Barra.luau`, `src/client/barra.client.luau`; tempos em `src/shared/TemposBarra.luau`).
 
-A academia é um ginásio da Grécia antiga (`src/server/Academia.luau`): mármore, colunas, pórtico, tochas
+A academia é um ginásio da Grécia antiga (`src/server/Academia.luau`; o tamanho da sala são `W` e `D` no começo do arquivo): mármore, colunas, pórtico, tochas
 e luz de fim de tarde. Dica: em **Lighting > Technology** escolha **Future** para as sombras das tochas.
 Prévia sem abrir o Studio: `sh tools/academia/ver.sh /tmp/academia` (precisa do `luau` e do Blender). Cada aparelho treina músculos diferentes
 (a lista está em `src/shared/Musculos.luau`).
