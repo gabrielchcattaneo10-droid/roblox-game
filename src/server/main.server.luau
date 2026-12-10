@@ -9,24 +9,23 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local pasta = script.Parent :: Instance
+-- o Corpo primeiro: ele tira o corpo antigo (StarterCharacter) antes de alguém nascer
+local Corpo = require(pasta:WaitForChild("Corpo"))
 local Academia = require(pasta:WaitForChild("Academia"))
 
 -- Monta o mapa primeiro: mesmo que outra parte dê erro, a academia aparece.
 local estacoes = Academia.construir()
 
-local Corpo = require(pasta:WaitForChild("Corpo"))
 local Dados = require(pasta:WaitForChild("Dados"))
 local Barra = require(pasta:WaitForChild("Barra"))
 require(pasta:WaitForChild("Halteres")) -- rack de halteres e banco ajustável (se liga sozinho)
 local Musculos = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Musculos"))
+local MusculosConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("MusculosConfig"))
 
 local INTERVALO_MINIMO_REP = 0.6 -- segundos entre repetições
 local DISTANCIA_MAXIMA = 12 -- studs até o aparelho
-local PUMP_POR_REP = 0.2
-local PUMP_QUEDA = 0.08 -- quanto o inchaço cai a cada 1,5 s
 
 local ultimaRep: { [Player]: number } = {}
-local pumps: { [Player]: { [string]: number } } = {}
 local contadorReps: { [Player]: number } = {}
 local testeStudio: { [Player]: { [string]: number } } = {} -- painel de teste (só no Studio)
 
@@ -41,13 +40,30 @@ local function fracoes(player: Player, perfil: Dados.Perfil): { [string]: number
 	return resultado
 end
 
-local function atualizarCorpo(player: Player)
+-- Progresso de cada grupo muscular (0 a 1): a média das cabeças de músculo dele.
+local function progressos(player: Player, perfil: Dados.Perfil): { [string]: number }
+	local f = fracoes(player, perfil)
+	local resultado = {}
+	for _, grupo in MusculosConfig.GRUPOS do
+		local soma = 0
+		for _, musculo in grupo.musculos do
+			soma += math.clamp(f[musculo] or 0, 0, 1)
+		end
+		resultado[grupo.id] = soma / #grupo.musculos
+	end
+	return resultado
+end
+
+-- Mostra o progresso na tela (atributos do jogador) e faz os músculos crescerem.
+local function atualizarCorpo(player: Player, instantaneo: boolean?)
 	local perfil = Dados.obter(player)
-	local personagem = player.Character
-	if not perfil or not personagem then
+	if not perfil then
 		return
 	end
-	Corpo.aplicar(personagem, fracoes(player, perfil), pumps[player] or {})
+	for id, valor in progressos(player, perfil) do
+		player:SetAttribute(MusculosConfig.atributo(id), math.floor(valor * 1000 + 0.5) / 1000)
+		Corpo.AtualizarMusculo(player, id, valor, instantaneo)
+	end
 end
 
 -- Copia o progresso para atributos do jogador (a tela lê daqui) e para o placar.
@@ -56,12 +72,8 @@ local function publicar(player: Player, perfil: Dados.Perfil)
 		player:SetAttribute(Musculos.atributo(musculo), perfil.xp[musculo] or 0)
 	end
 	local total = 0
-	for _, categoria in Musculos.CATEGORIAS do
-		local soma = 0
-		for _, musculo in categoria.musculos do
-			soma += Musculos.fracao(perfil.xp[musculo] or 0)
-		end
-		total += Musculos.nivelDaFracao(soma / #categoria.musculos)
+	for _, valor in progressos(player, perfil) do
+		total += Musculos.nivelDaFracao(valor)
 	end
 	local placar = player:FindFirstChild("leaderstats")
 	if placar then
@@ -118,14 +130,9 @@ local function treinar(player: Player, estacao: Academia.Estacao)
 	end
 	ultimaRep[player] = agora
 
-	local pump = pumps[player]
-	if not pump then
-		pump = {}
-		pumps[player] = pump
-	end
+	-- cada exercício soma progresso nos músculos dele (e o corpo cresce em atualizarCorpo)
 	for musculo, peso in exercicio.pesos do
 		perfil.xp[musculo] = (perfil.xp[musculo] or 0) + peso * Musculos.PONTOS_POR_REP
-		pump[musculo] = math.min((pump[musculo] or 0) + PUMP_POR_REP * peso, 1)
 	end
 
 	publicar(player, perfil)
@@ -145,14 +152,14 @@ for _, estacao in estacoes do
 	end)
 end
 
--- Quando o personagem nasce: corpo novo, cor da pele, cabeça do avatar e músculos
+-- Quando o personagem nasce (e quando renasce): avatar padrão e músculos no tamanho de agora
 local function prepararPersonagem(player: Player, personagem: Model)
 	local ok, erro = pcall(Corpo.preparar, player, personagem)
 	if not ok then
 		warn("[Corpo] erro ao preparar o personagem:", erro)
 	end
 	if player.Character == personagem then
-		atualizarCorpo(player)
+		atualizarCorpo(player, true)
 	end
 end
 
@@ -167,10 +174,6 @@ local function aoEntrar(player: Player)
 	player.CharacterAdded:Connect(function(personagem: Model)
 		prepararPersonagem(player, personagem)
 	end)
-	-- o Roblox pode vestir roupas do avatar depois: tira de novo
-	player.CharacterAppearanceLoaded:Connect(function(personagem: Model)
-		Corpo.limparRoupas(player, personagem)
-	end)
 	if player.Character then
 		task.spawn(prepararPersonagem, player, player.Character)
 	end
@@ -183,12 +186,11 @@ end
 
 Players.PlayerRemoving:Connect(function(player: Player)
 	ultimaRep[player] = nil
-	pumps[player] = nil
 	contadorReps[player] = nil
 	testeStudio[player] = nil
 end)
 
--- PAINEL DE TESTE: só existe no Studio. Deixa ver cada região em 0%, 50%, 100% e 200%.
+-- PAINEL DE TESTE: só existe no Studio. Deixa ver cada grupo (ou "Todos") em 0%, 50% e 100%.
 if RunService:IsStudio() then
 	local evento = Instance.new("RemoteEvent")
 	evento.Name = "TesteMusculos"
@@ -202,8 +204,13 @@ if RunService:IsStudio() then
 		if typeof(regiao) ~= "string" or typeof(valor) ~= "number" then
 			return
 		end
-		local musculos = Musculos.REGIOES_TESTE[regiao]
-		if not musculos or (valor ~= 0 and valor ~= 0.5 and valor ~= 1 and valor ~= 2) then
+		local musculos: { string }? = nil
+		if regiao == "Todos" then
+			musculos = Musculos.LISTA
+		elseif MusculosConfig.POR_ID[regiao] then
+			musculos = MusculosConfig.POR_ID[regiao].musculos
+		end
+		if not musculos or (valor ~= 0 and valor ~= 0.5 and valor ~= 1) then
 			return
 		end
 		local t = testeStudio[player] or {}
@@ -217,26 +224,7 @@ end
 
 Dados.aoCarregar(function(player: Player, perfil: Dados.Perfil)
 	publicar(player, perfil)
-	atualizarCorpo(player)
+	atualizarCorpo(player, true)
 end)
 
 Dados.iniciar()
-
--- O inchaço do treino ("pump") vai sumindo aos poucos
-task.spawn(function()
-	while true do
-		task.wait(1.5)
-		for player, pump in pumps do
-			local mudou = false
-			for grupo, valor in pump do
-				if valor > 0 then
-					pump[grupo] = math.max(valor - PUMP_QUEDA, 0)
-					mudou = true
-				end
-			end
-			if mudou then
-				atualizarCorpo(player)
-			end
-		end
-	end
-end)

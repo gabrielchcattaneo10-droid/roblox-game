@@ -17,6 +17,7 @@ export type Config = {
 	inicio: number, -- força no nível 1
 	fim: number, -- força no nível 100
 	halteres: boolean?, -- o peso é de cada halter
+	unidade: string?, -- o que aparece no painel (sem isso, "kg")
 }
 
 Pesos.EXERCICIOS = {
@@ -28,6 +29,15 @@ Pesos.EXERCICIOS = {
 	SupinoHalteres = { minimo = 2, passo = 2, padrao = 10, inicio = 12, fim = 60, halteres = true },
 	SupinoInclinado = { minimo = 2, passo = 2, padrao = 10, inicio = 10, fim = 50, halteres = true },
 	RoscaScott = { minimo = 5, passo = 5, padrao = 20, inicio = 15, fim = 75 }, -- pilha de 15 placas de 5 kg
+	-- máquinas de pilha (15 placas de "passo" kg)
+	Puxada = { minimo = 10, passo = 10, padrao = 40, inicio = 30, fim = 150 },
+	Desenvolvimento = { minimo = 5, passo = 5, padrao = 20, inicio = 15, fim = 75 },
+	TricepsPolia = { minimo = 5, passo = 5, padrao = 15, inicio = 10, fim = 70 },
+	MesaFlexora = { minimo = 5, passo = 5, padrao = 20, inicio = 15, fim = 75 },
+	Abdominal = { minimo = 5, passo = 5, padrao = 20, inicio = 15, fim = 75 },
+	Panturrilha = { minimo = 10, passo = 10, padrao = 40, inicio = 40, fim = 150 },
+	-- esteira: o "peso" é a velocidade (até 7 km/h caminha, depois corre)
+	Corrida = { minimo = 4, passo = 1, padrao = 8, inicio = 8, fim = 16, unidade = "km/h" },
 } :: { [string]: Config }
 
 -- Força (kg) do jogador neste exercício: média dos níveis dos músculos que ele treina

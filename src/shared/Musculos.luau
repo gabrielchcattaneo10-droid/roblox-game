@@ -4,7 +4,7 @@
 
 local Musculos = {}
 
--- Todas as cabeças de músculo do jogo (o formato 3D de cada uma fica em MusculosForma).
+-- Todas as cabeças de músculo do jogo (cada grupo de src/shared/MusculosConfig.luau junta algumas delas).
 Musculos.LISTA = {
 	"PeitoralClavicular", "PeitoralEsternal",
 	"DeltoideAnterior", "DeltoideLateral", "DeltoidePosterior", "TrapezioSuperior",
@@ -15,23 +15,6 @@ Musculos.LISTA = {
 	"Gluteo", "RetoFemoral", "VastoLateral", "VastoMedial", "Adutores", "BicepsFemoral", "Semitendinoso",
 	"GastrocnemioMedial", "GastrocnemioLateral", "Soleo", "TibialAnterior",
 }
-
-export type Categoria = {
-	nome: string,
-	cor: Color3,
-	musculos: { string },
-}
-
--- Como os músculos aparecem agrupados na tela.
-Musculos.CATEGORIAS = {
-	{ nome = "Peito", cor = Color3.fromRGB(235, 87, 87), musculos = { "PeitoralClavicular", "PeitoralEsternal" } },
-	{ nome = "Ombros", cor = Color3.fromRGB(242, 153, 74), musculos = { "DeltoideAnterior", "DeltoideLateral", "DeltoidePosterior", "TrapezioSuperior" } },
-	{ nome = "Costas", cor = Color3.fromRGB(155, 81, 224), musculos = { "Trapezio", "Dorsal" } },
-	{ nome = "Braços", cor = Color3.fromRGB(242, 201, 76), musculos = { "BicepsLongo", "BicepsCurto", "TricepsLateral", "TricepsLongo", "TricepsMedial", "Braquiorradial", "FlexoresAntebraco", "ExtensoresAntebraco" } },
-	{ nome = "Abdômen", cor = Color3.fromRGB(111, 207, 151), musculos = { "Abdomen", "Obliquos" } },
-	{ nome = "Pernas", cor = Color3.fromRGB(86, 204, 242), musculos = { "Gluteo", "RetoFemoral", "VastoLateral", "VastoMedial", "Adutores", "BicepsFemoral", "Semitendinoso" } },
-	{ nome = "Panturrilhas", cor = Color3.fromRGB(47, 128, 237), musculos = { "GastrocnemioMedial", "GastrocnemioLateral", "Soleo", "TibialAnterior" } },
-} :: { Categoria }
 
 export type Exercicio = {
 	nome: string,
@@ -83,6 +66,12 @@ Musculos.EXERCICIOS = {
 	Panturrilha = { nome = "Panturrilha em pé", pesos = {
 		GastrocnemioMedial = 1, GastrocnemioLateral = 1, Soleo = 0.8, TibialAnterior = 0.3,
 	} },
+	-- esteira: conta sozinho enquanto corre (mais rápido = mais vezes por segundo), então cada vez vale pouco
+	Corrida = { nome = "Corrida na esteira", pesos = {
+		Soleo = 0.5, GastrocnemioMedial = 0.45, GastrocnemioLateral = 0.45, TibialAnterior = 0.3,
+		VastoLateral = 0.3, VastoMedial = 0.3, RetoFemoral = 0.3, BicepsFemoral = 0.3, Semitendinoso = 0.3,
+		Gluteo = 0.35, Abdomen = 0.1,
+	} },
 } :: { [string]: Exercicio }
 
 -- Quantos pontos de treino para chegar a ~63% do tamanho máximo.
@@ -125,19 +114,6 @@ function Musculos.tamanho(musculo: string, xp: number): number
 	local f = 1 - math.exp(-x)
 	return p.maximo * f ^ p.curva + Musculos.CRESCIMENTO_SEM_FIM * math.log(1 + x)
 end
-
--- Regiões do painel de teste (só no Studio), na ordem dos botões.
-Musculos.REGIOES_TESTE = {
-	Peitoral = { "PeitoralClavicular", "PeitoralEsternal" },
-	Biceps = { "BicepsLongo", "BicepsCurto" },
-	Deltoide = { "DeltoideAnterior", "DeltoideLateral", "DeltoidePosterior" },
-	Costas = { "TrapezioSuperior", "Trapezio", "Dorsal" },
-	Triceps = { "TricepsLongo", "TricepsLateral", "TricepsMedial" },
-	Antebraco = { "Braquiorradial", "FlexoresAntebraco", "ExtensoresAntebraco" },
-} :: { [string]: { string } }
--- "Todos" = todos os músculos do jogo de uma vez.
-Musculos.REGIOES_TESTE.Todos = table.clone(Musculos.LISTA)
-Musculos.ORDEM_TESTE = { "Todos", "Peitoral", "Biceps", "Deltoide", "Costas", "Triceps", "Antebraco" }
 
 function Musculos.nivelDaFracao(fracao: number): number
 	return 1 + math.floor((Musculos.NIVEL_MAXIMO - 1) * math.clamp(fracao, 0, 1))

@@ -1,346 +1,328 @@
 --!strict
--- Corpo do personagem.
---
--- O corpo vem de assets/corpo.glb (importado no Studio como StarterPlayer > StarterCharacter):
--- pele lisa, cor da pele do jogador, short vermelho e a cabeça do avatar.
--- Os músculos são a própria pele: o servidor só publica quanto cada músculo cresceu (atributos
--- M_<músculo> no personagem) e cada jogador move a pele na tela dele (src/client/pele.client.luau).
+-- Corpo do personagem: todo jogador nasce com o avatar padrão R15 do Roblox (src/shared/MusculosConfig.luau,
+-- AVATAR) e ganha os MÚSCULOS: uma peça (MeshPart ou placeholder) por grupo e lado, presa na parte do corpo
+-- com um Weld. A peça começa pequena e escondida dentro do corpo e cresce (Size + posição, com TweenService)
+-- até o tamanho final. Tudo é feito no SERVIDOR, dentro do personagem: replica para todos os jogadores.
 
+local AssetService = game:GetService("AssetService")
 local Players = game:GetService("Players")
+local ServerStorage = game:GetService("ServerStorage")
 local StarterPlayer = game:GetService("StarterPlayer")
+local TweenService = game:GetService("TweenService")
 
-local Musculos = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Musculos"))
+local Config = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("MusculosConfig"))
 
 local Corpo = {}
 
--- Inchaço depois do treino ("pump"): soma até isso à fração do músculo.
-local PUMP_EXTRA = 0.12
-
--- Tipos de acessório que são roupa (saem para o corpo ficar à mostra).
-local ROUPAS: { [Enum.AccessoryType]: boolean } = {
-	[Enum.AccessoryType.TShirt] = true,
-	[Enum.AccessoryType.Shirt] = true,
-	[Enum.AccessoryType.Pants] = true,
-	[Enum.AccessoryType.Jacket] = true,
-	[Enum.AccessoryType.Sweater] = true,
-	[Enum.AccessoryType.Shorts] = true,
-	[Enum.AccessoryType.DressSkirt] = true,
-	[Enum.AccessoryType.LeftShoe] = true,
-	[Enum.AccessoryType.RightShoe] = true,
-	[Enum.AccessoryType.Front] = true,
-	[Enum.AccessoryType.Back] = true,
-	[Enum.AccessoryType.Waist] = true,
-	[Enum.AccessoryType.Shoulder] = true,
-}
-
-local corpoNovo: { [Model]: boolean } = setmetatable({}, { __mode = "k" }) :: any
-local descricoes: { [number]: HumanoidDescription } = {}
-local avisouSemCorpo = false
-
-local function descricaoDoJogador(player: Player): HumanoidDescription?
-	local salva = descricoes[player.UserId]
-	if salva then
-		return salva
+-- O corpo antigo (StarterCharacter de assets/corpo.glb) faria todo mundo nascer com ele: guarda no
+-- ServerStorage para valer o avatar padrão.
+do
+	local antigo = StarterPlayer:FindFirstChild("StarterCharacter")
+	if antigo then
+		antigo.Name = "StarterCharacter_Antigo"
+		antigo.Parent = ServerStorage
 	end
-	local ok, desc = pcall(function()
-		return Players:GetHumanoidDescriptionFromUserId(math.max(player.UserId, 1))
+end
+
+local PARTES_SEM_LADO = { UpperTorso = true, LowerTorso = true, Head = true }
+
+-- O avatar padrão: as partes do corpo do config (o "Man" do Roblox), escala normal, uma cor de pele só.
+local function descricaoPadrao(): HumanoidDescription
+	local d = Instance.new("HumanoidDescription")
+	for parte, id in Config.AVATAR.partes do
+		(d :: any)[parte] = id
+	end
+	local pele = Config.AVATAR.corPele
+	d.HeadColor = pele
+	d.TorsoColor = pele
+	d.LeftArmColor = pele
+	d.RightArmColor = pele
+	d.LeftLegColor = pele
+	d.RightLegColor = pele
+	return d
+end
+
+-- espelha um CFrame no X (da peça direita para a esquerda)
+local function espelhar(cf: CFrame): CFrame
+	local x, y, z, r00, r01, r02, r10, r11, r12, r20, r21, r22 = cf:GetComponents()
+	return CFrame.new(-x, y, z, r00, -r01, -r02, -r10, r11, r12, -r20, r21, r22)
+end
+
+-- MeshParts baixados pelo meshId (um por id, reaproveitados)
+local meshes: { [string]: MeshPart | false } = {}
+local function meshDoId(id: string): MeshPart?
+	local salvo = meshes[id]
+	if salvo ~= nil then
+		return salvo or nil
+	end
+	local ok, resultado = pcall(function()
+		return AssetService:CreateMeshPartAsync(id)
 	end)
-	if ok and desc then
-		descricoes[player.UserId] = desc
-		return desc
+	if ok and resultado then
+		meshes[id] = resultado
+		return resultado
 	end
+	warn(`[Corpo] não deu para carregar o mesh {id}: {resultado}`)
+	meshes[id] = false
 	return nil
 end
 
--- A cor que mais aparece no avatar (o tronco conta mais, por ser maior).
-local function corDaPele(desc: HumanoidDescription?): Color3
-	if not desc then
-		return Color3.fromRGB(224, 172, 138)
+-- A peça "crua": o modelo de ServerStorage.ModelosMusculos, o mesh do meshId ou o placeholder (elipsoide).
+-- O segundo valor diz se veio de ModelosMusculos (o Import 3D gira as malhas do .glb 180° no eixo Y).
+local function novaPeca(peca: Config.Peca, nome: string, esquerda: boolean): (BasePart, boolean)
+	local pasta = ServerStorage:FindFirstChild("ModelosMusculos")
+	-- (procura em qualquer nível: o Import 3D põe as malhas dentro de um Model)
+	local modelo = pasta and (pasta:FindFirstChild(nome, true) or pasta:FindFirstChild(peca.nome, true))
+	if modelo and modelo:IsA("BasePart") then
+		return modelo:Clone(), true
 	end
-	local votos: { [string]: number } = {}
-	local function votar(cor: Color3, peso: number)
-		local chave = cor:ToHex()
-		votos[chave] = (votos[chave] or 0) + peso
-	end
-	votar(desc.TorsoColor, 3)
-	votar(desc.HeadColor, 1)
-	votar(desc.LeftArmColor, 1)
-	votar(desc.RightArmColor, 1)
-	votar(desc.LeftLegColor, 1.5)
-	votar(desc.RightLegColor, 1.5)
-	local melhor, maior = desc.TorsoColor:ToHex(), -1
-	for chave, total in votos do
-		if total > maior then
-			melhor, maior = chave, total
-		end
-	end
-	return Color3.fromHex(melhor)
-end
-
-local function tirarRoupas(personagem: Model)
-	local vistos: { [string]: boolean } = {}
-	for _, item in personagem:GetChildren() do
-		if item:IsA("Shirt") or item:IsA("Pants") or item:IsA("ShirtGraphic") then
-			item:Destroy()
-		elseif item:IsA("Accessory") then
-			local roupa3D = item:FindFirstChildWhichIsA("WrapLayer", true) ~= nil
-			if roupa3D or ROUPAS[item.AccessoryType] or vistos[item.Name] then
-				item:Destroy() -- roupa, ou acessório repetido
-			else
-				vistos[item.Name] = true
+	local meshId = if esquerda and peca.meshIdEsquerda then peca.meshIdEsquerda else peca.meshId
+	local textureId = if esquerda and peca.textureIdEsquerda then peca.textureIdEsquerda else peca.textureId
+	if meshId and meshId ~= "" then
+		local mesh = meshDoId(meshId)
+		if mesh then
+			local p = mesh:Clone()
+			if textureId and textureId ~= "" then
+				p.TextureID = textureId
 			end
+			return p, false
 		end
 	end
+	local p = Instance.new("Part")
+	local forma = Instance.new("SpecialMesh")
+	forma.MeshType = Enum.MeshType.Sphere -- ocupa o Size da peça: cresce junto
+	forma.Parent = p
+	return p, false
 end
 
--- Cor do short de academia. No corpo novo o short (com cós e frisos) vem pintado na textura de cor
--- (assets/corpo_cor.png) e a aparência fica em TintMask: a cor da parte só pinta a pele (onde a textura
--- é branca) e o short fica com a cor da textura. No corpo antigo (sem textura) o quadril inteiro é o short.
-local COR_SHORT = Color3.fromRGB(200, 35, 35) -- short vermelho
-
-local travas: { [BasePart]: RBXScriptConnection } = setmetatable({}, { __mode = "k" }) :: any
-
--- Pinta a parte e não deixa ninguém trocar a cor depois (o Roblox às vezes aplica
--- as cores do avatar depois que o personagem nasce: era isso que deixava a perna escura).
-local function travarCor(parte: BasePart, cor: Color3)
-	parte.Color = cor
-	local antiga = travas[parte]
-	if antiga then
-		antiga:Disconnect()
-	end
-	travas[parte] = parte:GetPropertyChangedSignal("Color"):Connect(function()
-		if parte.Color:ToHex() ~= cor:ToHex() then
-			parte.Color = cor
-		end
-	end)
-end
-
-local function pintar(personagem: Model, cor: Color3)
-	local temCorpoNovo = corpoNovo[personagem] == true
-	local cores = personagem:FindFirstChildOfClass("BodyColors")
-	if cores then
-		cores:Destroy() -- as cores do avatar não valem no nosso corpo
-	end
-	for _, parte in personagem:GetChildren() do
-		if parte:IsA("BasePart") and parte.Name ~= "HumanoidRootPart" then
-			local corParte = if temCorpoNovo and parte.Name == "LowerTorso" then COR_SHORT else cor
-			if temCorpoNovo and parte.Name ~= "Head" then
-				-- o mapa de fibras do corpo novo fica (só relevo, a cor vem da parte)
-				for _, aparencia in parte:GetChildren() do
-					if aparencia:IsA("SurfaceAppearance") then
-						pcall(function()
-							(aparencia :: any).Color = corParte
-							aparencia.AlphaMode = Enum.AlphaMode.TintMask
-						end)
-					end
-				end
-				if parte:IsA("MeshPart") and parte.TextureID ~= "" then
-					pcall(function()
-						parte.TextureID = ""
-					end)
-				end
-			end
-			travarCor(parte, corParte)
-		end
-	end
-end
-
--- Coloca a cabeça do avatar do jogador (com rosto e cabelo) no nosso corpo.
-local function trocarCabeca(personagem: Model, player: Player)
-	local humanoid = personagem:FindFirstChildOfClass("Humanoid")
-	local torso = personagem:FindFirstChild("UpperTorso")
-	local nossaCabeca = personagem:FindFirstChild("Head")
-	if not humanoid or not torso or not torso:IsA("BasePart") or not nossaCabeca or not nossaCabeca:IsA("BasePart") then
-		return
-	end
-	local ok, modelo = pcall(function()
-		return Players:CreateHumanoidModelFromUserId(math.max(player.UserId, 1))
-	end)
-	if not ok or not modelo then
-		return
-	end
-	local novaCabeca = modelo:FindFirstChild("Head")
-	local anexoTorso = torso:FindFirstChild("NeckRigAttachment")
-	local anexoCabeca = novaCabeca and novaCabeca:FindFirstChild("NeckRigAttachment")
-	if
-		not novaCabeca
-		or not novaCabeca:IsA("BasePart")
-		or not anexoTorso
-		or not anexoTorso:IsA("Attachment")
-		or not anexoCabeca
-		or not anexoCabeca:IsA("Attachment")
-		or personagem.Parent == nil
-	then
-		modelo:Destroy()
-		return
-	end
-
-	for _, junta in novaCabeca:GetDescendants() do
-		if junta:IsA("JointInstance") then
-			junta:Destroy()
-		end
-	end
-	local acessorios = {}
-	for _, item in modelo:GetChildren() do
-		if item:IsA("Accessory") and not item:FindFirstChildWhichIsA("WrapLayer", true) and not ROUPAS[item.AccessoryType] then
-			table.insert(acessorios, item)
-		end
-	end
-
-	humanoid.RequiresNeck = false
-	-- tira a cabeça antiga e os acessórios presos nela
-	for _, item in personagem:GetChildren() do
-		if item:IsA("Accessory") then
-			item:Destroy()
-		end
-	end
-	nossaCabeca:Destroy()
-
-	novaCabeca.Name = "Head"
-	novaCabeca.Anchored = false
-	novaCabeca.CFrame = torso.CFrame * anexoTorso.CFrame * anexoCabeca.CFrame:Inverse()
-	novaCabeca.Parent = personagem
-	local pescoco = Instance.new("Motor6D")
-	pescoco.Name = "Neck"
-	pescoco.Part0 = torso
-	pescoco.Part1 = novaCabeca
-	pescoco.C0 = anexoTorso.CFrame
-	pescoco.C1 = anexoCabeca.CFrame
-	pescoco.Parent = novaCabeca
-	humanoid.RequiresNeck = true
-
-	for _, acessorio in acessorios do
-		humanoid:AddAccessory(acessorio)
-	end
-	modelo:Destroy()
-end
-
--- O corpo novo é o StarterCharacter importado de assets/corpo.glb.
--- (A importação R15 pode trocar os ossos por juntas Motor6D, então não dá para contar Bones.)
-local function detectarCorpoNovo(personagem: Model): boolean
-	local tem = StarterPlayer:FindFirstChild("StarterCharacter") ~= nil
-	if not tem and not avisouSemCorpo then
-		avisouSemCorpo = true
-		warn("[Corpo] Corpo novo não encontrado. Importe assets/corpo.glb como StarterPlayer > StarterCharacter (veja o README).")
-	end
-	return tem
-end
-
--- Mostra no Output a cor de cada parte e os acessórios (ajuda a achar a perna escura e o cabelo).
-local function diagnostico(personagem: Model)
-	local partes = {}
-	for _, p in personagem:GetChildren() do
-		if p:IsA("BasePart") and p.Name ~= "HumanoidRootPart" then
-			local extra = if p:FindFirstChildWhichIsA("SurfaceAppearance") then " +SurfaceAppearance" else ""
-			if p:IsA("MeshPart") and not p.HasSkinnedMesh then
-				extra ..= " SEM-PELE-ELASTICA"
-			end
-			table.insert(partes, string.format("%s=%s%s", p.Name, p.Color:ToHex(), extra))
-		end
-	end
-	local acessorios = {}
-	for _, a in personagem:GetChildren() do
-		if a:IsA("Accessory") then
-			table.insert(acessorios, a.Name)
-		end
-	end
-	print("[Corpo] cores: " .. table.concat(partes, ", "))
-	print("[Corpo] acessórios: " .. (if #acessorios > 0 then table.concat(acessorios, ", ") else "nenhum"))
-end
-
--- Ajusta a altura do quadril para os pés tocarem o chão (evita pernas flutuando).
-local function ajustarAltura(personagem: Model)
-	local humanoid = personagem:FindFirstChildOfClass("Humanoid")
-	local raiz = personagem:FindFirstChild("HumanoidRootPart")
-	if not humanoid or not raiz or not raiz:IsA("BasePart") then
-		return
-	end
-	local menor = math.huge
-	for _, nome in { "LeftFoot", "RightFoot" } do
-		local pe = personagem:FindFirstChild(nome)
-		if pe and pe:IsA("BasePart") then
-			menor = math.min(menor, pe.Position.Y - pe.Size.Y / 2)
-		end
-	end
-	if menor < math.huge then
-		local altura = (raiz.Position.Y - raiz.Size.Y / 2) - menor
-		print(string.format("[Corpo] HipHeight antes %.2f, calculado pelos pés %.2f", humanoid.HipHeight, altura))
-		if altura > 0.2 and altura < 20 then
-			humanoid.HipHeight = altura
-		end
-	end
-end
-
--- Chamar quando o personagem nasce. Pode demorar um pouco (baixa o avatar).
-function Corpo.preparar(player: Player, personagem: Model)
-	personagem:WaitForChild("HumanoidRootPart", 10)
-	personagem:WaitForChild("UpperTorso", 10)
-	local temCorpoNovo = detectarCorpoNovo(personagem)
-	corpoNovo[personagem] = temCorpoNovo or nil
-	if temCorpoNovo then
-		local humanoid = personagem:FindFirstChildOfClass("Humanoid")
-		if humanoid then
-			-- a escala do avatar distorce o corpo com ossos: mantém o tamanho do modelo
-			humanoid.AutomaticScalingEnabled = false
-		end
-		ajustarAltura(personagem)
-	end
-
-	local desc = descricaoDoJogador(player)
-	tirarRoupas(personagem)
-	local ok, erro = pcall(trocarCabeca, personagem, player)
-	if not ok then
-		warn("[Corpo] não deu para trocar a cabeça:", erro)
-	end
-	tirarRoupas(personagem)
-	local cor = corDaPele(desc)
-	pintar(personagem, cor)
-	-- a pele cresce no próprio jogador (src/client/pele.client.luau)
-	personagem:SetAttribute("MusculosPele", true)
-	print("[Corpo] personagem pronto. Corpo novo:", temCorpoNovo)
-	task.delay(3, function()
-		if personagem.Parent then
-			diagnostico(personagem)
-		end
-	end)
-end
-
--- Chamar de novo se o Roblox colocar roupas depois (CharacterAppearanceLoaded).
-function Corpo.limparRoupas(player: Player, personagem: Model)
-	tirarRoupas(personagem)
-	pintar(personagem, corDaPele(descricaoDoJogador(player)))
-end
-
--- fracoes: quanto cada músculo já cresceu (0 = corpo comum, 0.5 = 50%, 1 = 100%, depois continua). pump: inchaço (0 a 1).
--- Altura: só a perna faz o personagem ficar mais alto (0.15 = 15% mais alto com as pernas em 100%).
-Corpo.ALTURA_PERNAS = 0.15
-Corpo.MUSCULOS_PERNA = {
-	"Gluteo", "RetoFemoral", "VastoLateral", "VastoMedial", "Adutores", "BicepsFemoral", "Semitendinoso",
-	"GastrocnemioMedial", "GastrocnemioLateral", "Soleo", "TibialAnterior",
+type Estado = {
+	peca: BasePart,
+	solda: Weld,
+	def: Config.Peca,
+	offset: CFrame,
+	tween: { Tween },
+	parte: BasePart, -- a parte do corpo onde está presa
+	parteBase: Vector3, -- o Size dela ao nascer (escala 1): a escala do corpo em cada eixo = Size / parteBase
 }
 
-function Corpo.aplicar(personagem: Model, fracoes: { [string]: number }, pump: { [string]: number })
-	-- a altura acompanha só as pernas (sem contar o pump)
-	local soma = 0
-	for _, musculo in Corpo.MUSCULOS_PERNA do
-		soma += fracoes[musculo] or 0
+-- peças de cada personagem, por grupo
+local pecasDe: { [Model]: { [string]: { Estado } } } = setmetatable({}, { __mode = "k" }) :: any
+local progressoDe: { [Model]: { [string]: number } } = setmetatable({}, { __mode = "k" }) :: any
+
+-- tamanho: do mínimo até 1 (o "tamanho" do config) no meio do caminho, e de 1 até o máximo no fim
+local function escala(def: Config.Peca, p: number): number
+	local mn = def.escalaMinima or Config.ESCALA_MINIMA
+	local mx = def.escalaMaxima or Config.ESCALA_MAXIMA
+	if p <= 0.5 then
+		return mn + (1 - mn) * p / 0.5
 	end
-	local alvo = 1 + Corpo.ALTURA_PERNAS * soma / #Corpo.MUSCULOS_PERNA
-	if math.abs(personagem:GetScale() - alvo) > 0.005 then
-		personagem:ScaleTo(alvo)
+	return 1 + (mx - 1) * (p - 0.5) / 0.5
+end
+
+-- posição do centro: começa mais para dentro do corpo, chega no offset no meio e se afasta um pouco no fim
+local function c0De(offset: CFrame, p: number): CFrame
+	local fator = if p <= 0.5
+		then Config.RECUO_INICIAL + (1 - Config.RECUO_INICIAL) * p / 0.5
+		else 1 + (Config.AFASTAR_NO_FIM - 1) * (p - 0.5) / 0.5
+	return CFrame.new(offset.Position * fator) * offset.Rotation
+end
+
+local function criarMusculos(personagem: Model)
+	local antiga = personagem:FindFirstChild("Musculos")
+	if antiga then
+		antiga:Destroy()
 	end
-	-- cada jogador lê estes valores e faz a pele crescer
-	for _, musculo in Musculos.LISTA do
-		local valor = (fracoes[musculo] or 0) + (pump[musculo] or 0) * PUMP_EXTRA
-		valor = math.floor(valor * 1000 + 0.5) / 1000
-		if personagem:GetAttribute("M_" .. musculo) ~= valor then
-			personagem:SetAttribute("M_" .. musculo, valor)
+	local pasta = Instance.new("Folder")
+	pasta.Name = "Musculos"
+	local porGrupo: { [string]: { Estado } } = {}
+	for _, grupo in Config.GRUPOS do
+		local lista: { Estado } = {}
+		for _, def in grupo.pecas do
+			local lados = if def.simetrico then { "Right", "Left" } else { "" }
+			for _, lado in lados do
+				local nomeParte = if def.simetrico and not PARTES_SEM_LADO[def.parte] then lado .. def.parte else def.parte
+				local parte = personagem:FindFirstChild(nomeParte)
+				if not parte or not parte:IsA("BasePart") then
+					warn(`[Corpo] parte {nomeParte} não existe no personagem (peça {def.nome})`)
+					continue
+				end
+				local esquerda = lado == "Left"
+				local nome = if lado == "" then def.nome elseif esquerda then def.nome .. "_E" else def.nome .. "_D"
+				local offset = if esquerda then espelhar(def.offset) else def.offset
+				local peca, importada = novaPeca(def, nome, esquerda)
+				if importada then
+					offset *= CFrame.Angles(0, math.pi, 0) -- desfaz o giro do Import 3D (o Size continua o mesmo)
+				end
+				peca.Name = nome
+				peca.Anchored = false
+				peca.CanCollide = false
+				peca.CanTouch = false
+				peca.CanQuery = false
+				peca.Massless = true
+				peca.Material = Enum.Material.SmoothPlastic
+				peca.Size = def.tamanho * escala(def, 0)
+				peca.Transparency = 1 -- progresso 0: não aparece
+				peca.Color = parte.Color -- a cor da parte onde está presa (pele ou short)
+				parte:GetPropertyChangedSignal("Color"):Connect(function()
+					peca.Color = parte.Color
+				end)
+				peca:SetAttribute("Grupo", grupo.id)
+				peca.CFrame = parte.CFrame * c0De(offset, 0)
+				local solda = Instance.new("Weld")
+				solda.Name = "Prender"
+				solda.Part0 = parte
+				solda.Part1 = peca
+				solda.C0 = c0De(offset, 0)
+				solda.Parent = peca
+				peca.Parent = pasta
+				table.insert(lista, {
+					peca = peca,
+					solda = solda,
+					def = def,
+					offset = offset,
+					tween = {},
+					parte = parte,
+					parteBase = parte.Size,
+				})
+			end
 		end
+		porGrupo[grupo.id] = lista
+	end
+	pasta.Parent = personagem
+	pecasDe[personagem] = porGrupo
+	progressoDe[personagem] = {}
+end
+
+-- Escala do corpo (largura, altura) pela média do progresso de todos os grupos: cresce mais para cima do que para
+-- os lados (fica alto e forte, não gordo). A cabeça não cresce (parece ainda mais forte).
+local function escalaDoCorpo(progressos: { [string]: number }): (number, number)
+	local soma = 0
+	for _, grupo in Config.GRUPOS do
+		soma += progressos[grupo.id] or 0
+	end
+	local m = soma / #Config.GRUPOS
+	return 1 + Config.CRESCER_LARGURA * m, 1 + Config.CRESCER_ALTURA * m
+end
+
+local ESCALAS_LARGURA = { "BodyWidthScale", "BodyDepthScale" }
+
+local function escalaAtual(humanoid: Humanoid, nome: string): NumberValue?
+	local v = humanoid:FindFirstChild(nome)
+	return if v and v:IsA("NumberValue") then v else nil
+end
+
+local function aplicarGrupo(personagem: Model, estados: { Estado }, p: number, instantaneo: boolean?)
+	local info = TweenInfo.new(Config.TEMPO_CRESCER, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	for _, e in estados do
+		for _, t in e.tween do
+			t:Cancel()
+		end
+		e.tween = {}
+		local s = e.parte.Size / e.parteBase -- quanto a parte do corpo está escalada em cada eixo
+		local tamanho = e.def.tamanho * escala(e.def, p) * s
+		local c0 = c0De(e.offset, p)
+		c0 = CFrame.new(c0.Position * s) * c0.Rotation
+		if p > 0 then
+			e.peca.Transparency = 0
+		end
+		if instantaneo then
+			e.peca.Size = tamanho
+			e.solda.C0 = c0
+			e.peca.Transparency = if p > 0 then 0 else 1
+		else
+			local t1 = TweenService:Create(e.peca, info, { Size = tamanho })
+			local t2 = TweenService:Create(e.solda, info, { C0 = c0 })
+			if p <= 0 then
+				t1.Completed:Once(function(estado)
+					if estado == Enum.PlaybackState.Completed then
+						e.peca.Transparency = 1 -- encolheu até o fim: some de novo
+					end
+				end)
+			end
+			t1:Play()
+			t2:Play()
+			e.tween = { t1, t2 }
+		end
+	end
+end
+
+local refazendo: { [Model]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+
+-- Faz o músculo do grupo ir até o progresso (0 a 1), animando. "instantaneo" = sem animação (ao nascer).
+-- O corpo todo também cresce (mais em altura) conforme a média dos grupos.
+function Corpo.AtualizarMusculo(player: Player, grupo: string, progresso: number, instantaneo: boolean?)
+	local personagem = player.Character
+	local porGrupo = personagem and pecasDe[personagem]
+	local estados = porGrupo and porGrupo[grupo]
+	if not personagem or not porGrupo or not estados then
+		return
+	end
+	local p = math.clamp(if progresso == progresso then progresso else 0, 0, 1)
+	p = math.floor(p * 1000 + 0.5) / 1000
+	local progressos = progressoDe[personagem]
+	if progressos[grupo] == p and not instantaneo then
+		return
+	end
+	progressos[grupo] = p
+	local largura, altura = escalaDoCorpo(progressos)
+	local humanoid = personagem:FindFirstChildOfClass("Humanoid")
+	local vAltura = humanoid and escalaAtual(humanoid, "BodyHeightScale")
+	if humanoid and vAltura and math.abs(vAltura.Value - altura) > 0.002 then
+		-- o Humanoid reescala as partes do corpo sozinho quando esses valores mudam
+		vAltura.Value = altura
+		for _, nome in ESCALAS_LARGURA do
+			local v = escalaAtual(humanoid, nome)
+			if v then
+				v.Value = largura
+			end
+		end
+		-- as partes mudam de tamanho logo depois: aí refaz todos os grupos na escala nova (os tweens que estavam
+		-- andando miravam a escala antiga). Vários grupos mudando juntos = um refazer só.
+		if not refazendo[personagem] then
+			refazendo[personagem] = true
+			task.delay(0.05, function()
+				refazendo[personagem] = nil
+				for id, outros in porGrupo do
+					aplicarGrupo(personagem, outros, progressos[id] or 0, instantaneo)
+				end
+			end)
+		end
+	elseif not refazendo[personagem] then
+		aplicarGrupo(personagem, estados, p, instantaneo)
+	end
+end
+
+-- Quando o personagem nasce: veste o avatar padrão e cria os músculos (escondidos; o main aplica o progresso).
+function Corpo.preparar(player: Player, personagem: Model)
+	local humanoid = personagem:WaitForChild("Humanoid", 10)
+	personagem:WaitForChild("UpperTorso", 10)
+	if not humanoid or not humanoid:IsA("Humanoid") then
+		return
+	end
+	if not personagem:IsDescendantOf(workspace) then
+		personagem.AncestryChanged:Wait()
+	end
+	local ok, erro = pcall(function()
+		humanoid:ApplyDescription(descricaoPadrao())
+	end)
+	if not ok then
+		warn("[Corpo] não deu para vestir o avatar padrão:", erro)
+	end
+	local short = Config.AVATAR.corShort
+	local quadril = personagem:FindFirstChild("LowerTorso")
+	if short and quadril and quadril:IsA("BasePart") then
+		quadril.Color = short
+	end
+	if player.Character == personagem then
+		criarMusculos(personagem)
 	end
 end
 
 Players.PlayerRemoving:Connect(function(player: Player)
-	descricoes[player.UserId] = nil
+	if player.Character then
+		pecasDe[player.Character] = nil
+		progressoDe[player.Character] = nil
+	end
 end)
 
 return Corpo

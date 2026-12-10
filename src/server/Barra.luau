@@ -141,7 +141,7 @@ local function sair(apoio: BasePart)
 		end
 		if raiz and humanoid then
 			local destino: CFrame
-			if estacao.exercicio == "Supino" or estacao.sentado then
+			if estacao.exercicio == "Supino" or estacao.sentado or estacao.deitado or estacao.continuo then
 				-- de pé no chão, ao lado do banco, olhando para ele
 				local lado = (apoio.CFrame * CFrame.new(-(apoio.Size.X / 2 + 2), 0, 0)).Position
 				destino = dePe(personagem, humanoid, raiz, lado, apoio.Position - lado, { personagem })
@@ -185,12 +185,22 @@ local function lugar(estacao: any, personagem: Model, humanoid: Humanoid, raiz: 
 		local quadril = Vector3.new(apoio.Position.X, apoio.Position.Y + apoio.Size.Y / 2 + 0.3 * escala, apoio.Position.Z)
 		return CFrame.fromMatrix(quadril + cima * 1.2 * escala, Vector3.xAxis, cima)
 	end
+	if estacao.deitado then
+		-- de bruços na maca, cabeça para a torre (-Z) e os joelhos na ponta da maca (+Z), rosto para baixo
+		local topo = apoio.Position.Y + apoio.Size.Y / 2
+		local pos = Vector3.new(apoio.Position.X, topo + MEIA_ESPESSURA * escala, apoio.Position.Z + apoio.Size.Z / 2 - 2.0 * escala)
+		return CFrame.fromMatrix(pos, Vector3.xAxis, Vector3.new(0, 0, -1))
+	end
 	if estacao.sentado then
-		-- sentado no assento, olhando para -Z: a raiz fica na altura de quem está em pé em cima do assento e a
-		-- animação (barra.client) desce o quadril até encostar no assento
+		-- sentado no assento, olhando para -Z (ou para "olhar"): a raiz fica na altura de quem está em pé em
+		-- cima do assento e a animação (barra.client) desce o quadril até encostar no assento
 		local topo = apoio.Position.Y + apoio.Size.Y / 2
 		local pos = Vector3.new(apoio.Position.X, topo + humanoid.HipHeight + raiz.Size.Y / 2, apoio.Position.Z)
-		return CFrame.lookAt(pos, pos + Vector3.new(0, 0, -1))
+		return CFrame.lookAt(pos, pos + (estacao.olhar or Vector3.new(0, 0, -1)))
+	end
+	if estacao.pe then
+		-- máquinas em pé (tríceps na polia, panturrilha): no lugar marcado, de frente para a torre
+		return dePe(personagem, humanoid, raiz, estacao.pe, estacao.olhar or Vector3.new(0, 0, -1), { personagem, estacao.barra })
 	end
 	if estacao.exercicio == "RoscaBarra" then
 		-- em pé na frente da prateleira / do suporte (que fica em -Z), olhando para ele
@@ -267,8 +277,10 @@ function Barra.usar(player: Player, estacao: any): boolean
 		local tempos = TemposBarra[estacao.exercicio]
 		local agora = os.clock()
 		uso.ultima = agora
-		-- ainda pegando / tirando a barra do suporte, ou no meio da repetição anterior: não conta
-		if agora - uso.entrouEm < tempos.PRONTO - 0.15 or agora - uso.ultimaRep < tempos.REPETICAO * uso.lento - 0.15 then
+		-- ainda pegando / tirando a barra do suporte, ou no meio da repetição anterior: não conta (na esteira
+		-- quem marca o ritmo é o laço lá embaixo, pela velocidade)
+		local meio = not estacao.continuo and agora - uso.ultimaRep < tempos.REPETICAO * uso.lento - 0.15
+		if agora - uso.entrouEm < tempos.PRONTO - 0.15 or meio then
 			return false
 		end
 		uso.ultimaRep = agora
@@ -323,7 +335,7 @@ end)
 eventoRep.OnServerEvent:Connect(function(player: Player)
 	local apoio = apoioDe[player]
 	local uso = apoio and usos[apoio]
-	if uso and Barra.aoRepetir then
+	if uso and Barra.aoRepetir and not uso.estacao.continuo then -- na esteira o clique não faz nada
 		Barra.aoRepetir(player, uso.estacao)
 	end
 end)
@@ -334,6 +346,24 @@ Players.PlayerRemoving:Connect(function(player: Player)
 		sair(apoio)
 	end
 	escolhas[player] = nil
+end)
+
+-- Esteira: enquanto ele corre, conta uma vez a cada CORRIDA_PASSO / velocidade segundos (4 km/h: 2,25 s;
+-- 15 km/h: 0,6 s, o limite do main.server)
+local CORRIDA_PASSO = 9
+task.spawn(function()
+	while true do
+		task.wait(0.1)
+		local agora = os.clock()
+		for _, uso in usos do
+			local estacao = uso.estacao
+			local tempos = TemposBarra[estacao.exercicio]
+			if estacao.continuo and Barra.aoRepetir and agora - uso.entrouEm >= tempos.PRONTO
+				and agora - uso.ultimaRep >= CORRIDA_PASSO / (uso.kg or 8) then
+				Barra.aoRepetir(uso.player, estacao)
+			end
+		end
+	end
 end)
 
 task.spawn(function()

@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local Musculos = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Musculos"))
+local MusculosConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("MusculosConfig"))
 
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
@@ -20,7 +21,7 @@ local painel = Instance.new("Frame")
 painel.Name = "Painel"
 painel.AnchorPoint = Vector2.new(0, 1)
 painel.Position = UDim2.new(0, 16, 1, -16)
-painel.Size = UDim2.fromOffset(260, 40 + #Musculos.CATEGORIAS * 44)
+painel.Size = UDim2.fromOffset(240, 40 + #MusculosConfig.GRUPOS * 34)
 painel.BackgroundColor3 = Color3.fromRGB(20, 20, 24)
 painel.BackgroundTransparency = 0.25
 painel.Parent = tela
@@ -85,25 +86,25 @@ local function popup(texto: string, cor: Color3)
 	tween:Play()
 end
 
-for ordem, categoria in Musculos.CATEGORIAS do
+for ordem, categoria in MusculosConfig.GRUPOS do
 	local linha = Instance.new("Frame")
-	linha.Size = UDim2.new(1, 0, 0, 38)
+	linha.Size = UDim2.new(1, 0, 0, 28)
 	linha.BackgroundTransparency = 1
 	linha.LayoutOrder = ordem
 	linha.Parent = painel
 
 	local nome = Instance.new("TextLabel")
-	nome.Size = UDim2.new(1, 0, 0, 18)
+	nome.Size = UDim2.new(1, 0, 0, 15)
 	nome.BackgroundTransparency = 1
 	nome.Font = Enum.Font.GothamBold
-	nome.TextSize = 15
+	nome.TextSize = 13
 	nome.TextColor3 = Color3.new(1, 1, 1)
 	nome.TextXAlignment = Enum.TextXAlignment.Left
 	nome.Parent = linha
 
 	local fundoBarra = Instance.new("Frame")
-	fundoBarra.Position = UDim2.fromOffset(0, 22)
-	fundoBarra.Size = UDim2.new(1, 0, 0, 10)
+	fundoBarra.Position = UDim2.fromOffset(0, 18)
+	fundoBarra.Size = UDim2.new(1, 0, 0, 7)
 	fundoBarra.BackgroundColor3 = Color3.fromRGB(60, 60, 66)
 	fundoBarra.BorderSizePixel = 0
 	fundoBarra.Parent = linha
@@ -120,21 +121,16 @@ for ordem, categoria in Musculos.CATEGORIAS do
 	cantoBarra.CornerRadius = UDim.new(1, 0)
 	cantoBarra.Parent = barra
 
-	-- O nível da categoria é a média de todas as cabeças de músculo dela.
+	-- o progresso do grupo (0 a 1) vem do servidor (src/server/main.server.luau)
+	local atributo = MusculosConfig.atributo(categoria.id)
 	local function atualizar()
-		local soma = 0
-		for _, musculo in categoria.musculos do
-			local valor = player:GetAttribute(Musculos.atributo(musculo))
-			soma += Musculos.fracao(if type(valor) == "number" then valor else 0)
-		end
-		local fracao = soma / #categoria.musculos
-		nome.Text = `{categoria.nome}  ·  Nv {Musculos.nivelDaFracao(fracao)}`
+		local valor = player:GetAttribute(atributo)
+		local fracao = if type(valor) == "number" then math.clamp(valor, 0, 1) else 0
+		nome.Text = `{categoria.nome}  {math.floor(fracao * 100 + 0.5)}%`
 		TweenService:Create(barra, TweenInfo.new(0.25), { Size = UDim2.fromScale(fracao, 1) }):Play()
 	end
 	atualizar()
-	for _, musculo in categoria.musculos do
-		player:GetAttributeChangedSignal(Musculos.atributo(musculo)):Connect(atualizar)
-	end
+	player:GetAttributeChangedSignal(atributo):Connect(atualizar)
 end
 
 -- "+1 Supino" a cada repetição
@@ -153,7 +149,7 @@ end)
 tela.Parent = playerGui
 
 -- PAINEL DE TESTE DOS MÚSCULOS (só aparece no Studio)
--- Clique para ver cada região em 0%, 50%, 100% e 200%. Gire a câmera para ver de frente, de lado e de costas.
+-- Clique para ver cada grupo em 0%, 50% e 100%. Gire a câmera para ver de frente, de lado e de costas.
 task.spawn(function()
 	if not game:GetService("RunService"):IsStudio() then
 		return
@@ -168,12 +164,12 @@ task.spawn(function()
 	local caixa = Instance.new("Frame")
 	caixa.AnchorPoint = Vector2.new(1, 0)
 	caixa.Position = UDim2.new(1, -12, 0, 60)
-	caixa.Size = UDim2.fromOffset(290, 290)
+	caixa.Size = UDim2.fromOffset(250, 13 * 26 + 30)
 	caixa.BackgroundColor3 = Color3.fromRGB(20, 20, 24)
 	caixa.BackgroundTransparency = 0.25
 	caixa.Parent = gui
 	local grade = Instance.new("UIGridLayout")
-	grade.CellSize = UDim2.fromOffset(52, 28)
+	grade.CellSize = UDim2.fromOffset(58, 22)
 	grade.CellPadding = UDim2.fromOffset(4, 4)
 	grade.SortOrder = Enum.SortOrder.LayoutOrder
 	grade.Parent = caixa
@@ -193,10 +189,14 @@ task.spawn(function()
 			(b :: any).Activated:Connect(aoClicar)
 		end
 	end
-	for _, regiao in Musculos.ORDEM_TESTE do
+	local regioes = { "Todos" }
+	for _, grupo in MusculosConfig.GRUPOS do
+		table.insert(regioes, grupo.id)
+	end
+	for _, regiao in regioes do
 		botao(regiao, Color3.new(), nil)
 		local corBotao = if regiao == "Todos" then Color3.fromRGB(170, 90, 30) else Color3.fromRGB(60, 90, 160)
-		for _, valor in { 0, 0.5, 1, 2 } do
+		for _, valor in { 0, 0.5, 1 } do
 			botao(`{valor * 100}%`, corBotao, function()
 				evento:FireServer(regiao, valor)
 			end)

@@ -47,6 +47,16 @@ local Tempos: { [string]: Tempos } = {
 	TentarHalter = tempos({ PEGAR = 0.7, SEGURAR = 0.2, TIRAR = 1.2, DESCER = 0, EMBAIXO = 0, SUBIR = 0 }),
 	RoscaBarra = tempos({ PEGAR = 0.8, SEGURAR = 0.3, TIRAR = 1.0, DESCER = 0.6, EMBAIXO = 0.15, SUBIR = 0.8 }),
 	RoscaScott = tempos({ PEGAR = 0.8, SEGURAR = 0.3, TIRAR = 0.5, DESCER = 0.6, EMBAIXO = 0.15, SUBIR = 0.8 }),
+	-- máquinas de pilha: PEGAR o pegador parado, TIRAR = levar até o começo; na repetição DESCER = o movimento
+	-- (puxar, empurrar, dobrar, subir), EMBAIXO = segura no fim, SUBIR = volta devagar
+	Puxada = tempos({ PEGAR = 0.9, SEGURAR = 0.3, TIRAR = 0.6, DESCER = 0.6, EMBAIXO = 0.15, SUBIR = 0.8 }),
+	Desenvolvimento = tempos({ PEGAR = 0.7, SEGURAR = 0.2, TIRAR = 0.5, DESCER = 0.6, EMBAIXO = 0.1, SUBIR = 0.7 }),
+	TricepsPolia = tempos({ PEGAR = 0.7, SEGURAR = 0.2, TIRAR = 0.6, DESCER = 0.5, EMBAIXO = 0.15, SUBIR = 0.7 }),
+	MesaFlexora = tempos({ PEGAR = 0.6, SEGURAR = 0.2, TIRAR = 0.4, DESCER = 0.6, EMBAIXO = 0.15, SUBIR = 0.7 }),
+	Abdominal = tempos({ PEGAR = 0.6, SEGURAR = 0.2, TIRAR = 0.4, DESCER = 0.6, EMBAIXO = 0.2, SUBIR = 0.6 }),
+	Panturrilha = tempos({ PEGAR = 0.6, SEGURAR = 0.2, TIRAR = 0.4, DESCER = 0.5, EMBAIXO = 0.2, SUBIR = 0.5 }),
+	-- esteira: TIRAR = a lona acelera e ele começa a andar/correr; depois conta sozinho (src/server/Barra.luau)
+	Corrida = tempos({ PEGAR = 0.3, SEGURAR = 0, TIRAR = 1.2, DESCER = 0.3, EMBAIXO = 0, SUBIR = 0.3 }),
 }
 
 return Tempos

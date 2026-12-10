@@ -28,46 +28,55 @@ Edite os arquivos em `src/` no seu editor: o Studio atualiza sozinho enquanto o 
 
 ## O jogo: Academia
 
-- `src/server/Academia.luau` → constrói a academia e os 9 aparelhos (aparece quando você aperta **Play**)
-- `src/server/Corpo.luau` → corpo do personagem: tira as roupas, usa a cor de pele e a cabeça do avatar e faz os músculos crescerem
+- `src/server/Academia.luau` → constrói a sala e os aparelhos (aparece quando você aperta **Play**)
+- `src/server/Ambiente.luau` → decoração: jardim com a oliveira, escada e mezanino, recepção, esteiras, pedestal do supino de ouro, enfeites
+- `src/server/Pecas.luau` → medidas da sala (`W`, `D`, `ALTURA`), cores e as funções que criam as peças
+- `src/client/folhas.client.luau` → folhas caindo da oliveira (só na tela de cada jogador)
+- `src/server/Corpo.luau` → todo jogador nasce com o avatar padrão do Roblox; cria, prende e faz crescer as peças de músculo
+- `src/shared/MusculosConfig.luau` → **configuração dos músculos**: grupos, peças, onde prendem, tamanho, escala mín/máx, MeshId/TextureID
 - `src/server/Dados.luau` → salva o progresso de cada jogador
 - `src/server/main.server.luau` → liga tudo e cuida do treino
 - `src/shared/Musculos.luau` → regras: lista de músculos, o que cada aparelho treina, velocidade de crescimento
-- `src/client/main.client.luau` → tela com os níveis
-- `src/client/pele.client.luau` → faz a pele crescer onde tem músculo (EditableMesh)
-- `src/shared/MusculosPele.luau` → dados da pele que cresce (gerado, não editar)
-- `assets/corpo.glb` → corpo R15 com ossos, o mapa de fibras e a textura de cor do short (é o StarterCharacter)
-- `assets/corpo_cor.png` → a textura de cor (pele branca = cor do jogador; o short vermelho com cós e frisos dourados)
+- `src/client/main.client.luau` → tela com o progresso (%) de cada grupo
+- `assets/corpo.glb` e o resto de `assets/` / `tools/tronco/` → o corpo antigo (pele que se deformava), não é mais usado
 - `assets/corpo_niveis.npz` → a mesma malha no 0%, 50% e 100% (guardada para não precisar do Blender)
 - `tools/tronco/` → o corpo esculpido por código (veja "Mudar o corpo" abaixo); as mãos em `tools/tronco/mao.py`
 
 ### Como os músculos funcionam
 
-O personagem nasce com corpo de pessoa comum (0%). Cada região (peito, ombros, braços, costas,
-abdômen, glúteo, coxas, panturrilhas) cresce com o próprio treino: passa pelo corpo de 50% e chega
-no de 100% esculpidos em `tools/tronco/tronco.py`, e depois do 100% continua crescendo com a mesma
-forma. Só treinar perna deixa o personagem mais alto (`Corpo.ALTURA_PERNAS`). As fibras são um mapa
-de relevo (SurfaceAppearance) que aparece quando a parte já cresceu um pouco.
-Como é a própria pele (com os ossos dela), nada se separa quando ele anda.
+Todo jogador nasce com o **avatar padrão R15 do Roblox** (corpo bloco, uma cor de pele; o short é opcional:
+`AVATAR` em `src/shared/MusculosConfig.luau`). O avatar de cada um é ignorado.
 
-As mãos têm cinco dedos e fecham de verdade em volta da barra: a pele de cada mão guarda o caminho da
-mão aberta até a fechada (`tools/tronco/mao.py`), e a animação dos aparelhos fecha os dedos com os
-atributos `PegadaRight`/`PegadaLeft` (0 a 1) do personagem. O short é pintado na textura de cor
-(`SHORT` em `tools/tronco/gerar_jogo.py`: altura do cós, da barra, a fenda do lado e as cores).
+Cada grupo muscular (Peitoral, Costas, Ombros, Bíceps, Tríceps, Antebraços, Abdômen, Glúteos, Quadríceps,
+Posteriores, Panturrilhas) é feito de **peças fixas** (um MeshPart por peça e lado), presas na parte do corpo com
+um Weld: acompanham as animações. Cada peça começa pequena e **escondida dentro do corpo** (no 0% nem aparece) e
+cresce até o tamanho final, saindo de dentro para fora (o centro também anda do meio do corpo até o `offset`).
+O crescimento é animado (TweenService). Tudo é feito pelo servidor dentro do personagem, então todo mundo vê o
+físico de todo mundo, e é refeito quando o personagem renasce.
 
-Isso usa EditableMesh: no Studio ligue **Game Settings > Security > Allow Mesh / Image APIs**
-(o jogo precisa estar publicado). O Output mostra `[Pele] pele pronta em 14 partes`.
+O progresso de cada grupo (0 a 1, o "%" da tela) é a média das cabeças de músculo dele (`musculos` no config),
+que ganham pontos com o treino (`Musculos.EXERCICIOS`) e são salvas no DataStore. Função:
+`Corpo.AtualizarMusculo(player, grupo, progresso)`.
 
-### Colocar o corpo e os músculos no jogo (só uma vez, ou quando eles mudarem)
+**Hoje cada músculo é montado com várias peças lisas**, uma por cabeça, no formato e na posição da anatomia real
+(peitoral clavicular e esternal, 6 gomos do abdômen, 3 porções do deltoide, tríceps em ferradura, 4 do
+quadríceps, 2 cabeças da panturrilha etc.; são 72 peças). Para colocar os seus modelos anatômicos:
+1. Modele cada músculo no Blender/ZBrush já na proporção do avatar R15 padrão (até 20.000 triângulos, pivô
+   no centro do músculo, bordas um pouco sobrepostas com as vizinhas) e importe pelo Asset Manager.
+2. **Jeito simples:** cole o MeshId e o TextureID na peça em `MusculosConfig.luau` (`meshId = "rbxassetid://..."`,
+   `textureId = ...`; para o lado esquerdo diferente, `meshIdEsquerda`/`textureIdEsquerda`). Ajuste `tamanho`
+   para o Size do mesh.
+3. **Com normal map (fibras e veias):** crie a pasta **ServerStorage > ModelosMusculos** no Studio e coloque o
+   MeshPart pronto (com a SurfaceAppearance em TintMask) com o nome da peça: `Biceps_D`, `Biceps_E` ou só
+   `Biceps`. Ele tem prioridade sobre o `meshId` (o Roblox não deixa script colocar normal map).
+4. Ajuste `offset` (onde fica o centro no tamanho máximo e o giro), `escalaMinima` (tem que ficar dentro do
+   corpo) e `escalaMaxima`. Os valores gerais estão em `ESCALA_MINIMA`, `ESCALA_MAXIMA`, `RECUO_INICIAL` e
+   `TEMPO_CRESCER`. Teste com o painel do Studio (abaixo).
 
-1. Apague o **StarterPlayer > StarterCharacter** antigo (e o **ServerStorage > Musculos**, se existir).
-2. Corpo: aba **Home** > **Import 3D** > escolha `~/Documentos/roblox-game/assets/corpo.glb`.
-   Confira **Rig Type = R15** e **Studs**, clique em **Import**. Renomeie o modelo para `StarterCharacter`
-   e arraste para dentro de **StarterPlayer**.
-3. Salve (**Ctrl+S**) e aperte **Play**.
+O corpo antigo (StarterCharacter) é guardado sozinho em **ServerStorage > StarterCharacter_Antigo** quando o
+jogo começa; pode apagar ele do **StarterPlayer** no Studio.
 
-Para treinar: chegue perto de um aparelho e segure **E**. A região que está sendo treinada brilha verde
-a cada repetição. No **supino** o primeiro **E** deita no banco: as duas mãos sobem e seguram a barra parada
+Para treinar: chegue perto de um aparelho e segure **E**. No **supino** o primeiro **E** deita no banco: as duas mãos sobem e seguram a barra parada
 no suporte e depois tiram a barra até em cima dos ombros. Daí em diante cada **clique** (ou **E**, ou toque na
 tela) é uma repetição: a barra desce até encostar no peito e sobe. **Espaço** levanta do banco.
 No **agachamento** é a mesma ideia: o primeiro **E** põe o jogador embaixo da barra, as mãos seguram a barra
@@ -96,26 +105,53 @@ da força, mais lenta e tremida fica a repetição (com metade da força é quas
 `src/shared/Pesos.luau`; o servidor confere tudo (`src/server/Barra.luau`).
 (`src/server/Barra.luau`, `src/client/barra.client.luau`; tempos em `src/shared/TemposBarra.luau`).
 
-A academia é um ginásio da Grécia antiga (`src/server/Academia.luau`; o tamanho da sala são `W` e `D` no começo do arquivo): mármore, colunas, pórtico, tochas
-e luz de fim de tarde. Dica: em **Lighting > Technology** escolha **Future** para as sombras das tochas.
-Prévia sem abrir o Studio: `sh tools/academia/ver.sh /tmp/academia` (precisa do `luau` e do Blender). Cada aparelho treina músculos diferentes
+A academia é um ginásio da Grécia antiga (`src/server/Academia.luau`; o tamanho da sala são `W`, `D` e `ALTURA` em
+`src/server/Pecas.luau`): mármore, colunas, pórtico, tochas e luz de fim de tarde, com os cantos do fundo
+chanfrados e um nicho redondo no meio do fundo. Como está montada (a entrada fica em +Z):
+
+- **Fundo** (de frente para os espelhos): 3 agachamentos, 3 supinos, 2 roscas com barra e 2 Scott; no nicho, o
+  **supino de ouro** num pedestal (barra e anilhas douradas com brilhinhos, holofote, tapete vermelho)
+- **Direita**: duas fileiras com as 6 máquinas de pilha (puxada, desenvolvimento, tríceps, flexora, abdominal,
+  panturrilha); mais à frente, 14 esteiras e a recepção (vazia) perto da porta
+- **Esquerda**: rack de halteres, banco ajustável, árvores de anilhas, kettlebells; na frente, a escada para o
+  mezanino (livre), com armários e toalhas embaixo
+- **Meio**: jardim com a oliveira embaixo da abertura do teto (as folhas caem) e o cantinho do alongamento
+- **Espaços livres** para aparelhos novos: as molduras de terracota no chão (dois à esquerda do jardim e um à
+  direita) e o mezanino
+
+**Máquinas de pilha** são montadas como as de verdade: a torre (colunas, cabeçote, guias e a pilha) é igual em
+todas; o cabo sai da placa de cima, passa pelas polias do cabeçote e vai até a peça que anda (o cabo da pilha
+encurta quando ela sobe). Puxada e tríceps são de cabo (braço em cima com a polia da ponta; o tríceps usa corda,
+uma ponta em cada mão). Desenvolvimento, abdominal, flexora e panturrilha são de alavanca: giram num eixo com
+mancais presos na estrutura (flexora: no joelho; abdominal: na cintura) e o cabo puxa um came. Elas funcionam como o Scott: o primeiro E senta (ou deita de bruços, ou fica em pé no lugar),
+as mãos pegam o pegador e cada clique é uma repetição, com as placas subindo até o pino. O pegador, o rolo ou as
+ombreiras e o cabo seguem o corpo de quem treina (servem para qualquer tamanho). Puxada: a barra desce até a
+frente do peito. Desenvolvimento: empurra os pegadores dos ombros para cima. Tríceps: cotovelos parados,
+estica os braços para baixo. Mesa flexora: de bruços, dobra os joelhos com o rolo atrás do tornozelo.
+Abdominal: enrola o tronco para a frente. Panturrilha: sobe na ponta dos pés com as ombreiras nos ombros.
+Ao pegar, a mão anda em linha reta até o pegador (os braços nunca cruzam); os assentos ficam na altura do Scott
+e o quadril encosta pela grossura da coxa.
+
+**Esteira**: E sobe na lona; ele caminha (até 7 km/h) ou corre, com o ritmo, os braços e a passada da técnica
+de corrida, e o pé mais baixo sempre pisando na lona. O treino conta sozinho enquanto corre (mais rápido = mais
+vezes por segundo, `Barra.luau`); o painel de − e + muda a velocidade (km/h). Espaço sai. As faixas da lona
+andam para trás em cada tela.
+Código: `construirMaquina` (`src/server/Academia.luau`), `posarMaquina` (`src/client/barra.client.luau`),
+tempos em `src/shared/TemposBarra.luau` e pesos em `src/shared/Pesos.luau`.
+
+Aparelho repetido precisa de um nome de modelo único (`Supino2`, `Puxada2`...): a animação acha as peças pelo
+nome do modelo. Para ficar leve, enfeite não colide nem recebe clique e peça pequena não faz sombra
+(`Pecas.enfeite`); as tochas e luminárias não fazem sombra (só o sol e o holofote do supino de ouro).
+Dica: em **Lighting > Technology** escolha **Future**.
+Prévia sem abrir o Studio: `sh tools/academia/ver.sh /tmp/academia` (precisa do `luau` e do Blender; está
+desatualizada: ainda não conhece `Pecas` e `Ambiente`). Cada aparelho treina músculos diferentes
 (a lista está em `src/shared/Musculos.luau`).
 
 Para o progresso ser salvo no Studio: publique o jogo (**File > Publish to Roblox**) e ligue
 **Game Settings > Security > Enable Studio Access to API Services**.
 
 ## Testar o crescimento
-- No Studio, aperte Play: aparece um painel no canto direito. Clique em 0%, 50%, 100% ou 200% de cada região
-  e gire a câmera para ver de frente, de lado e de costas. "Todos" mexe em todos os músculos de uma vez.
+- No Studio, aperte Play: aparece um painel no canto direito. Clique em 0%, 50% ou 100% de cada grupo
+  e gire a câmera para ver de frente, de lado e de costas. "Todos" mexe em todos os grupos de uma vez.
   "Real" volta ao seu progresso de verdade.
-- Mudar o corpo (precisa do Blender: `python3 -m venv /opt/bpy-venv && /opt/bpy-venv/bin/pip install bpy`):
-  1. `python3 -I tools/tronco/tronco.py /tmp/c0.npz 0` e `python3 -I tools/tronco/tronco.py /tmp/c50.npz 0.5`
-  2. `/opt/bpy-venv/bin/python -I tools/tronco/blender_tronco.py /tmp/c0.npz /tmp/b0 14000 --sem-fotos` (malha em quadrados)
-  3. `python3 -I tools/tronco/niveis.py /tmp/b0_retopo.npz assets/corpo_niveis.npz 0` (mesma malha no 50% e no 100%)
-  4. `/opt/bpy-venv/bin/python -I tools/tronco/blender_assar.py assets/corpo_niveis.npz /tmp/c50.npz assets/corpo_fibras.png`
-  5. `python3 -I tools/tronco/gerar_jogo.py assets/corpo_niveis.npz assets/corpo_fibras.png assets/corpo.glb`
-  6. Fotos de conferência: `/opt/bpy-venv/bin/python -I tools/tronco/blender_jogo.py assets/corpo.glb /tmp/jogo [--pose]`
-  Depois importe o `corpo.glb` de novo. Regiões e partes do R15: `tools/tronco/gerar_jogo.py`.
-- Não há limite: depois do 100% o músculo continua crescendo devagar (`Musculos.CRESCIMENTO_SEM_FIM`).
-- Velocidade, máximo e curva de cada músculo: `Musculos.PROGRESSAO` em `src/shared/Musculos.luau` (não precisa reimportar).
-- Imagens 0% / 50% / 100% / 200% / modelo, de frente, de lado e de costas: `python3 tools/ver_molde.py /tmp/ver.png`.
+- Velocidade de crescimento de cada cabeça de músculo: `Musculos.PROGRESSAO` e `PONTOS_PARA_CRESCER` em `src/shared/Musculos.luau`.
