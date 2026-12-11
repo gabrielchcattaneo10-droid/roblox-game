@@ -65,6 +65,17 @@ local function publicar(player: Player)
 	end
 end
 
+-- pontos de regen de estamina dos acessórios equipados (soma dos "regen" do catálogo)
+function Economia.regen(player: Player): number
+	local perfil = Dados.obter(player)
+	local total = 0
+	for _, id in (if perfil then perfil.equipados else {}) do
+		local item = Loja.POR_ID[id]
+		total += if item and item.regen then item.regen else 0
+	end
+	return total
+end
+
 function Economia.tem(player: Player, id: string): boolean
 	local perfil = Dados.obter(player)
 	return perfil ~= nil and perfil.itens[id] == true

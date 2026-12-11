@@ -30,11 +30,22 @@ do
 		end
 	end
 end
--- a tela de carregamento (src/first/carregamento.client.luau) espera por isto
+-- a tela de carregamento (src/first/carregamento.client.luau) espera por isto: só fecha quando o cliente já
+-- recebeu todas as MapaPecas (peças, luzes, efeitos) da academia
+do
+	local mapa = Workspace:FindFirstChild("Academia")
+	-- Persistent: com StreamingEnabled o mapa inteiro vai para o cliente (não só o que está perto)
+	if mapa and mapa:IsA("Model") then
+		mapa.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
+	end
+	Workspace:SetAttribute("MapaPecas", if mapa then #mapa:GetDescendants() else 0)
+end
 Workspace:SetAttribute("MapaPronto", true)
 
 local Dados = require(pasta:WaitForChild("Dados"))
 local Barra = require(pasta:WaitForChild("Barra"))
+local Pesos = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Pesos"))
+local TemposBarra = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("TemposBarra"))
 local Halteres = require(pasta:WaitForChild("Halteres")) -- rack de halteres e banco ajustável (se liga sozinho)
 local Economia = require(pasta:WaitForChild("Economia"))
 local Musculos = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Musculos"))
@@ -114,7 +125,10 @@ local ESTAMINA_BASE = 100
 local ESTAMINA_CORRIDA = 3 -- recupera por passo contado na esteira
 local FOLEGO_POR_PASSO = 0.2 -- estamina máxima a mais por passo (1 a cada 5 passos)
 local FOLEGO_LIMITE = 400
+local REGEN_BASE = 2 -- estamina por segundo descansando (sem repetir, no aparelho ou fora); acessórios somam
+local DESCANSO = 2 -- segundos depois da última repetição para começar a recuperar
 local estamina: { [Player]: number } = {}
+local ultimoEsforco: { [Player]: number } = {}
 local falhando: { [Player]: boolean } = {}
 
 local function estaminaMax(player: Player): number
@@ -154,6 +168,12 @@ end
 -- nos músculos do exercício e avisa a tela e as missões. Devolve false se ele falhou (pesado demais ou sem
 -- estamina).
 local function contarRepeticao(player: Player, perfil: Dados.Perfil, personagem: Model, nome: string, dourado: boolean, aoFalhar: (string) -> ()): boolean
+	-- sem regen de estamina enquanto treina: os DESCANSO segundos só começam a contar quando a animação da
+	-- repetição termina (a mesma duração da tela: REPETICAO de TemposBarra x lentidão pelo peso, barra.client)
+	local tempos = TemposBarra[nome]
+	local d = personagem:GetAttribute("Dificuldade")
+	local duracao = if tempos then tempos.REPETICAO * (Pesos.dificuldade(if typeof(d) == "number" then d else 0)) else 0.6
+	ultimoEsforco[player] = os.clock() + duracao
 	local exercicio = Musculos.EXERCICIOS[nome]
 	if not exercicio then
 		return false
@@ -177,7 +197,7 @@ local function contarRepeticao(player: Player, perfil: Dados.Perfil, personagem:
 		return false
 	elseif folego < custoEstamina(relacao) then
 		mudarEstamina(player, 0)
-		aoFalhar("Sem estamina! Corra na esteira para recuperar.")
+		aoFalhar("Sem estamina! Descanse um pouco ou corra na esteira.")
 		return false
 	else
 		mudarEstamina(player, folego - custoEstamina(relacao))
@@ -263,6 +283,15 @@ for _, estacao in estacoes do
 	end)
 end
 
+-- A tela de carregamento espera "CorpoPronto" no personagem: avatar vestido, músculos criados E o progresso salvo
+-- já aplicado (os dados podem chegar antes ou depois do personagem, por isso é chamado nos dois lugares)
+local function marcarCorpoPronto(player: Player)
+	local personagem = player.Character
+	if personagem and personagem:GetAttribute("Preparado") and Dados.obter(player) then
+		personagem:SetAttribute("CorpoPronto", true)
+	end
+end
+
 -- Quando o personagem nasce (e quando renasce): avatar padrão e músculos no tamanho de agora
 local function prepararPersonagem(player: Player, personagem: Model)
 	local ok, erro = pcall(Corpo.preparar, player, personagem)
@@ -274,6 +303,8 @@ local function prepararPersonagem(player: Player, personagem: Model)
 		-- shortcut: os acessórios pegam o tamanho do corpo ao nascer; se ele crescer muito durante a vida, ficam
 		-- um pouco justos até renascer (refazer a cada repetição seria caro)
 		Economia.vestir(player)
+		personagem:SetAttribute("Preparado", true)
+		marcarCorpoPronto(player)
 	end
 end
 
@@ -302,6 +333,7 @@ Players.PlayerRemoving:Connect(function(player: Player)
 	ultimaRep[player] = nil
 	contadorReps[player] = nil
 	estamina[player] = nil
+	ultimoEsforco[player] = nil
 	falhando[player] = nil
 end)
 
@@ -310,6 +342,27 @@ Dados.aoCarregar(function(player: Player, perfil: Dados.Perfil)
 	atualizarCorpo(player, true)
 	Economia.carregou(player)
 	mudarEstamina(player, estaminaMax(player))
+	marcarCorpoPronto(player)
 end)
 
 Dados.iniciar()
+
+-- REGEN DE ESTAMINA: sem fazer repetição há DESCANSO segundos (mesmo parado no aparelho), recupera aos poucos;
+-- a próxima repetição para a recuperação e desconta normalmente
+-- (REGEN_BASE + pontos dos acessórios equipados, ver "regen" em src/shared/Loja.luau)
+task.spawn(function()
+	local PASSO = 0.5
+	while true do
+		task.wait(PASSO)
+		for player, atual in estamina do
+			local regen = REGEN_BASE + Economia.regen(player)
+			if player:GetAttribute("EstaminaRegen") ~= regen then
+				player:SetAttribute("EstaminaRegen", regen)
+			end
+			local descansando = os.clock() - (ultimoEsforco[player] or 0) >= DESCANSO
+			if descansando and atual < estaminaMax(player) then
+				mudarEstamina(player, atual + regen * PASSO)
+			end
+		end
+	end
+end)

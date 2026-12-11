@@ -485,11 +485,13 @@ local function construirSala(mapa: Model)
 	spawn.Anchored = true
 	spawn.Size = Vector3.new(8, 0.2, 6)
 	spawn.CFrame = CFrame.new(0, CHAO + 0.1, D - 8)
-	spawn.Color = CORES.pisoBorda
-	spawn.Material = Enum.Material.Slate
+	-- o tapete inicial: vermelho com borda de ouro, como o tapete principal que sai dele (Ambiente)
+	spawn.Color = Color3.fromRGB(130, 30, 30)
+	spawn.Material = Enum.Material.Fabric
 	spawn.Duration = 0
 	spawn.TopSurface = Enum.SurfaceType.Smooth
 	spawn.Parent = mapa
+	parte({ Name = "BordaEntrada", Size = Vector3.new(8.6, 0.18, 6.6), CFrame = CFrame.new(0, CHAO + 0.09, D - 8), Color = CORES.ouro, Material = Enum.Material.Fabric, CanCollide = false }, mapa)
 end
 
 -- Máquina com pilha de pesos, montada como as de verdade (tudo preso em alguma coisa, o cabo passa por polias):
@@ -954,18 +956,65 @@ end
 -- Banco ajustável: assento e encosto com dobradiça na parte de trás do assento. O encosto inclina conforme o
 -- exercício (Academia.inclinarBanco): 0° = deitado (supino reto), 35° = supino inclinado, 90° = sentado
 -- (rosca). Quem está com halteres na mão escolhe o exercício perto dele (src/server/Halteres.luau).
-local function construirBanco(mapa: Model, cx: number, cz: number)
+-- nome começa com "BancoAjustavel" (Halteres e barra.client procuram o mais perto por esse começo) e é único
+-- (a animação acha o banco pelo nome do modelo)
+local function construirBanco(mapa: Model, cx: number, cz: number, nome: string?)
 	local m = Instance.new("Model")
-	m.Name = "BancoAjustavel"
+	m.Name = nome or "BancoAjustavel"
 	m.Parent = mapa
 	local topo = CHAO + 1.4
-	parte({ Name = "Base", Size = Vector3.new(1.8, 0.2, 5.4), CFrame = CFrame.new(cx, CHAO + 0.1, cz + 1.6), Color = CORES.metal, Material = Enum.Material.Metal }, m)
-	parte({ Name = "PeAssento", Size = Vector3.new(0.4, 0.9, 0.4), CFrame = CFrame.new(cx, CHAO + 0.55, cz), Color = CORES.metal, Material = Enum.Material.Metal }, m)
-	parte({ Name = "PeEncosto", Size = Vector3.new(0.4, 0.8, 0.4), CFrame = CFrame.new(cx, CHAO + 0.6, cz + 3.6), Color = CORES.metal, Material = Enum.Material.Metal }, m)
-	parte({ Name = "Assento", Size = Vector3.new(1.6, 0.5, 1.6), CFrame = CFrame.new(cx, topo - 0.25, cz), Color = CORES.estofado, Material = Enum.Material.Fabric }, m)
-	local encosto = parte({ Name = "Encosto", Size = Vector3.new(1.6, 3.8, 0.4), CFrame = CFrame.new(cx, topo, cz + 0.8), Color = CORES.estofado, Material = Enum.Material.Fabric }, m)
+	local metal, cromado, borracha = CORES.metal, CORES.cromado, CORES.borracha
+	local MT = Enum.Material
+	local function tubo(nomeTubo: string, de: Vector3, ate: Vector3, grossura: number, cor: Color3)
+		local meio, comp = (de + ate) / 2, (ate - de).Magnitude
+		local cima = if math.abs((ate - de).Unit.Y) > 0.99 then Vector3.zAxis else Vector3.yAxis -- tubo em pé
+		return parte({ Name = nomeTubo, Size = Vector3.new(grossura, grossura, comp), CFrame = CFrame.lookAt(meio, ate, cima), Color = cor, Material = MT.Metal }, m)
+	end
+	-- estrutura: viga do meio, pés em T com ponteiras de borracha (o de trás com rodinhas para arrastar)
+	local zFrente, zTras, yViga = cz - 1.3, cz + 4.3, CHAO + 0.5
+	tubo("Viga", Vector3.new(cx, yViga, zFrente), Vector3.new(cx, yViga, zTras), 0.32, metal)
+	for k, z in { zFrente, zTras } do
+		parte({ Name = "Pe", Shape = Enum.PartType.Cylinder, Size = Vector3.new(2.2, 0.26, 0.26), CFrame = CFrame.new(cx, CHAO + 0.13, z), Color = metal, Material = MT.Metal }, m)
+		tubo("Montante", Vector3.new(cx, CHAO + 0.2, z), Vector3.new(cx, yViga, z + (if k == 1 then 0.25 else -0.25)), 0.26, metal)
+		for _, lado in { -1, 1 } do
+			if k == 1 then
+				enfeite({ Name = "Ponteira", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.22, 0.3, 0.3), CFrame = CFrame.new(cx + lado * 1.15, CHAO + 0.15, z), Color = borracha, Material = MT.Rubber }, m)
+			else
+				enfeite({ Name = "Rodinha", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.16, 0.42, 0.42), CFrame = CFrame.new(cx + lado * 1.2, CHAO + 0.21, z), Color = borracha, Material = MT.Rubber }, m)
+				enfeite({ Name = "Cubo", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.18, 0.16, 0.16), CFrame = CFrame.new(cx + lado * 1.2, CHAO + 0.21, z), Color = cromado, Material = MT.Metal }, m)
+			end
+		end
+	end
+	-- pegador na ponta de trás (para arrastar)
+	tubo("Pegador", Vector3.new(cx, yViga, zTras), Vector3.new(cx, yViga + 0.35, zTras + 0.5), 0.18, cromado)
+	-- assento: coluna, chapa e estofado de couro com costura dourada
+	tubo("PeAssento", Vector3.new(cx, yViga, cz), Vector3.new(cx, topo - 0.55, cz), 0.3, metal)
+	parte({ Name = "ChapaAssento", Size = Vector3.new(1.4, 0.08, 1.4), CFrame = CFrame.new(cx, topo - 0.54, cz), Color = Color3.fromRGB(40, 36, 34), Material = MT.Metal }, m)
+	parte({ Name = "Assento", Size = Vector3.new(1.6, 0.5, 1.6), CFrame = CFrame.new(cx, topo - 0.25, cz), Color = CORES.estofado, Material = MT.Leather }, m)
+	enfeite({ Name = "Costura", Size = Vector3.new(1.62, 0.04, 1.62), CFrame = CFrame.new(cx, topo - 0.12, cz), Color = CORES.ouro, Material = MT.Fabric }, m)
+	-- regulagem do encosto: trilho inclinado com os dentes e o apoio de trás
+	local r1, r2 = Vector3.new(cx, yViga + 0.1, cz + 1.6), Vector3.new(cx, topo - 0.35, cz + 3.6)
+	tubo("Regulagem", r1, r2, 0.22, metal)
+	for k = 1, 5 do
+		local p = r1:Lerp(r2, k / 6)
+		enfeite({ Name = "Dente", Size = Vector3.new(0.34, 0.08, 0.12), CFrame = CFrame.new(p + Vector3.new(0, 0.12, 0)), Color = cromado, Material = MT.Metal }, m)
+	end
+	tubo("PeEncosto", Vector3.new(cx, yViga, cz + 3.6), r2, 0.26, metal)
+	-- encosto: estofado de couro (gira na dobradiça: Academia.inclinarBanco); a chapa de trás e a costura vão
+	-- soldadas nele e giram junto
+	local encosto = parte({ Name = "Encosto", Size = Vector3.new(1.6, 3.8, 0.4), CFrame = CFrame.new(cx, topo, cz + 0.8), Color = CORES.estofado, Material = MT.Leather }, m)
 	encosto:SetAttribute("Dobradica", Vector3.new(cx, topo, cz + 0.8))
 	Academia.inclinarBanco(m, 90)
+	for _, info in {
+		{ "ChapaEncosto", Vector3.new(1.4, 3.6, 0.08), CFrame.new(0, 0, 0.24), Color3.fromRGB(40, 36, 34), MT.Metal },
+		{ "Costura", Vector3.new(1.62, 3.82, 0.04), CFrame.new(0, 0, -0.08), CORES.ouro, MT.Fabric },
+	} do
+		local p = enfeite({ Name = info[1], Size = info[2], CFrame = encosto.CFrame * info[3], Color = info[4], Material = info[5], Anchored = false, Massless = true }, m)
+		local solda = Instance.new("WeldConstraint")
+		solda.Part0 = encosto
+		solda.Part1 = p
+		solda.Parent = p
+	end
 	local prompt = criarPrompt(m, Vector3.new(cx, CHAO + 3, cz), "Banco")
 	prompt.Enabled = false -- o exercício é escolhido no menu (barra.client); o prompt só marca o lugar
 	luminaria(m, Vector3.new(cx, CHAO + 11, cz + 1))
@@ -1164,7 +1213,11 @@ function Academia.construir(): { Estacao }
 	end
 	-- canto dos halteres: o rack ao longo da parede da esquerda (de frente para +X) e o banco ajustável na frente
 	construirRackHalteres(mapa, CFrame.new(-(W - 16), 0, -10) * CFrame.Angles(0, math.pi / 2, 0))
+	-- bancos ajustáveis no piso de borracha dos pesos livres, em fila na frente do rack (14 studs entre eles)
 	construirBanco(mapa, -(W - 34), -14)
+	for i, z in { -28, 0, 14 } do
+		construirBanco(mapa, -(W - 34), z, "BancoAjustavel" .. (i + 1))
+	end
 	for _, estacao in estacoes do
 		Academia.mostrarPeso(estacao)
 	end

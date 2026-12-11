@@ -1936,11 +1936,31 @@ for _, opcao in { { "RoscaDireta", "Rosca direta" }, { "SupinoHalteres", "Supino
 end
 menuBanco.Parent = guiEu
 
+-- assentos dos bancos ajustáveis (BancoAjustavel, BancoAjustavel2, ...): procurados a cada 3 s, não a cada
+-- quadro (o mapa pode ainda estar chegando na primeira procura)
+local assentosBanco: { BasePart } = {}
+local procurouBancos = -math.huge
 RunService.Heartbeat:Connect(function()
 	local personagem = eu.Character
 	local raiz = personagem and parte(personagem, "HumanoidRootPart")
-	local academia = Workspace:FindFirstChild("Academia")
-	local assento = parte(academia and academia:FindFirstChild("BancoAjustavel"), "Assento")
+	if os.clock() - procurouBancos > 3 then
+		procurouBancos = os.clock()
+		table.clear(assentosBanco)
+		local academia = Workspace:FindFirstChild("Academia")
+		for _, filho in (if academia then academia:GetChildren() else {}) do
+			local a = if string.sub(filho.Name, 1, 14) == "BancoAjustavel" then parte(filho, "Assento") else nil
+			if a then
+				table.insert(assentosBanco, a)
+			end
+		end
+	end
+	-- o mais perto
+	local assento: BasePart? = nil
+	for _, a in (if raiz then assentosBanco else {}) do
+		if raiz and (not assento or (a.Position - raiz.Position).Magnitude < (assento.Position - raiz.Position).Magnitude) then
+			assento = a
+		end
+	end
 	menuBanco.Enabled = personagem ~= nil and raiz ~= nil and assento ~= nil
 		and personagem:GetAttribute("ParHalter") ~= nil and not personagem:GetAttribute("Exercicio")
 		and (raiz.Position - assento.Position).Magnitude <= DISTANCIA_BANCO

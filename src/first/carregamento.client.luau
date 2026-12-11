@@ -2,16 +2,18 @@
 -- TELA DE CARREGAMENTO (ReplicatedFirst: roda antes de tudo). Um levantador de peso no estilo dos murais gregos
 -- sobe e desce a barra; a barra de progresso é uma barra olímpica que vai enchendo de ouro e ganhando anilhas.
 -- Frases divertidas mudam enquanto carrega. Etapas: jogo carregado -> academia montada pelo servidor
--- (atributo MapaPronto em main.server) -> personagem -> texturas, malhas e sons (PreloadAsync). O botão "Pular"
--- fecha na hora (o resto continua carregando por trás). Nunca passa de LIMITE segundos.
+-- (MapaPronto) -> todas as peças e luzes do mapa chegaram aqui (MapaPecas) -> personagem com avatar, músculos e
+-- progresso aplicados (CorpoPronto, em main.server) -> texturas, malhas e sons (PreloadAsync) -> alguns quadros
+-- desenhados. Não tem botão de pular; LIMITE só existe para ninguém ficar preso se algo travar no servidor.
 
 local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
 local ReplicatedFirst = game:GetService("ReplicatedFirst")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
-local LIMITE = 30
+local LIMITE = 120
 local FONTE = Enum.Font.FredokaOne
 local OURO = Color3.fromRGB(226, 182, 74)
 local TERRACOTA = Color3.fromRGB(196, 104, 54)
@@ -146,20 +148,6 @@ local porcento = novo("TextLabel", { AnchorPoint = Vector2.new(0.5, 0), Position
 local frase = novo("TextLabel", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.87), Size = UDim2.fromScale(1, 0.065), Font = FONTE, TextScaled = true, TextColor3 = OURO, BackgroundTransparency = 1, Text = FRASES[1] }, meio)
 local dica = novo("TextLabel", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.94), Size = UDim2.fromScale(1, 0.05), Font = FONTE, TextScaled = true, TextColor3 = Color3.fromRGB(176, 160, 140), BackgroundTransparency = 1, Text = DICAS[math.random(#DICAS)] }, meio)
 
-local pular = novo("TextButton", {
-	AnchorPoint = Vector2.new(1, 1),
-	Position = UDim2.new(1, -24, 1, -64),
-	Size = UDim2.fromOffset(150, 50),
-	BackgroundColor3 = Color3.fromRGB(150, 96, 206),
-	Font = FONTE,
-	TextSize = 26,
-	TextColor3 = TEXTO,
-	Text = "Pular ▶▶",
-	AutoButtonColor = true,
-}, raiz)
-canto(pular, UDim.new(0, 12))
-novo("UIStroke", { Color = OURO, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, pular)
-
 gui.Parent = playerGui
 ReplicatedFirst:RemoveDefaultLoadingScreen()
 
@@ -196,7 +184,6 @@ local function fechar()
 	end)
 	sumir:Play()
 end
-pular.Activated:Connect(fechar)
 
 -- frases e dicas trocando
 task.spawn(function()
@@ -222,13 +209,27 @@ avancar(0.1)
 while not Workspace:GetAttribute("MapaPronto") and not fechado do
 	task.wait(0.2)
 end
-avancar(0.3)
+avancar(0.2)
+-- todas as peças, luzes e efeitos da academia chegaram ao cliente (no servidor ela é Persistent, então chega
+-- inteira mesmo com StreamingEnabled)
+local academia = Workspace:WaitForChild("Academia", LIMITE)
+local esperadas = Workspace:GetAttribute("MapaPecas") or 0
+while academia and #academia:GetDescendants() < esperadas and not fechado do
+	avancar(0.2 + 0.15 * #academia:GetDescendants() / math.max(esperadas, 1))
+	task.wait(0.2)
+end
+avancar(0.35)
+-- personagem: avatar vestido, músculos criados e no tamanho do progresso salvo
 local personagem = player.Character or player.CharacterAdded:Wait()
-personagem:WaitForChild("Humanoid", 10)
+while not personagem:GetAttribute("CorpoPronto") and not fechado do
+	task.wait(0.1)
+	if player.Character and player.Character ~= personagem then
+		personagem = player.Character
+	end
+end
 avancar(0.45)
--- texturas, malhas e sons da academia e da interface
+-- texturas, malhas e sons da academia, da interface e do personagem (músculos inclusos)
 local lista: { Instance } = {}
-local academia = Workspace:FindFirstChild("Academia")
 if academia then
 	table.insert(lista, academia)
 end
@@ -247,6 +248,10 @@ local ok = pcall(function()
 end)
 if not ok then
 	warn("Carregamento: PreloadAsync falhou, seguindo assim mesmo")
+end
+-- deixa a placa de vídeo desenhar alguns quadros (luzes, sombras e músculos já na tela) antes de abrir
+for _ = 1, 30 do
+	RunService.RenderStepped:Wait()
 end
 avancar(1)
 frase.Text = "Bora treinar!"

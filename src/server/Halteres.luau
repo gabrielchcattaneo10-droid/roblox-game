@@ -158,15 +158,30 @@ local function aoGuardar(player: Player)
 	end
 end
 
+-- o banco ajustável mais perto de "pos" (há vários: BancoAjustavel, BancoAjustavel2, ...)
+local function bancoMaisPerto(pos: Vector3): Model?
+	local lugar = academia()
+	local melhor, distancia = nil, math.huge
+	for _, filho in (if lugar then lugar:GetChildren() else {}) do
+		local assento = filho:FindFirstChild("Assento")
+		if filho:IsA("Model") and string.sub(filho.Name, 1, 14) == "BancoAjustavel" and assento and assento:IsA("BasePart") then
+			local d = (assento.Position - pos).Magnitude
+			if d < distancia then
+				melhor, distancia = filho, d
+			end
+		end
+	end
+	return melhor
+end
+
 eventoBanco.OnServerEvent:Connect(function(player: Player, exercicio: unknown)
 	local par = segurando[player]
-	local lugar = academia()
-	local banco = lugar and lugar:FindFirstChild("BancoAjustavel")
+	local personagem = player.Character
+	local raiz = personagem and personagem:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local banco = raiz and bancoMaisPerto(raiz.Position)
 	local assento = banco and banco:FindFirstChild("Assento")
 	local ancora = banco and banco:FindFirstChild("PontoDeTreino")
 	local prompt = ancora and ancora:FindFirstChildOfClass("ProximityPrompt")
-	local personagem = player.Character
-	local raiz = personagem and personagem:FindFirstChild("HumanoidRootPart") :: BasePart?
 	if typeof(exercicio) ~= "string" or not BANCO[exercicio] or not par or not banco or not raiz then
 		return
 	end

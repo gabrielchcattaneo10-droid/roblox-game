@@ -17,20 +17,21 @@ export type Item = {
 	robux: number?,
 	passe: number?, -- id do Game Pass
 	lugar: string?, -- acessórios: onde fica no corpo (um por lugar)
+	regen: number?, -- acessórios: pontos de regen de estamina por segundo a mais quando equipado (main.server)
 }
 
 Loja.CATEGORIAS = { "Acessórios", "Aparelhos" }
 
 Loja.ITENS = {
-	{ id = "FaixaCabeca", nome = "Faixa de cabeça", categoria = "Acessórios", lugar = "Cabeca", preco = 2500, icone = "🎽",
+	{ id = "FaixaCabeca", nome = "Faixa de cabeça", categoria = "Acessórios", lugar = "Cabeca", preco = 2500, regen = 1, icone = "🎽",
 		cor = Color3.fromRGB(196, 40, 40), descricao = "Faixa vermelha de atleta, segura o suor no treino pesado." },
-	{ id = "Munhequeiras", nome = "Munhequeiras", categoria = "Acessórios", lugar = "Pulsos", preco = 5000, icone = "🤜",
+	{ id = "Munhequeiras", nome = "Munhequeiras", categoria = "Acessórios", lugar = "Pulsos", preco = 5000, regen = 1, icone = "🤜",
 		cor = Color3.fromRGB(30, 30, 34), descricao = "Firmam o pulso nos supinos e desenvolvimentos." },
-	{ id = "Toalha", nome = "Toalha no ombro", categoria = "Acessórios", lugar = "Ombro", preco = 8000, icone = "🧺",
+	{ id = "Toalha", nome = "Toalha no ombro", categoria = "Acessórios", lugar = "Ombro", preco = 8000, regen = 2, icone = "🧺",
 		cor = Color3.fromRGB(236, 232, 220), descricao = "A toalha de linho da academia, sempre por perto." },
-	{ id = "CintoCouro", nome = "Cinto de levantamento", categoria = "Acessórios", lugar = "Cintura", preco = 15000, icone = "🥋",
+	{ id = "CintoCouro", nome = "Cinto de levantamento", categoria = "Acessórios", lugar = "Cintura", preco = 15000, regen = 3, icone = "🥋",
 		cor = Color3.fromRGB(110, 62, 34), descricao = "Cinto largo de couro para agachamentos pesados." },
-	{ id = "CoroaLouros", nome = "Coroa de louros", categoria = "Acessórios", lugar = "Cabeca", preco = 60000, icone = "🌿",
+	{ id = "CoroaLouros", nome = "Coroa de louros", categoria = "Acessórios", lugar = "Cabeca", preco = 60000, regen = 5, icone = "🌿",
 		cor = Color3.fromRGB(214, 170, 60), descricao = "A coroa dos campeões de Olímpia." },
 	{ id = "SupinoOuro", nome = "Supino de ouro", categoria = "Aparelhos", preco = 1000000, robux = 500, passe = 2117486646, icone = "🏆",
 		cor = Color3.fromRGB(240, 196, 70), descricao = "Libera o supino do pedestal: a força que você ganha nele é dobrada." },

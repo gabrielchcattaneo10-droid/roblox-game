@@ -323,7 +323,7 @@ montarLoja = function()
 		local fundoIcone = novo("Frame", { Position = UDim2.fromOffset(10, 10), Size = UDim2.fromOffset(56, 56), BackgroundColor3 = item.cor, Parent = cartao }, { canto(12) })
 		rotulo({ Text = item.icone, Size = UDim2.fromScale(1, 1), TextSize = 36, Parent = fundoIcone })
 		rotulo({ Text = item.nome, Size = UDim2.new(1, -84, 0, 44), Position = UDim2.fromOffset(76, 14), TextXAlignment = Enum.TextXAlignment.Left, TextSize = 20, Parent = cartao }).TextWrapped = true
-		local desc = rotulo({ Text = item.descricao, Size = UDim2.new(1, -20, 0, 54), Position = UDim2.fromOffset(10, 72), TextXAlignment = Enum.TextXAlignment.Left,
+		local desc = rotulo({ Text = if item.regen then `{item.descricao} +{item.regen} regen de estamina/s.` else item.descricao, Size = UDim2.new(1, -20, 0, 54), Position = UDim2.fromOffset(10, 72), TextXAlignment = Enum.TextXAlignment.Left,
 			TextYAlignment = Enum.TextYAlignment.Top, TextColor3 = COR.apagado, Font = Enum.Font.GothamMedium, TextSize = 14, Parent = cartao })
 		desc.TextWrapped = true
 		local base = UDim2.new(0, 10, 1, -58)
@@ -389,12 +389,13 @@ local resumo = novo("Frame", { Size = UDim2.new(1, 0, 0, 80), BackgroundTranspar
 	novo("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder }),
 })
 local function cartaoResumo(ordem: number, titulo: string, cor: Color3): TextLabel
-	local c = novo("Frame", { Size = UDim2.new(0.5, -5, 1, 0), BackgroundColor3 = COR.fundoClaro, LayoutOrder = ordem, Parent = resumo }, { canto(12), borda(cor, 2) })
+	local c = novo("Frame", { Size = UDim2.new(1 / 3, -7, 1, 0), BackgroundColor3 = COR.fundoClaro, LayoutOrder = ordem, Parent = resumo }, { canto(12), borda(cor, 2) })
 	rotulo({ Text = titulo, Size = UDim2.new(1, -16, 0, 22), Position = UDim2.fromOffset(8, 6), TextColor3 = COR.apagado, TextSize = 18, Parent = c })
 	return rotulo({ Text = "", Size = UDim2.new(1, -16, 0, 40), Position = UDim2.fromOffset(8, 30), TextColor3 = cor, TextSize = 34, Parent = c })
 end
 local textoForca = cartaoResumo(1, "💪 Força total", COR.ouro)
 local textoAltura = cartaoResumo(2, "📏 Altura", COR.azul)
+local textoRegen = cartaoResumo(3, "❤️ Regen estamina", COR.verde)
 local listaGrupos = novo("ScrollingFrame", { Position = UDim2.fromOffset(0, 92), Size = UDim2.new(1, 0, 1, -92), BackgroundTransparency = 1, BorderSizePixel = 0,
 	ScrollBarThickness = 6, ScrollBarImageColor3 = COR.ouro, AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(), Parent = corpoEstat }, {
 	novo("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }),
@@ -435,6 +436,9 @@ local function atualizarEstatisticas()
 	local escala = humanoid and humanoid:FindFirstChild("BodyHeightScale")
 	local altura = 1.75 * (if escala and escala:IsA("NumberValue") then escala.Value else 1)
 	textoAltura.Text = string.format("%.2f m", altura)
+	-- recuperação por segundo descansando (base + acessórios: src/server/main.server.luau)
+	local regen = player:GetAttribute("EstaminaRegen")
+	textoRegen.Text = if typeof(regen) == "number" then `+{regen}/s` else "-"
 end
 
 -- ------------------------------------------------------------------ menu

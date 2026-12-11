@@ -4,6 +4,7 @@
 -- recepção, esteiras, o pedestal do supino de ouro e os enfeites pequenos (vasos, bancos, armários...).
 -- Para ficar leve: enfeite não colide, não recebe clique nem toque, e peça pequena não faz sombra (Pecas.enfeite).
 
+local GeometryService = game:GetService("GeometryService")
 local Pecas = require(script.Parent:WaitForChild("Pecas"))
 
 local CHAO, W, D, ALTURA = Pecas.CHAO, Pecas.W, Pecas.D, Pecas.ALTURA
@@ -159,7 +160,7 @@ local function jardim(pai: Instance, centro: Vector3)
 
 	-- bancos de mármore em volta, com uma toalha esquecida
 	for k = 0, 3 do
-		local cf = CFrame.new(centro) * CFrame.Angles(0, math.pi / 4 + k * math.pi / 2, 0) * CFrame.new(0, 0, 18.5)
+		local cf = CFrame.new(centro) * CFrame.Angles(0, math.pi / 4 + k * math.pi / 2, 0) * CFrame.new(0, 0, 24.5) -- fora do anel do tapete (até 20.75)
 		bancoPedra(m, cf)
 		if k == 2 then
 			Pecas.toalha(m, cf * CFrame.new(-1.4, 1.87, 0) * CFrame.Angles(0, 0.3, 0))
@@ -398,12 +399,9 @@ function Ambiente.pedestal(pai: Instance, centro: Vector3): number
 	cilindro(m, "Topo", 0.6, 12.4, emPe(centro + Vector3.new(0, 0.9, 0)), CORES.parede, M.Marble, true)
 	cilindro(m, "Friso", 0.1, 15.08, emPe(centro + Vector3.new(0, 0.5, 0)), CORES.ouro, M.Metal)
 	cilindro(m, "Friso", 0.1, 12.48, emPe(centro + Vector3.new(0, 1.1, 0)), CORES.ouro, M.Metal)
-	-- tapete vermelho até o pedestal e a placa num suporte de mármore
-	local zTapete = centro.Z + 7.5 + 6
-	caixa(m, "Tapete", Vector3.new(4, 0.04, 12), CFrame.new(centro.X, CHAO + 0.025, zTapete), Color3.fromRGB(130, 30, 30), M.Fabric)
-	caixa(m, "BordaTapete", Vector3.new(4.5, 0.03, 12.2), CFrame.new(centro.X, CHAO + 0.015, zTapete), CORES.ouro, M.Fabric)
+	-- a placa num suporte de mármore de cada lado do tapete principal (que chega até aqui: tapetePrincipal)
 	for _, lado in LADOS do
-		local p = centro + Vector3.new(lado * 4.6, 0, 9)
+		local p = centro + Vector3.new(lado * 5.8, 0, 9)
 		caixa(m, "Suporte", Vector3.new(1, 2.6, 1), CFrame.new(p + Vector3.new(0, 1.3, 0)), CORES.coluna, M.Marble, true)
 		local placa = caixa(m, "Placa", Vector3.new(2.4, 1.3, 0.12), CFrame.new(p + Vector3.new(0, 2.95, 0)) * CFrame.Angles(math.rad(-35), 0, 0), ESCURO, M.Marble)
 		Pecas.texto(placa, Enum.NormalId.Back, if lado == -1 then "SUPINO" else "DE OURO", CORES.dourado)
@@ -484,16 +482,85 @@ local function pesosLivres(pai: Instance)
 end
 
 ---------------------------------------------------------------------------------------------------------------
--- Cantinho do alongamento perto do jardim: colchonetes e rolos
-local function alongamento(pai: Instance)
-	local m = modelo(pai, "Alongamento")
-	for i, cor in { Color3.fromRGB(120, 40, 34), CORES.oliva, Color3.fromRGB(70, 80, 110) } do
-		caixa(m, "Colchonete", Vector3.new(2.4, 0.08, 6), CFrame.new(-34 + i * 3.4, CHAO + 0.04, 22) * CFrame.Angles(0, (i - 2) * 0.05, 0), cor, M.Fabric)
+-- Tapete vermelho com bordas e filetes de ouro, da largura do tapete inicial (Academia: o ponto de nascimento)
+-- até o fim: sai da entrada, vai reto até o jardim, abre em dois e dá a volta na árvore (sem encostar no
+-- canteiro, raio 11.5), se junta de novo do outro lado e segue reto até o pedestal do supino de ouro.
+-- Cada camada fica numa altura própria (topos a 0.01 um do outro e acima do mosaico do jardim, que vai até
+-- CHAO + 0.055): duas faces no mesmo plano piscam. O anel fica por cima dos trechos retos e esconde as pontas
+-- deles; o anel é uma peça só (cilindro menos cilindro), sem gomos sobrepostos.
+local TAPETE_VERMELHO = Color3.fromRGB(130, 30, 30)
+local TAPETE_LARGURA = 8
+local TAPETE_RAIO = 16.5 -- meio do anel: de 12.5 a 20.5 (a borda de ouro de 12.25 a 20.75)
+local function tapetePrincipal(pai: Instance)
+	local m = modelo(pai, "TapetePrincipal")
+	local L, BORDA, FILETE, RECUO = TAPETE_LARGURA, 0.25, 0.16, 0.7
+	local R = TAPETE_RAIO
+	local function topo(t: number, altura: number): number
+		return CHAO + t - altura / 2
 	end
-	for i = 0, 2 do
-		cilindro(m, "ColchoneteEnrolado", 2.4, 0.7, CFrame.new(-35, CHAO + 0.35 + i * 0.65, 27), CORES.oliva:Lerp(CORES.pisoBorda, i / 2), M.Fabric)
+	-- trechos retos (z1 -> z2, em x = 0)
+	local function reto(z1: number, z2: number)
+		local meio, comp = (z1 + z2) / 2, math.abs(z2 - z1)
+		caixa(m, "BordaTapete", Vector3.new(L + 2 * BORDA, 0.03, comp), CFrame.new(0, topo(0.10, 0.03), meio), CORES.ouro, M.Fabric)
+		caixa(m, "Tapete", Vector3.new(L, 0.04, comp), CFrame.new(0, topo(0.12, 0.04), meio), TAPETE_VERMELHO, M.Fabric)
+		for _, lado in LADOS do
+			caixa(m, "Filete", Vector3.new(FILETE, 0.01, comp - 2 * RECUO), CFrame.new(lado * (L / 2 - RECUO), topo(0.13, 0.01), meio), CORES.ouro, M.Metal)
+		end
 	end
-	cilindro(m, "Rolo", 2.2, 0.6, CFrame.new(-22, CHAO + 0.3, 27) * CFrame.Angles(0, 0.4, 0), ESCURO, M.Fabric)
+	reto(D - 11, R) -- do tapete inicial (z = D - 11 a D - 5) até o meio do anel
+	reto(-R, -(D - 3.6)) -- do meio do anel até embaixo do degrau do pedestal (raio 7.5 em z = -(D + 2.5))
+
+	-- anel de rIn a rOut; "abrir" tira o pedaço por onde os trechos retos entram (o filete de fora se abre)
+	local function anel(nome: string, rIn: number, rOut: number, t: number, altura: number, cor: Color3, material: Enum.Material, abrir: boolean?)
+		local y = topo(t, altura)
+		local ok, resultado = pcall(function()
+			local fora = Instance.new("Part")
+			fora.Shape = Enum.PartType.Cylinder
+			fora.Size = Vector3.new(altura, rOut * 2, rOut * 2)
+			fora.CFrame = CFrame.new(0, y, 0) * CFrame.Angles(0, 0, math.pi / 2)
+			local cortes: { BasePart } = {}
+			local dentro = Instance.new("Part")
+			dentro.Shape = Enum.PartType.Cylinder
+			dentro.Size = Vector3.new(altura + 0.2, rIn * 2, rIn * 2)
+			dentro.CFrame = fora.CFrame
+			table.insert(cortes, dentro)
+			if abrir then
+				local corte = Instance.new("Part")
+				corte.Size = Vector3.new(L - 2 * RECUO + FILETE, altura + 0.2, 2 * rOut + 2)
+				corte.CFrame = CFrame.new(0, y, 0)
+				table.insert(cortes, corte)
+			end
+			local pecas = GeometryService:SubtractAsync(fora, cortes, { SplitApart = false })
+			return pecas[1]
+		end)
+		if ok and resultado then
+			local p = resultado :: BasePart
+			p.Name = nome
+			p.Anchored = true
+			p.CanCollide = false
+			p.CanTouch = false
+			p.CanQuery = false
+			p.CastShadow = false
+			p.UsePartColor = true
+			p.Color = cor
+			p.Material = material
+			p.Parent = m
+			return
+		end
+		warn("[Ambiente] anel do tapete sem CSG, indo em gomos:", resultado)
+		-- reserva: gomos (podem piscar um pouco onde se encostam)
+		local n, r, largura = 64, (rIn + rOut) / 2, rOut - rIn
+		for k = 0, n - 1 do
+			local cf = CFrame.Angles(0, (k + 0.5) / n * math.pi * 2, 0) * CFrame.new(0, y, r)
+			if not abrir or math.abs(cf.Position.X) > L / 2 then
+				caixa(m, nome, Vector3.new(2 * rOut * math.tan(math.pi / n), altura, largura), cf, cor, material)
+			end
+		end
+	end
+	anel("BordaTapete", R - L / 2 - BORDA, R + L / 2 + BORDA, 0.11, 0.03, CORES.ouro, M.Fabric)
+	anel("Tapete", R - L / 2, R + L / 2, 0.14, 0.04, TAPETE_VERMELHO, M.Fabric)
+	anel("Filete", R - L / 2 + RECUO - FILETE / 2, R - L / 2 + RECUO + FILETE / 2, 0.15, 0.01, CORES.ouro, M.Metal)
+	anel("Filete", R + L / 2 - RECUO - FILETE / 2, R + L / 2 - RECUO + FILETE / 2, 0.15, 0.01, CORES.ouro, M.Metal, true)
 end
 
 -- Bebedouro de mármore com bica dourada (cf no chão, quem bebe fica em -Z)
@@ -533,7 +600,7 @@ function Ambiente.construir(mapa: Model)
 	recepcao(m, 28, 74)
 	areaCardio(m)
 	pesosLivres(m)
-	alongamento(m)
+	tapetePrincipal(m)
 	bebedouro(m, CFrame.new(-30, CHAO, D - 2))
 	bebedouro(m, CFrame.new(W - 2.5, CHAO, 21) * CFrame.Angles(0, math.pi / 2, 0))
 	for _, z in { -63, -27, 9, 45 } do
