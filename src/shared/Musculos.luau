@@ -78,14 +78,20 @@ Musculos.EXERCICIOS = {
 -- O crescimento desacelera com o tempo, como na vida real.
 Musculos.PONTOS_PARA_CRESCER = 300
 
--- Multiplicador de pontos por repetição (15 = progressão rápida para testar).
-Musculos.PONTOS_POR_REP = 15
+-- FORÇA de cada músculo: começa em FORCA_INICIAL e o treino soma (o perfil guarda em "xp" o quanto já ganhou).
+Musculos.FORCA_INICIAL = 10
+-- Na falha (peso = força) cada repetição soma GANHO da força do músculo (1%). O ganho é proporcional ao peso e
+-- cai muito longe da falha: com metade da força ganha ~6% disso, com 80% ~41%.
+Musculos.GANHO = 0.01
 
-Musculos.NIVEL_MAXIMO = 100
+function Musculos.forca(xp: number): number
+	return Musculos.FORCA_INICIAL + math.max(xp, 0)
+end
 
--- Quanto do tamanho máximo o músculo já atingiu (0 a 1).
-function Musculos.fracao(xp: number): number
-	return 1 - math.exp(-math.max(xp, 0) / Musculos.PONTOS_PARA_CRESCER)
+-- Quanto uma repetição soma na força de um músculo com força "forca", levantando "relacao" (peso / força máxima
+-- no exercício, 0 a 1): o peso (relacao * forca) vezes o quanto está perto da falha (relacao³).
+function Musculos.ganho(forca: number, relacao: number): number
+	return Musculos.GANHO * forca * math.clamp(relacao, 0, 1) ^ 4
 end
 
 -- Progressão de cada músculo (o formato e a direção do crescimento ficam em tools/gerar_corpo.py).
@@ -115,12 +121,11 @@ function Musculos.tamanho(musculo: string, xp: number): number
 	return p.maximo * f ^ p.curva + Musculos.CRESCIMENTO_SEM_FIM * math.log(1 + x)
 end
 
-function Musculos.nivelDaFracao(fracao: number): number
-	return 1 + math.floor((Musculos.NIVEL_MAXIMO - 1) * math.clamp(fracao, 0, 1))
-end
-
-function Musculos.nivel(xp: number): number
-	return Musculos.nivelDaFracao(Musculos.fracao(xp))
+-- conferência rápida (roda quando o módulo carrega): força 1 levantando 1 ganha pouco; força 100 com 50 ganha
+-- bem menos que com 80, e com 100 mais ainda
+do
+	local g50, g80, g100 = Musculos.ganho(100, 0.5), Musculos.ganho(100, 0.8), Musculos.ganho(100, 1)
+	assert(Musculos.ganho(1, 1) == 0.01 and g50 < g80 and g80 < g100 and g100 == 1, "Musculos: ganho por repetição")
 end
 
 -- Nome do atributo do jogador que guarda os pontos de um músculo.

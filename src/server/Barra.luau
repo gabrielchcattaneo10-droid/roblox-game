@@ -50,6 +50,7 @@ type Uso = {
 local usos: { [BasePart]: Uso } = {} -- por apoio (banco ou plataforma)
 local apoioDe: { [Player]: BasePart } = {}
 local escolhas: { [Player]: { [string]: number } } = {} -- último peso de cada exercício (até sair do jogo)
+local escolhasAnilhas: { [Player]: { [string]: { number } } } = {} -- anilhas de um lado, nas barras
 
 local evento = Instance.new("RemoteEvent")
 evento.Name = "SairDoAparelho"
@@ -63,6 +64,11 @@ eventoAviso.Parent = ReplicatedStorage
 local eventoPeso = Instance.new("RemoteEvent")
 eventoPeso.Name = "MudarPeso"
 eventoPeso.Parent = ReplicatedStorage
+
+-- painel de anilhas das barras (barra.client): "por" uma anilha de cada lado, "tirar" a última, "limpar"
+local eventoAnilhas = Instance.new("RemoteEvent")
+eventoAnilhas.Name = "Anilhas"
+eventoAnilhas.Parent = ReplicatedStorage
 
 -- clique do mouse (ou toque na tela) enquanto está no aparelho = uma repetição
 local eventoRep = Instance.new("RemoteEvent")
@@ -87,7 +93,7 @@ end
 
 -- Põe o peso "kg" (ou, sem ele, o último escolhido / metade da força) dentro do que o jogador aguenta, mostra no
 -- aparelho e avisa a animação: atributos Peso, PesoMax e Dificuldade (peso / força) do personagem.
-local function aplicarPeso(uso: Uso, kg: number?)
+local function aplicarPeso(uso: Uso, kg: number?, lista: { number }?)
 	local exercicio = uso.estacao.exercicio
 	local config = Pesos.EXERCICIOS[exercicio]
 	local personagem = uso.player.Character
@@ -107,12 +113,29 @@ local function aplicarPeso(uso: Uso, kg: number?)
 	local maximo = Pesos.maximo(exercicio, forca)
 	local minhas = escolhas[uso.player] or {}
 	escolhas[uso.player] = minhas
-	local pedido = kg or minhas[exercicio] or math.floor(forca / 2 / config.passo) * config.passo
-	local novo = math.clamp(pedido, config.minimo, maximo)
-	minhas[exercicio] = novo
-	if novo ~= uso.kg then
+	local pesoBarra = uso.estacao.barra and uso.estacao.barra:GetAttribute("PesoBarra")
+	local novo
+	if typeof(pesoBarra) == "number" then
+		-- barra: o peso é a barra + as anilhas dos dois lados (a lista já veio conferida, ou a última usada,
+		-- ou montada para metade da força)
+		maximo = math.max(forca, pesoBarra)
+		local anilhasDele = escolhasAnilhas[uso.player] or {}
+		escolhasAnilhas[uso.player] = anilhasDele
+		local pronta = lista or anilhasDele[exercicio] or Pesos.montar(math.max(0, (forca / 2 - pesoBarra) / 2))
+		anilhasDele[exercicio] = pronta
+		novo = pesoBarra + 2 * Pesos.somar(pronta)
+		minhas[exercicio] = novo
+		personagem:SetAttribute("Anilhas", table.concat(pronta, ","))
 		uso.kg = novo
-		Academia.mostrarPeso(uso.estacao, novo)
+		Academia.mostrarPeso(uso.estacao, novo, pronta)
+	else
+		local pedido = kg or minhas[exercicio] or math.floor(forca / 2 / config.passo) * config.passo
+		novo = math.clamp(pedido, config.minimo, maximo)
+		minhas[exercicio] = novo
+		if novo ~= uso.kg then
+			uso.kg = novo
+			Academia.mostrarPeso(uso.estacao, novo)
+		end
 	end
 	uso.lento = (Pesos.dificuldade(novo / forca))
 	personagem:SetAttribute("Peso", novo)
@@ -159,6 +182,7 @@ local function sair(apoio: BasePart)
 		personagem:SetAttribute("Exercicio", nil)
 		personagem:SetAttribute("Peso", nil)
 		personagem:SetAttribute("PesoMax", nil)
+		personagem:SetAttribute("Anilhas", nil)
 		personagem:SetAttribute("Dificuldade", nil)
 		personagem:SetAttribute("Aparelho", nil)
 	end
@@ -310,6 +334,14 @@ end
 
 Barra.dePe = dePe
 
+-- tira o jogador do aparelho (falhou a repetição: pesado demais ou sem estamina)
+function Barra.sairDe(player: Player)
+	local apoio = apoioDe[player]
+	if apoio then
+		sair(apoio)
+	end
+end
+
 function Barra.estaNoAparelho(player: Player): boolean
 	return apoioDe[player] ~= nil
 end
@@ -332,6 +364,41 @@ eventoPeso.OnServerEvent:Connect(function(player: Player, direcao: unknown)
 	aplicarPeso(uso, (uso.kg or config.minimo) + (direcao :: number) * config.passo)
 end)
 
+eventoAnilhas.OnServerEvent:Connect(function(player: Player, acao: unknown, kg: unknown)
+	local apoio = apoioDe[player]
+	local uso = apoio and usos[apoio]
+	if not uso or os.clock() - uso.mudouPeso < 0.08 then
+		return
+	end
+	local exercicio = uso.estacao.exercicio
+	local pesoBarra = uso.estacao.barra and uso.estacao.barra:GetAttribute("PesoBarra")
+	local dele = escolhasAnilhas[player]
+	local atual = dele and dele[exercicio]
+	if typeof(pesoBarra) ~= "number" or not atual then
+		return
+	end
+	uso.mudouPeso = os.clock()
+	local lista = table.clone(atual)
+	if acao == "por" then
+		if typeof(kg) ~= "number" or not Pesos.anilha(kg) then
+			return
+		end
+		if #lista >= Pesos.ANILHAS_POR_LADO then
+			Barra.avisar(player, `No máximo {Pesos.ANILHAS_POR_LADO} anilhas de cada lado`)
+			return
+		end
+		-- pode passar da força: aí a próxima repetição falha (main.server) e ele sai do aparelho
+		table.insert(lista, kg)
+	elseif acao == "tirar" then
+		table.remove(lista)
+	elseif acao == "limpar" then
+		table.clear(lista)
+	else
+		return
+	end
+	aplicarPeso(uso, nil, lista)
+end)
+
 eventoRep.OnServerEvent:Connect(function(player: Player)
 	local apoio = apoioDe[player]
 	local uso = apoio and usos[apoio]
@@ -346,6 +413,7 @@ Players.PlayerRemoving:Connect(function(player: Player)
 		sair(apoio)
 	end
 	escolhas[player] = nil
+	escolhasAnilhas[player] = nil
 end)
 
 -- Esteira: enquanto ele corre, conta uma vez a cada CORRIDA_PASSO / velocidade segundos (4 km/h: 2,25 s;

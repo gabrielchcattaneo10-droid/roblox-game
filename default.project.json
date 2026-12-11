@@ -21,6 +21,9 @@
       "$properties": {
         "LoadCharacterAppearance": false
       }
+    },
+    "ReplicatedFirst": {
+      "$path": "src/first"
     }
   }
 }

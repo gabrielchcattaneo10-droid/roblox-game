@@ -29,6 +29,7 @@ export type Estacao = {
 }
 
 local Pecas = require(script.Parent:WaitForChild("Pecas"))
+local Mural = require(script.Parent:WaitForChild("Mural"))
 local CHAO, W, D, ALTURA = Pecas.CHAO, Pecas.W, Pecas.D, Pecas.ALTURA
 local CORES = Pecas.CORES
 local parte, enfeite = Pecas.parte, Pecas.enfeite
@@ -72,39 +73,42 @@ local function barraComAnilhas(pai: Instance, centro: Vector3, comprimento: numb
 	return barra
 end
 
--- Anilhas de cada lado da barra até chegar no peso total (as maiores por dentro)
-local ANILHAS = {
-	{ kg = 20, raio = 1, grossura = 0.25 },
-	{ kg = 10, raio = 0.8, grossura = 0.2 },
-	{ kg = 5, raio = 0.6, grossura = 0.15 },
-	{ kg = 2.5, raio = 0.45, grossura = 0.12 },
-}
-local function anilhas(barra: BasePart, total: number)
+-- Anilhas da barra: a lista de um lado (as primeiras por dentro), igual dos dois lados, cada uma com a cor e o
+-- tamanho do seu peso (Pesos.ANILHAS). Se não cabem na manga, ficam todas mais finas na mesma proporção.
+local function anilhas(barra: BasePart, lista: { number })
 	for _, filho in barra:GetChildren() do
 		if filho.Name == "Anilha" then
 			filho:Destroy()
 		end
 	end
-	-- anilhas de ferro com o miolo de bronze (as do supino de ouro são douradas) e a trava depois da última
+	-- o supino de ouro tem as anilhas douradas; nos outros o miolo é cromado e a trava vem depois da última
 	local dourada = barra:GetAttribute("Dourada") == true
-	local cor = if dourada then CORES.dourado else CORES.anilha
-	local reflexo = if dourada then 0.3 else 0
 	local raio = barra:GetAttribute("RaioAnilha") :: number
-	local porLado = math.max(total - (barra:GetAttribute("PesoBarra") :: number), 0) / 2
+	local inicio = barra:GetAttribute("InicioAnilhas") :: number
+	local manga = barra.Size.X / 2 - inicio - 0.16
+	local soma = 0
+	for _, kg in lista do
+		local a = Pesos.anilha(kg)
+		soma += if a then a.grossura else 0
+	end
+	local aperto = if soma > manga then manga / soma else 1
 	for _, lado in { -1, 1 } do
-		local resto, x = porLado, barra:GetAttribute("InicioAnilhas") :: number
-		for _, a in ANILHAS do
-			while resto >= a.kg - 1e-6 do
-				resto -= a.kg
-				local d = raio * 2 * a.raio
-				local onde = CFrame.new(lado * (x + a.grossura / 2), 0, 0)
-				presa(barra, { Name = "Anilha", Shape = Enum.PartType.Cylinder, Size = Vector3.new(a.grossura, d, d), Color = cor, Material = Enum.Material.Metal, Reflectance = reflexo }, onde)
-				local miolo = math.max(d * 0.3, 0.42)
-				presa(barra, { Name = "Anilha", Shape = Enum.PartType.Cylinder, Size = Vector3.new(a.grossura + 0.04, miolo, miolo), Color = CORES.cromado, Material = Enum.Material.Metal, CastShadow = false }, onde)
-				x += a.grossura
+		local x = inicio
+		for _, kg in lista do
+			local a = Pesos.anilha(kg)
+			if not a then
+				continue
 			end
+			local g = a.grossura * aperto
+			local d = raio * 2 * a.raio
+			local onde = CFrame.new(lado * (x + g / 2), 0, 0)
+			presa(barra, { Name = "Anilha", Shape = Enum.PartType.Cylinder, Size = Vector3.new(g, d, d), Color = if dourada then CORES.dourado else a.cor,
+				Material = if a.brilho or dourada then Enum.Material.Metal else Enum.Material.SmoothPlastic, Reflectance = if a.brilho or dourada then 0.3 else 0.05 }, onde)
+			local miolo = math.max(d * 0.3, 0.42)
+			presa(barra, { Name = "Anilha", Shape = Enum.PartType.Cylinder, Size = Vector3.new(g + 0.04, miolo, miolo), Color = CORES.cromado, Material = Enum.Material.Metal, CastShadow = false }, onde)
+			x += g
 		end
-		if porLado > 0 then
+		if #lista > 0 then
 			presa(barra, { Name = "Anilha", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.14, 0.48, 0.48), Color = if dourada then CORES.dourado else CORES.cromado, Material = Enum.Material.Metal, CastShadow = false }, CFrame.new(lado * (x + 0.07), 0, 0))
 		end
 	end
@@ -120,7 +124,7 @@ local function cabecas(pegada: BasePart, kg: number)
 	local d, g = 0.5 + 0.025 * kg, 0.15 + 0.009 * kg
 	pegada.Size = Vector3.new(2 * (0.32 + g) + 0.1, 0.25, 0.25)
 	for _, lado in { -1, 1 } do
-		presa(pegada, { Name = "Cabeca", Shape = Enum.PartType.Cylinder, Size = Vector3.new(g, d, d), Color = CORES.anilha, Material = Enum.Material.Metal }, CFrame.new(lado * (0.32 + g / 2), 0, 0))
+		presa(pegada, { Name = "Cabeca", Shape = Enum.PartType.Cylinder, Size = Vector3.new(g, d, d), Color = Pesos.cor(kg), Material = Enum.Material.Metal }, CFrame.new(lado * (0.32 + g / 2), 0, 0))
 		-- tampa de bronze na ponta e o anel do lado da mão
 		presa(pegada, { Name = "Cabeca", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.04, d * 0.6, d * 0.6), Color = CORES.cromado, Material = Enum.Material.Metal, CastShadow = false }, CFrame.new(lado * (0.32 + g + 0.02), 0, 0))
 		presa(pegada, { Name = "Cabeca", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.05, 0.36, 0.36), Color = CORES.cromado, Material = Enum.Material.Metal, CastShadow = false }, CFrame.new(lado * (0.32 - 0.025), 0, 0))
@@ -327,20 +331,19 @@ local function construirSala(mapa: Model)
 		parte({ Name = "FaixaDourada", Size = info[1] * Vector3.new(1, 0.3, 1), CFrame = CFrame.new(info[2] + Vector3.new(0, CHAO + altura - 5, 0)), Color = CORES.ouro, Material = Enum.Material.Metal }, mapa)
 	end
 
-	-- Espelhos grandes na parede do fundo (um de cada lado do nicho), com moldura de bronze
+	-- Murais gregos na parede do fundo (um de cada lado do nicho), com moldura dourada (src/server/Mural.luau)
 	for _, lado in { -1, 1 } do
 		local de, ate = ABSIDE + 6, W - CHANFRO - 4
 		local x = lado * (de + ate) / 2
-		parte({ Name = "MolduraEspelho", Size = Vector3.new(ate - de + 2, 11, 0.3), CFrame = CFrame.new(x, CHAO + 7, -(D - 1.2)), Color = CORES.cromado, Material = Enum.Material.Metal }, mapa)
-		parte({
-			Name = "Espelho",
+		parte({ Name = "MolduraMural", Size = Vector3.new(ate - de + 2, 11, 0.3), CFrame = CFrame.new(x, CHAO + 7, -(D - 1.2)), Color = CORES.ouro, Material = Enum.Material.Metal }, mapa)
+		local mural = parte({
+			Name = "Mural",
 			Size = Vector3.new(ate - de, 10, 0.2),
 			CFrame = CFrame.new(x, CHAO + 7, -(D - 1.4)),
-			Color = Color3.fromRGB(200, 215, 225),
-			Material = Enum.Material.Glass,
-			Reflectance = 0.6,
-			Transparency = 0.1,
+			Color = Color3.fromRGB(196, 104, 54),
+			Material = Enum.Material.SmoothPlastic,
 		}, mapa)
+		Mural.pintar(mural)
 	end
 
 	-- Colunatas: uma de cada lado por dentro e o pórtico na entrada
@@ -407,6 +410,21 @@ local function construirSala(mapa: Model)
 	end
 	tocha(mapa, Vector3.new(-8, CHAO, D + 10))
 	tocha(mapa, Vector3.new(8, CHAO, D + 10))
+	-- tochas perto dos exercícios, nos vãos entre os aparelhos (fora de onde se treina e de onde se passa):
+	-- atrás das fileiras de supino / agachamento / rosca (também iluminam os murais), entre as máquinas de pilha,
+	-- nas pontas das esteiras e na área dos halteres
+	for _, x in { -96, -80, -65, -51, 50, 63, 78, 94 } do
+		tocha(mapa, Vector3.new(x, CHAO, -87))
+	end
+	for _, z in { -52, -32 } do
+		for _, x in { 32, 47, 75, 103 } do
+			tocha(mapa, Vector3.new(x, CHAO, z))
+		end
+	end
+	tocha(mapa, Vector3.new(36, CHAO, 41))
+	tocha(mapa, Vector3.new(36, CHAO, 59))
+	tocha(mapa, Vector3.new(-100, CHAO, -30))
+	tocha(mapa, Vector3.new(-100, CHAO, 10))
 	for _, pos in { Vector3.new(-(ABSIDE + 9), CHAO, -(D - 3)), Vector3.new(ABSIDE + 9, CHAO, -(D - 3)), Vector3.new(-(W - 30), CHAO, D - 4), Vector3.new(W - 30, CHAO, D - 4) } do
 		anfora(mapa, pos)
 	end
@@ -1154,9 +1172,9 @@ function Academia.construir(): { Estacao }
 	return estacoes
 end
 
--- Mostra o peso no aparelho: anilhas na barra, o tamanho dos halteres ou o pino na pilha.
--- Sem "kg", volta para o peso de quando ninguém está usando.
-function Academia.mostrarPeso(estacao: Estacao, kg: number?)
+-- Mostra o peso no aparelho: anilhas na barra (a lista de um lado, ou montada para chegar em "kg"), o tamanho dos
+-- halteres ou o pino na pilha. Sem "kg", volta para o peso de quando ninguém está usando.
+function Academia.mostrarPeso(estacao: Estacao, kg: number?, lista: { number }?)
 	local config = Pesos.EXERCICIOS[estacao.exercicio]
 	local m = estacao.barra.Parent
 	if not config or not m or estacao.kgFixo or estacao.continuo then
@@ -1164,8 +1182,9 @@ function Academia.mostrarPeso(estacao: Estacao, kg: number?)
 	end
 	local total = kg or config.padrao
 	local pilha = m:FindFirstChild("Pilha")
-	if estacao.barra:GetAttribute("PesoBarra") then
-		anilhas(estacao.barra, total)
+	local pesoBarra = estacao.barra:GetAttribute("PesoBarra")
+	if typeof(pesoBarra) == "number" then
+		anilhas(estacao.barra, lista or Pesos.montar((total - pesoBarra) / 2))
 	elseif pilha then
 		local placa = pilha:FindFirstChild("Placa" .. math.clamp(math.round(total / config.passo), 1, 15))
 		local pino = m:FindFirstChild("Pino")

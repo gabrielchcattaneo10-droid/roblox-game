@@ -1,7 +1,7 @@
 --!strict
 -- Cenário da academia (só decoração; os aparelhos de treinar ficam em src/server/Academia.luau):
 -- jardim com a oliveira do meio (as folhas caem em src/client/folhas.client.luau), escada para o mezanino,
--- recepção, esteiras, o pedestal do supino de ouro e os enfeites pequenos (vasos, kettlebells, armários...).
+-- recepção, esteiras, o pedestal do supino de ouro e os enfeites pequenos (vasos, bancos, armários...).
 -- Para ficar leve: enfeite não colide, não recebe clique nem toque, e peça pequena não faz sombra (Pecas.enfeite).
 
 local Pecas = require(script.Parent:WaitForChild("Pecas"))
@@ -141,17 +141,12 @@ local function jardim(pai: Instance, centro: Vector3)
 		local folha = bola(m, "Copa", c[2], ponta, FOLHAS[(i - 1) % #FOLHAS + 1], M.Grass)
 		folha.CastShadow = true
 	end
-	-- arbustos com flores e folhas caídas na grama
-	local flores = { Color3.fromRGB(230, 150, 160), Color3.fromRGB(245, 240, 225), Color3.fromRGB(235, 200, 90) }
+	-- arbustos e folhas caídas na grama
 	for k = 0, 9 do
 		local a = k / 10 * math.pi * 2 + 0.2
 		local r = 8.6 + (k % 3) * 0.5
 		local pos = base + Vector3.new(math.cos(a) * r, 0.5, math.sin(a) * r)
 		bola(m, "Arbusto", 1.6 + (k % 2) * 0.4, pos, FOLHAS[k % #FOLHAS + 1], M.Grass)
-		for j = 0, 2 do
-			local b = a + (j - 1) * 0.12
-			bola(m, "Flor", 0.35, base + Vector3.new(math.cos(b) * (r - 0.4), 1.15 + j * 0.08, math.sin(b) * (r - 0.4)), flores[(k + j) % 3 + 1])
-		end
 	end
 	for k = 0, 13 do
 		local a, r = k * 2.4, 2.5 + (k * 1.7) % 5.5
@@ -233,7 +228,7 @@ local function mezanino(pai: Instance)
 			cilindro(m, "Balaustre", topo - baseY, 0.28, emPe(Vector3.new(x, (topo + baseY) / 2, zc)), CORES.cromado, M.Metal)
 		end
 		cilindro(m, "Pilarete", 3.6, 0.6, emPe(Vector3.new(x, CHAO + 1.8, z0 + 0.4)), CORES.coluna, M.Marble, true)
-		bola(m, "Pinha", 0.7, Vector3.new(x, CHAO + 3.75, z0 + 0.4), CORES.ouro, M.Metal)
+		cilindro(m, "TampaPilarete", 0.2, 0.8, emPe(Vector3.new(x, CHAO + 3.7, z0 + 0.4)), CORES.ouro, M.Metal)
 	end
 
 	-- em cima: bancos e vasos (o resto do mezanino fica livre para aparelhos novos)
@@ -293,19 +288,14 @@ local function recepcao(pai: Instance, cx: number, cz: number)
 	local tela = caixa(m, "Monitor", Vector3.new(0.12, 1.1, 1.8), CFrame.new(cx - 2.7, yTampo + 1.2, cz - 1.5), ESCURO, M.Metal)
 	caixa(m, "Tela", Vector3.new(0.02, 0.95, 1.65), tela.CFrame * CFrame.new(0.07, 0, 0), Color3.fromRGB(40, 70, 75), M.Glass)
 	caixa(m, "Teclado", Vector3.new(0.6, 0.06, 1.5), CFrame.new(cx - 2.25, yTampo + 0.15, cz - 1.5), ESCURO)
-	cilindro(m, "BaseCampainha", 0.08, 0.6, emPe(Vector3.new(cx - 3.5, yTampo + 0.16, cz + 1.6)), CORES.madeiraEscura, M.Wood)
-	bola(m, "Campainha", 0.45, Vector3.new(cx - 3.5, yTampo + 0.25, cz + 1.6), CORES.ouro, M.Metal)
 	caixa(m, "Livro", Vector3.new(0.9, 0.08, 1.4), CFrame.new(cx - 3.3, yTampo + 0.16, cz + 3.1) * CFrame.Angles(0, 0.15, 0), Color3.fromRGB(245, 238, 220))
 	caixa(m, "Lombada", Vector3.new(0.95, 0.06, 0.08), CFrame.new(cx - 3.3, yTampo + 0.2, cz + 3.1) * CFrame.Angles(0, 0.15, 0), CORES.pisoBorda)
-	cilindro(m, "PortaCaneta", 0.5, 0.3, emPe(Vector3.new(cx - 2.4, yTampo + 0.37, cz + 0.6)), CORES.cromado, M.Metal)
-	cilindro(m, "Caneta", 0.6, 0.06, CFrame.new(cx - 2.4, yTampo + 0.6, cz + 0.62) * CFrame.Angles(0, 0, math.rad(80)), ESCURO)
 	vaso(m, Vector3.new(cx + 3, yTampo + 0.12, cz + 4.3), 0.35)
-	-- cadeira alta (vazia)
-	cilindro(m, "PeCadeira", 2.2, 0.25, emPe(Vector3.new(cx - 0.6, CHAO + 1.1, cz)), CORES.cromado, M.Metal)
-	cilindro(m, "BaseCadeira", 0.15, 1.6, emPe(Vector3.new(cx - 0.6, CHAO + 0.08, cz)), ESCURO, M.Metal)
-	cilindro(m, "AroPes", 0.08, 1.4, emPe(Vector3.new(cx - 0.6, CHAO + 1.0, cz)), CORES.cromado, M.Metal)
-	cilindro(m, "AssentoCadeira", 0.35, 1.6, emPe(Vector3.new(cx - 0.6, CHAO + 2.35, cz)), CORES.estofado, M.Fabric, true)
-	caixa(m, "EncostoCadeira", Vector3.new(0.25, 1.2, 1.4), CFrame.new(cx + 0.15, CHAO + 3.1, cz), CORES.estofado, M.Fabric)
+	-- a recepcionista fica aqui atrás do balcão, olhando para quem chega (src/server/Economia.luau)
+	local lugar = caixa(m, "LugarRecepcionista", Vector3.new(1, 1, 1), CFrame.lookAt(Vector3.new(cx - 0.9, CHAO + 0.5, cz), Vector3.new(cx - 10, CHAO + 0.5, cz)), Color3.new(), nil)
+	lugar.Transparency = 1
+	lugar.CanCollide = false
+	lugar.CanQuery = false
 	-- estante com troféus e toalhas
 	local xe = cx + 4.5
 	caixa(m, "FundoEstante", Vector3.new(0.2, 6, 6), CFrame.new(xe + 0.5, CHAO + 3, cz - 1), CORES.madeiraEscura, M.Wood, true)
@@ -368,9 +358,32 @@ function Ambiente.esteira(pai: Instance, nome: string, cf: CFrame, k: number): (
 	return m, lona, base
 end
 
+-- Tatame de academia: placas de borracha preta de 4x4 studs, as emendas um pouco mais claras e algumas
+-- placas num tom levemente diferente (como as de verdade, que desbotam desiguais)
+local PLACA = 4
+local function tatame(pai: Instance, centro: Vector3, lx: number, lz: number)
+	local m = modelo(pai, "Tatame")
+	caixa(m, "PisoBorracha", Vector3.new(lx, 0.04, lz), CFrame.new(centro + Vector3.new(0, 0.02, 0)), CORES.borracha, M.Rubber)
+	local emenda = Color3.fromRGB(58, 58, 62)
+	for x = -lx / 2 + PLACA, lx / 2 - 0.1, PLACA do
+		caixa(m, "Emenda", Vector3.new(0.08, 0.01, lz), CFrame.new(centro + Vector3.new(x, 0.045, 0)), emenda, M.Rubber)
+	end
+	for z = -lz / 2 + PLACA, lz / 2 - 0.1, PLACA do
+		caixa(m, "Emenda", Vector3.new(lx, 0.01, 0.08), CFrame.new(centro + Vector3.new(0, 0.045, z)), emenda, M.Rubber)
+	end
+	-- umas placas mais gastas, espalhadas sem padrão
+	local aleatorio = Random.new(math.floor(centro.X * 7 + centro.Z))
+	local nx, nz = math.floor(lx / PLACA), math.floor(lz / PLACA)
+	for _ = 1, math.floor(nx * nz / 9) do
+		local i, k = aleatorio:NextInteger(0, nx - 1), aleatorio:NextInteger(0, nz - 1)
+		local p = centro + Vector3.new(-lx / 2 + (i + 0.5) * PLACA, 0.043, -lz / 2 + (k + 0.5) * PLACA)
+		caixa(m, "PlacaGasta", Vector3.new(PLACA - 0.1, 0.005, PLACA - 0.1), CFrame.new(p), Color3.fromRGB(40, 40, 44), M.Rubber)
+	end
+end
+
 local function areaCardio(pai: Instance)
 	local m = modelo(pai, "Cardio")
-	caixa(m, "PisoBorracha", Vector3.new(74, 0.04, 34), CFrame.new(76, CHAO + 0.02, 50), CORES.borracha, M.Rubber)
+	tatame(m, Vector3.new(76, CHAO, 50), 74, 34)
 	-- as 14 esteiras (Ambiente.esteira) são aparelhos: quem monta é Academia.construir
 	for _, x in { 51, 76, 101 } do
 		Pecas.luminaria(m, Vector3.new(x, CHAO + 13, 50), 22)
@@ -422,8 +435,8 @@ function Ambiente.pedestal(pai: Instance, centro: Vector3): number
 end
 
 ---------------------------------------------------------------------------------------------------------------
--- Área dos pesos livres (perto do rack de halteres): piso de borracha, árvores de anilhas, kettlebells,
--- bolas medicinais, suporte de barras e potes de magnésio.
+-- Área dos pesos livres (perto do rack de halteres): piso de borracha, árvores de anilhas, banco, suporte de
+-- barras e potes de magnésio.
 local function arvoreAnilhas(pai: Instance, pos: Vector3)
 	local m = modelo(pai, "ArvoreAnilhas")
 	caixa(m, "Pe", Vector3.new(3, 0.3, 0.6), CFrame.new(pos + Vector3.new(0, 0.15, 0)), CORES.metal, M.Metal, true)
@@ -442,15 +455,6 @@ local function arvoreAnilhas(pai: Instance, pos: Vector3)
 	end
 end
 
-local function kettlebell(pai: Instance, pos: Vector3, d: number)
-	bola(pai, "Kettlebell", d, pos + Vector3.new(0, d / 2, 0), CORES.anilha, M.Metal)
-	cilindro(pai, "FaixaKettlebell", d * 0.15, d * 1.01, emPe(pos + Vector3.new(0, d / 2, 0)), CORES.ouro, M.Metal)
-	for _, lado in LADOS do
-		caixa(pai, "Alca", Vector3.new(0.16, d * 0.45, 0.16), CFrame.new(pos + Vector3.new(lado * d * 0.28, d * 0.95, 0)), CORES.anilha, M.Metal)
-	end
-	cilindro(pai, "Alca", d * 0.72, 0.17, CFrame.new(pos + Vector3.new(0, d * 1.17, 0)), CORES.anilha, M.Metal)
-end
-
 local function magnesio(pai: Instance, pos: Vector3)
 	local m = modelo(pai, "PoteMagnesio")
 	cilindro(m, "Coluna", 2.6, 1, emPe(pos + Vector3.new(0, 1.3, 0)), CORES.coluna, M.Marble, true)
@@ -460,20 +464,11 @@ end
 
 local function pesosLivres(pai: Instance)
 	local m = modelo(pai, "PesosLivres")
-	caixa(m, "PisoBorracha", Vector3.new(40, 0.04, 62), CFrame.new(-108, CHAO + 0.02, -10), CORES.borracha, M.Rubber)
+	tatame(m, Vector3.new(-108, CHAO, -10), 40, 62)
 	arvoreAnilhas(m, Vector3.new(-88, CHAO, -32))
 	arvoreAnilhas(m, Vector3.new(-88, CHAO, 12))
-	for i = 0, 7 do
-		kettlebell(m, Vector3.new(-121 + i * 2.1, CHAO, 21), 0.8 + i * 0.12)
-	end
-	-- bolas medicinais numa prateleira baixa
-	caixa(m, "PrateleiraBolas", Vector3.new(8, 0.3, 1.6), CFrame.new(-117, CHAO + 1.2, 30), CORES.madeira, M.Wood, true)
-	for _, dx in { -3.6, 3.6 } do
-		caixa(m, "PePrateleira", Vector3.new(0.4, 1.05, 1.4), CFrame.new(-117 + dx, CHAO + 0.52, 30), CORES.metal, M.Metal, true)
-	end
-	for i, cor in { CORES.pisoBorda, CORES.oliva, CORES.metal, CORES.estofado } do
-		bola(m, "BolaMedicinal", 1.35, Vector3.new(-120.3 + (i - 1) * 2.2, CHAO + 2.03, 30), cor, M.Fabric)
-	end
+	arvoreAnilhas(m, Vector3.new(-114, CHAO, 24))
+	bancoPedra(m, CFrame.new(-121, CHAO, 30))
 	-- suporte com 4 barras em pé
 	local ps = Vector3.new(-88, CHAO, -10)
 	cilindro(m, "BaseSuporte", 0.3, 2.4, emPe(ps + Vector3.new(0, 0.15, 0)), CORES.metal, M.Metal, true)
@@ -489,7 +484,7 @@ local function pesosLivres(pai: Instance)
 end
 
 ---------------------------------------------------------------------------------------------------------------
--- Cantinho do alongamento perto do jardim: colchonetes, rolos e uma bola de pilates
+-- Cantinho do alongamento perto do jardim: colchonetes e rolos
 local function alongamento(pai: Instance)
 	local m = modelo(pai, "Alongamento")
 	for i, cor in { Color3.fromRGB(120, 40, 34), CORES.oliva, Color3.fromRGB(70, 80, 110) } do
@@ -499,7 +494,6 @@ local function alongamento(pai: Instance)
 		cilindro(m, "ColchoneteEnrolado", 2.4, 0.7, CFrame.new(-35, CHAO + 0.35 + i * 0.65, 27), CORES.oliva:Lerp(CORES.pisoBorda, i / 2), M.Fabric)
 	end
 	cilindro(m, "Rolo", 2.2, 0.6, CFrame.new(-22, CHAO + 0.3, 27) * CFrame.Angles(0, 0.4, 0), ESCURO, M.Fabric)
-	bola(m, "BolaPilates", 2.6, Vector3.new(-19.5, CHAO + 1.3, 25.5), CORES.ouro, M.Fabric)
 end
 
 -- Bebedouro de mármore com bica dourada (cf no chão, quem bebe fica em -Z)
@@ -509,7 +503,6 @@ local function bebedouro(pai: Instance, cf: CFrame)
 	caixa(m, "Bacia", Vector3.new(2.4, 0.5, 1.8), cf * CFrame.new(0, 3.2, -0.1), CORES.coluna, M.Marble, true)
 	caixa(m, "Agua", Vector3.new(2.0, 0.05, 1.4), cf * CFrame.new(0, 3.46, -0.1), Color3.fromRGB(110, 170, 200), M.Glass).Transparency = 0.3
 	caixa(m, "Encosto", Vector3.new(2.4, 2.4, 0.3), cf * CFrame.new(0, 4.6, 0.75), CORES.parede, M.Marble, true)
-	bola(m, "Leao", 0.7, (cf * CFrame.new(0, 4.6, 0.5)).Position, CORES.ouro, M.Metal)
 	cilindro(m, "Bica", 0.5, 0.14, cf * CFrame.new(0, 4.3, 0.25) * CFrame.Angles(0, math.pi / 2, 0), CORES.ouro, M.Metal)
 end
 
@@ -524,16 +517,13 @@ local function estandarte(pai: Instance, cf: CFrame)
 	caixa(m, "Ponta", Vector3.new(2.8, 2.8, 0.08), cf * CFrame.new(0, -4.5, 0) * CFrame.Angles(0, 0, math.pi / 4), Color3.fromRGB(130, 45, 36), M.Fabric)
 end
 
--- Moldura no chão marcando um espaço livre para aparelhos que ainda vão chegar
-local function reservado(pai: Instance, centro: Vector3, lx: number, lz: number)
-	local m = modelo(pai, "EspacoReservado")
-	for _, s in LADOS do
-		caixa(m, "Faixa", Vector3.new(lx, 0.05, 0.5), CFrame.new(centro + Vector3.new(0, 0.03, s * lz / 2)), CORES.pisoBorda, M.Slate)
-		caixa(m, "Faixa", Vector3.new(0.5, 0.05, lz), CFrame.new(centro + Vector3.new(s * lx / 2, 0.03, 0)), CORES.pisoBorda, M.Slate)
-		for _, t in LADOS do
-			caixa(m, "Canto", Vector3.new(1.2, 0.06, 1.2), CFrame.new(centro + Vector3.new(s * lx / 2, 0.035, t * lz / 2)), CORES.ouro, M.Metal)
-		end
-	end
+-- Canto de descanso: dois bancos de pedra virados um para o outro, um bebedouro e um vaso
+local function descanso(pai: Instance, centro: Vector3)
+	local m = modelo(pai, "Descanso")
+	bancoPedra(m, CFrame.new(centro + Vector3.new(0, 0, -3)))
+	bancoPedra(m, CFrame.new(centro + Vector3.new(0, 0, 3)) * CFrame.Angles(0, math.pi, 0))
+	bebedouro(m, CFrame.new(centro + Vector3.new(7, 0, 0)) * CFrame.Angles(0, -math.pi / 2, 0))
+	vaso(m, centro + Vector3.new(-6, 0, 0))
 end
 
 function Ambiente.construir(mapa: Model)
@@ -562,9 +552,13 @@ function Ambiente.construir(mapa: Model)
 	for _, p in { Vector3.new(-70, 0, 42), Vector3.new(-40, 0, 42), Vector3.new(-70, 0, 66), Vector3.new(-40, 0, 66), Vector3.new(-16, 0, 72), Vector3.new(16, 0, 56), Vector3.new(-70, 0, -46), Vector3.new(-40, 0, -46) } do
 		Pecas.luminaria(m, p + Vector3.new(0, CHAO + 13, 0), 26)
 	end
-	reservado(m, Vector3.new(-55, CHAO, -46), 46, 28)
-	reservado(m, Vector3.new(-55, CHAO, 52), 46, 34)
-	reservado(m, Vector3.new(86, CHAO, 5), 50, 34)
+	-- onde antes só havia molduras vazias: cantos de descanso e suportes de anilhas
+	descanso(m, Vector3.new(-55, CHAO, -46))
+	arvoreAnilhas(m, Vector3.new(-40, CHAO, -46))
+	arvoreAnilhas(m, Vector3.new(-70, CHAO, -46))
+	descanso(m, Vector3.new(-55, CHAO, 52))
+	descanso(m, Vector3.new(86, CHAO, 5))
+	magnesio(m, Vector3.new(-40, CHAO, 52))
 end
 
 return Ambiente

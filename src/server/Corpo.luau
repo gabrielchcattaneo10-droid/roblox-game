@@ -26,13 +26,40 @@ end
 
 local PARTES_SEM_LADO = { UpperTorso = true, LowerTorso = true, Head = true }
 
--- O avatar padrão: as partes do corpo do config (o "Man" do Roblox), escala normal, uma cor de pele só.
-local function descricaoPadrao(): HumanoidDescription
+local CABECA = {
+	[Enum.AccessoryType.Hair] = true,
+	[Enum.AccessoryType.Hat] = true,
+	[Enum.AccessoryType.Face] = true,
+	[Enum.AccessoryType.Eyebrow] = true,
+	[Enum.AccessoryType.Eyelash] = true,
+}
+
+-- O avatar do jogo: o corpo do config (o "Man" do Roblox, onde os músculos encaixam), escala normal, uma cor de
+-- pele só. Do avatar do jogador vêm a cabeça, o rosto, o cabelo, o chapéu, os acessórios do rosto e a cor da pele
+-- (os músculos pegam a cor da parte). Roupas e acessórios do corpo ficam de fora: brigariam com os músculos.
+local function descricaoPadrao(player: Player): HumanoidDescription
 	local d = Instance.new("HumanoidDescription")
 	for parte, id in Config.AVATAR.partes do
 		(d :: any)[parte] = id
 	end
 	local pele = Config.AVATAR.corPele
+	local ok, dele = pcall(Players.GetHumanoidDescriptionFromUserId, Players, math.max(player.UserId, 1))
+	if ok and dele then
+		d.Head = dele.Head
+		d.Face = dele.Face
+		d.HairAccessory = dele.HairAccessory
+		d.HatAccessory = dele.HatAccessory
+		d.FaceAccessory = dele.FaceAccessory
+		-- cabelo, sobrancelhas e cílios novos são acessórios "em camadas": vêm de outra lista
+		local daCabeca = {}
+		for _, acessorio in dele:GetAccessories(true) do
+			if CABECA[acessorio.AccessoryType] then
+				table.insert(daCabeca, acessorio)
+			end
+		end
+		pcall(d.SetAccessories, d, daCabeca, true)
+		pele = dele.HeadColor
+	end
 	d.HeadColor = pele
 	d.TorsoColor = pele
 	d.LeftArmColor = pele
@@ -308,7 +335,7 @@ function Corpo.preparar(player: Player, personagem: Model)
 		personagem.AncestryChanged:Wait()
 	end
 	local ok, erro = pcall(function()
-		humanoid:ApplyDescription(descricaoPadrao())
+		humanoid:ApplyDescription(descricaoPadrao(player))
 	end)
 	if not ok then
 		warn("[Corpo] não deu para vestir o avatar padrão:", erro)

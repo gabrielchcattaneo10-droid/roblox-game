@@ -14,10 +14,14 @@ local Dados = {}
 
 export type Perfil = {
 	versao: number,
-	xp: { [string]: number },
+	xp: { [string]: number }, -- força ganha em cada músculo (Musculos.forca)
+	dinheiro: number,
+	itens: { [string]: boolean }, -- o que comprou na loja (src/shared/Loja.luau)
+	equipados: { [string]: string }, -- acessório usado em cada lugar do corpo (lugar -> item)
+	folego: number, -- estamina máxima a mais, ganha correndo na esteira (main.server.luau)
 }
 
-local VERSAO = 2
+local VERSAO = 3
 local AUTOSAVE_SEGUNDOS = 60
 local TRAVA_EXPIRA_SEGUNDOS = AUTOSAVE_SEGUNDOS * 3
 
@@ -61,7 +65,7 @@ local function perfilPadrao(): Perfil
 	for _, musculo in Musculos.LISTA do
 		xp[musculo] = 0
 	end
-	return { versao = VERSAO, xp = xp }
+	return { versao = VERSAO, xp = xp, dinheiro = 0, itens = {}, equipados = {}, folego = 0 }
 end
 
 -- Converte o que veio do DataStore em um perfil válido (e migra versões antigas).
@@ -90,6 +94,27 @@ local function sanear(dado: any): Perfil
 		local valor = dado.xp[id]
 		if valido(valor) then
 			perfil.xp[id] = valor
+		end
+	end
+	-- versão 3: dinheiro, itens e acessórios (só nomes de texto; a loja confere se o item existe)
+	if valido(dado.dinheiro) then
+		perfil.dinheiro = math.floor(dado.dinheiro)
+	end
+	if valido(dado.folego) then
+		perfil.folego = dado.folego
+	end
+	if type(dado.itens) == "table" then
+		for id, tem in dado.itens do
+			if type(id) == "string" and tem == true then
+				perfil.itens[id] = true
+			end
+		end
+	end
+	if type(dado.equipados) == "table" then
+		for lugar, id in dado.equipados do
+			if type(lugar) == "string" and type(id) == "string" and perfil.itens[id] then
+				perfil.equipados[lugar] = id
+			end
 		end
 	end
 	return perfil
@@ -121,12 +146,9 @@ local function carregar(player: Player): Perfil?
 					travadoPorOutro = true
 					return nil -- cancela: outro servidor ainda está salvando
 				end
-				local perfil = sanear(dado)
-				return {
-					versao = perfil.versao,
-					xp = perfil.xp,
-					trava = { servidor = game.JobId, tempo = os.time() },
-				}
+				local perfil = sanear(dado) :: any
+				perfil.trava = { servidor = game.JobId, tempo = os.time() }
+				return perfil
 			end)
 		end)
 		if not ok then
@@ -146,17 +168,21 @@ local function salvar(player: Player, liberarTrava: boolean)
 	if not ds or not perfil or not podeSalvar[player] then
 		return
 	end
-	local xpCopia = table.clone(perfil.xp)
+	local copia = {
+		versao = VERSAO,
+		xp = table.clone(perfil.xp),
+		dinheiro = perfil.dinheiro,
+		itens = table.clone(perfil.itens),
+		equipados = table.clone(perfil.equipados),
+		folego = perfil.folego,
+		trava = if liberarTrava then nil else { servidor = game.JobId, tempo = os.time() },
+	}
 	comTentativas(3, function()
 		return ds:UpdateAsync(chave(player), function(antigo: any)
 			if type(antigo) == "table" and type(antigo.trava) == "table" and antigo.trava.servidor ~= game.JobId then
 				return nil -- outro servidor é o dono agora: não sobrescrever
 			end
-			return {
-				versao = VERSAO,
-				xp = xpCopia,
-				trava = if liberarTrava then nil else { servidor = game.JobId, tempo = os.time() },
-			}
+			return copia
 		end)
 	end)
 end

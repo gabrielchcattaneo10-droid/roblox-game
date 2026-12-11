@@ -37,6 +37,16 @@ eventoPegar.Parent = ReplicatedStorage
 local eventoBanco = Instance.new("RemoteEvent")
 eventoBanco.Name = "UsarBanco"
 eventoBanco.Parent = ReplicatedStorage
+-- ROSCA LIVRE: com os halteres na mão, em qualquer lugar, cada clique é uma rosca direta (a tela manda)
+local eventoRosca = Instance.new("RemoteEvent")
+eventoRosca.Name = "RoscaLivre"
+eventoRosca.Parent = ReplicatedStorage
+local REPETICAO_LIVRE = 1.3 -- s de uma rosca (a mesma animação da tela)
+
+local Halteres = {}
+-- main.server: conta a repetição (força, estamina, missões); o servidor já marcou a Dificuldade
+Halteres.aoRosca = nil :: ((player: Player) -> ())?
+local ultimaRosca: { [Player]: number } = {}
 
 local function academia(): Instance?
 	return Workspace:FindFirstChild("Academia")
@@ -136,6 +146,7 @@ eventoPegar.OnServerEvent:Connect(function(player: Player, par: unknown)
 		if not pesado and dono[par] == player then
 			segurando[player] = par
 			ajustarVelocidade(player)
+			Barra.avisar(player, "Clique para fazer rosca direta")
 		end
 	end)
 end)
@@ -209,6 +220,28 @@ end
 Players.PlayerRemoving:Connect(function(player: Player)
 	soltar(player)
 	pegando[player] = nil
+	ultimaRosca[player] = nil
 end)
 
-return {}
+eventoRosca.OnServerEvent:Connect(function(player: Player)
+	local par = segurando[player]
+	local personagem = player.Character
+	local humanoid = personagem and personagem:FindFirstChildOfClass("Humanoid")
+	local agora = os.clock()
+	if not par or not personagem or not humanoid or humanoid.Health <= 0 or pegando[player] or Barra.estaNoAparelho(player)
+		or agora - (ultimaRosca[player] or 0) < REPETICAO_LIVRE - 0.1 then
+		return
+	end
+	ultimaRosca[player] = agora
+	local kg = par:GetAttribute("Kg")
+	local perfil = Dados.obter(player)
+	if typeof(kg) ~= "number" then
+		return
+	end
+	personagem:SetAttribute("Dificuldade", kg / Pesos.forca("RoscaDireta", if perfil then perfil.xp else {}))
+	if Halteres.aoRosca then
+		Halteres.aoRosca(player)
+	end
+end)
+
+return Halteres

@@ -1,7 +1,8 @@
 --!strict
 -- PESO DOS EXERCÍCIOS (usado pelo servidor, que escolhe e confere, e pela tela, que anima).
--- A força de cada exercício vem do nível dos músculos que ele treina: no nível 1 levanta "inicio" kg e no
--- nível 100 "fim" kg. O jogador escolhe o peso de "minimo" até a força dele, de "passo" em "passo".
+-- A força de cada exercício vem da força dos músculos que ele treina: com a força inicial (Musculos.FORCA_INICIAL)
+-- levanta "inicio" kg e cresce na mesma proporção. O jogador escolhe o peso de "minimo" até a força dele, de
+-- "passo" em "passo".
 -- Quanto mais perto o peso está da força, mais devagar e mais tremida fica a repetição.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -14,42 +15,102 @@ export type Config = {
 	minimo: number, -- o mais leve (a barra sozinha, o halter menor, a primeira placa)
 	passo: number,
 	padrao: number, -- o que fica no aparelho quando ninguém está usando
-	inicio: number, -- força no nível 1
-	fim: number, -- força no nível 100
+	inicio: number, -- força (kg) com a força inicial dos músculos
 	halteres: boolean?, -- o peso é de cada halter
 	unidade: string?, -- o que aparece no painel (sem isso, "kg")
 }
 
 Pesos.EXERCICIOS = {
-	Supino = { minimo = 20, passo = 10, padrao = 60, inicio = 40, fim = 200 },
-	Agachamento = { minimo = 20, passo = 10, padrao = 60, inicio = 50, fim = 260 },
-	RoscaBarra = { minimo = 10, passo = 5, padrao = 20, inicio = 20, fim = 80 },
+	Supino = { minimo = 20, passo = 10, padrao = 60, inicio = 40 },
+	Agachamento = { minimo = 20, passo = 10, padrao = 60, inicio = 50 },
+	RoscaBarra = { minimo = 10, passo = 5, padrao = 20, inicio = 20 },
 	-- halteres do rack: o peso é o que ele pegou (não tem - e +); força de cada halter
-	RoscaDireta = { minimo = 2, passo = 2, padrao = 10, inicio = 6, fim = 40, halteres = true },
-	SupinoHalteres = { minimo = 2, passo = 2, padrao = 10, inicio = 12, fim = 60, halteres = true },
-	SupinoInclinado = { minimo = 2, passo = 2, padrao = 10, inicio = 10, fim = 50, halteres = true },
-	RoscaScott = { minimo = 5, passo = 5, padrao = 20, inicio = 15, fim = 75 }, -- pilha de 15 placas de 5 kg
+	RoscaDireta = { minimo = 2, passo = 2, padrao = 10, inicio = 6, halteres = true },
+	SupinoHalteres = { minimo = 2, passo = 2, padrao = 10, inicio = 12, halteres = true },
+	SupinoInclinado = { minimo = 2, passo = 2, padrao = 10, inicio = 10, halteres = true },
+	RoscaScott = { minimo = 5, passo = 5, padrao = 20, inicio = 15 }, -- pilha de 15 placas de 5 kg
 	-- máquinas de pilha (15 placas de "passo" kg)
-	Puxada = { minimo = 10, passo = 10, padrao = 40, inicio = 30, fim = 150 },
-	Desenvolvimento = { minimo = 5, passo = 5, padrao = 20, inicio = 15, fim = 75 },
-	TricepsPolia = { minimo = 5, passo = 5, padrao = 15, inicio = 10, fim = 70 },
-	MesaFlexora = { minimo = 5, passo = 5, padrao = 20, inicio = 15, fim = 75 },
-	Abdominal = { minimo = 5, passo = 5, padrao = 20, inicio = 15, fim = 75 },
-	Panturrilha = { minimo = 10, passo = 10, padrao = 40, inicio = 40, fim = 150 },
+	Puxada = { minimo = 10, passo = 10, padrao = 40, inicio = 30 },
+	Desenvolvimento = { minimo = 5, passo = 5, padrao = 20, inicio = 15 },
+	TricepsPolia = { minimo = 5, passo = 5, padrao = 15, inicio = 10 },
+	MesaFlexora = { minimo = 5, passo = 5, padrao = 20, inicio = 15 },
+	Abdominal = { minimo = 5, passo = 5, padrao = 20, inicio = 15 },
+	Panturrilha = { minimo = 10, passo = 10, padrao = 40, inicio = 40 },
 	-- esteira: o "peso" é a velocidade (até 7 km/h caminha, depois corre)
-	Corrida = { minimo = 4, passo = 1, padrao = 8, inicio = 8, fim = 16, unidade = "km/h" },
+	Corrida = { minimo = 4, passo = 1, padrao = 8, inicio = 8, unidade = "km/h" },
 } :: { [string]: Config }
 
--- Força (kg) do jogador neste exercício: média dos níveis dos músculos que ele treina
+-- ANILHAS das barras (supino, agachamento, rosca com barra): o jogador põe uma de cada lado por vez, até
+-- ANILHAS_POR_LADO. Cada peso tem a sua cor e fica maior e mais grossa quanto mais pesada (raio e grossura em
+-- relação à anilha de 20 kg da barra). As cores das leves seguem o padrão das competições.
+export type Anilha = { kg: number, cor: Color3, raio: number, grossura: number, brilho: boolean? }
+Pesos.ANILHAS_POR_LADO = 10
+Pesos.ANILHAS = {
+	{ kg = 2.5, cor = Color3.fromRGB(236, 236, 236), raio = 0.45, grossura = 0.1 },
+	{ kg = 5, cor = Color3.fromRGB(70, 70, 76), raio = 0.55, grossura = 0.12 },
+	{ kg = 10, cor = Color3.fromRGB(46, 170, 64), raio = 0.75, grossura = 0.15 },
+	{ kg = 15, cor = Color3.fromRGB(226, 200, 40), raio = 0.88, grossura = 0.17 },
+	{ kg = 20, cor = Color3.fromRGB(40, 120, 214), raio = 1, grossura = 0.2 },
+	{ kg = 25, cor = Color3.fromRGB(212, 40, 40), raio = 1, grossura = 0.24 },
+	{ kg = 50, cor = Color3.fromRGB(28, 28, 32), raio = 1.08, grossura = 0.28 },
+	{ kg = 100, cor = Color3.fromRGB(140, 70, 204), raio = 1.15, grossura = 0.31 },
+	{ kg = 250, cor = Color3.fromRGB(240, 130, 30), raio = 1.22, grossura = 0.34 },
+	{ kg = 500, cor = Color3.fromRGB(236, 84, 164), raio = 1.3, grossura = 0.37 },
+	{ kg = 1000, cor = Color3.fromRGB(240, 196, 70), raio = 1.38, grossura = 0.4, brilho = true },
+	{ kg = 2500, cor = Color3.fromRGB(80, 222, 232), raio = 1.46, grossura = 0.43, brilho = true },
+	{ kg = 5000, cor = Color3.fromRGB(250, 250, 255), raio = 1.54, grossura = 0.46, brilho = true },
+} :: { Anilha }
+
+function Pesos.anilha(kg: number): Anilha?
+	for _, a in Pesos.ANILHAS do
+		if a.kg == kg then
+			return a
+		end
+	end
+	return nil
+end
+
+-- cor de um peso qualquer (halteres, placas): a da maior anilha que ele alcança
+function Pesos.cor(kg: number): Color3
+	local cor = Pesos.ANILHAS[1].cor
+	for _, a in Pesos.ANILHAS do
+		if kg >= a.kg then
+			cor = a.cor
+		end
+	end
+	return cor
+end
+
+-- anilhas de um lado para chegar em "porLado" kg (as mais pesadas primeiro, no máximo ANILHAS_POR_LADO)
+function Pesos.montar(porLado: number): { number }
+	local lista = {}
+	for i = #Pesos.ANILHAS, 1, -1 do
+		local a = Pesos.ANILHAS[i]
+		while porLado >= a.kg - 1e-6 and #lista < Pesos.ANILHAS_POR_LADO do
+			porLado -= a.kg
+			table.insert(lista, a.kg)
+		end
+	end
+	return lista
+end
+
+function Pesos.somar(lista: { number }): number
+	local total = 0
+	for _, kg in lista do
+		total += kg
+	end
+	return total
+end
+
+-- Força (kg) do jogador neste exercício: a média da força dos músculos que ele treina
 function Pesos.forca(exercicio: string, xp: { [string]: number }): number
-	local c = Pesos.EXERCICIOS[exercicio]
 	local soma, total = 0, 0
 	for musculo, peso in Musculos.EXERCICIOS[exercicio].pesos do
-		soma += Musculos.nivel(xp[musculo] or 0) * peso
+		soma += Musculos.forca(xp[musculo] or 0) * peso
 		total += peso
 	end
-	local nivel = if total > 0 then soma / total else 1
-	return c.inicio + (c.fim - c.inicio) * (nivel - 1) / (Musculos.NIVEL_MAXIMO - 1)
+	local media = if total > 0 then soma / total else Musculos.FORCA_INICIAL
+	return Pesos.EXERCICIOS[exercicio].inicio * media / Musculos.FORCA_INICIAL
 end
 
 -- O mais pesado que dá para pôr (nunca menos que o mínimo)
@@ -71,8 +132,11 @@ do
 	assert(lento < 1.1 and treme == 0, "Pesos: metade da força tem que ser fácil")
 	lento, treme = Pesos.dificuldade(1)
 	assert(lento == 3 and treme == 1, "Pesos: na força máxima é 3x mais lento e treme")
-	assert(Pesos.forca("Supino", {}) == 40, "Pesos: nível 1 = força inicial")
+	assert(Pesos.forca("Supino", {}) == 40, "Pesos: força inicial = inicio")
 	assert(Pesos.maximo("Supino", 47) == 40 and Pesos.maximo("Supino", 5) == 20, "Pesos: máximo arredonda para baixo")
+	local lista = Pesos.montar(37.5)
+	assert(#lista == 3 and lista[1] == 25 and Pesos.somar(lista) == 37.5, "Pesos: montar anilhas")
+	assert(#Pesos.montar(1e6) == Pesos.ANILHAS_POR_LADO, "Pesos: no máximo 10 anilhas por lado")
 end
 
 return Pesos

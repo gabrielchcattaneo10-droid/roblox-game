@@ -4,8 +4,8 @@
 -- mandando "ganhei 1000 de força", porque o cliente não envia nada disso).
 
 local Players = game:GetService("Players")
-local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
 local TweenService = game:GetService("TweenService")
 
 local pasta = script.Parent :: Instance
@@ -16,9 +16,27 @@ local Academia = require(pasta:WaitForChild("Academia"))
 -- Monta o mapa primeiro: mesmo que outra parte dê erro, a academia aparece.
 local estacoes = Academia.construir()
 
+-- OTIMIZAÇÃO do mapa (o motor já não desenha o que está fora da tela; aqui corta o custo do que está nela):
+-- nada do mapa usa Touched, então ninguém precisa testar toque; peças pequenas não fazem sombra (ninguém nota a
+-- sombra de um parafuso, e cada sombra custa em todas as telas).
+do
+	local mapa = Workspace:FindFirstChild("Academia")
+	for _, obj in (if mapa then mapa:GetDescendants() else {}) do
+		if obj:IsA("BasePart") then
+			obj.CanTouch = false
+			if obj.Size.Magnitude < 3 then
+				obj.CastShadow = false
+			end
+		end
+	end
+end
+-- a tela de carregamento (src/first/carregamento.client.luau) espera por isto
+Workspace:SetAttribute("MapaPronto", true)
+
 local Dados = require(pasta:WaitForChild("Dados"))
 local Barra = require(pasta:WaitForChild("Barra"))
-require(pasta:WaitForChild("Halteres")) -- rack de halteres e banco ajustável (se liga sozinho)
+local Halteres = require(pasta:WaitForChild("Halteres")) -- rack de halteres e banco ajustável (se liga sozinho)
+local Economia = require(pasta:WaitForChild("Economia"))
 local Musculos = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Musculos"))
 local MusculosConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("MusculosConfig"))
 
@@ -27,27 +45,14 @@ local DISTANCIA_MAXIMA = 12 -- studs até o aparelho
 
 local ultimaRep: { [Player]: number } = {}
 local contadorReps: { [Player]: number } = {}
-local testeStudio: { [Player]: { [string]: number } } = {} -- painel de teste (só no Studio)
 
-local function fracoes(player: Player, perfil: Dados.Perfil): { [string]: number }
-	local resultado = {}
-	for id, xp in perfil.xp do
-		resultado[id] = Musculos.tamanho(id, xp)
-	end
-	for id, valor in testeStudio[player] or {} do
-		resultado[id] = valor
-	end
-	return resultado
-end
-
--- Progresso de cada grupo muscular (0 a 1): a média das cabeças de músculo dele.
-local function progressos(player: Player, perfil: Dados.Perfil): { [string]: number }
-	local f = fracoes(player, perfil)
+-- Progresso de cada grupo muscular (0 a 1): a média do tamanho das cabeças de músculo dele.
+local function progressos(perfil: Dados.Perfil): { [string]: number }
 	local resultado = {}
 	for _, grupo in MusculosConfig.GRUPOS do
 		local soma = 0
 		for _, musculo in grupo.musculos do
-			soma += math.clamp(f[musculo] or 0, 0, 1)
+			soma += math.clamp(Musculos.tamanho(musculo, perfil.xp[musculo] or 0), 0, 1)
 		end
 		resultado[grupo.id] = soma / #grupo.musculos
 	end
@@ -60,7 +65,7 @@ local function atualizarCorpo(player: Player, instantaneo: boolean?)
 	if not perfil then
 		return
 	end
-	for id, valor in progressos(player, perfil) do
+	for id, valor in progressos(perfil) do
 		player:SetAttribute(MusculosConfig.atributo(id), math.floor(valor * 1000 + 0.5) / 1000)
 		Corpo.AtualizarMusculo(player, id, valor, instantaneo)
 	end
@@ -72,14 +77,14 @@ local function publicar(player: Player, perfil: Dados.Perfil)
 		player:SetAttribute(Musculos.atributo(musculo), perfil.xp[musculo] or 0)
 	end
 	local total = 0
-	for _, valor in progressos(player, perfil) do
-		total += Musculos.nivelDaFracao(valor)
+	for _, musculo in Musculos.LISTA do
+		total += Musculos.forca(perfil.xp[musculo] or 0)
 	end
 	local placar = player:FindFirstChild("leaderstats")
 	if placar then
 		local forca = placar:FindFirstChild("Força")
 		if forca and forca:IsA("IntValue") then
-			forca.Value = total
+			forca.Value = math.floor(total)
 		end
 	end
 end
@@ -102,6 +107,96 @@ local function animarBarra(barra: BasePart)
 	tween:Play()
 end
 
+-- ESTAMINA: cada repetição gasta mais quanto mais pesado é para ele. Sem estamina, ou com mais peso do que a
+-- força aguenta, a repetição falha: ele tenta, não consegue e sai do aparelho. A esteira não dá força: recupera a
+-- estamina e aumenta a estamina máxima (perfil.folego, salvo), até 100 + FOLEGO_LIMITE.
+local ESTAMINA_BASE = 100
+local ESTAMINA_CORRIDA = 3 -- recupera por passo contado na esteira
+local FOLEGO_POR_PASSO = 0.2 -- estamina máxima a mais por passo (1 a cada 5 passos)
+local FOLEGO_LIMITE = 400
+local estamina: { [Player]: number } = {}
+local falhando: { [Player]: boolean } = {}
+
+local function estaminaMax(player: Player): number
+	local perfil = Dados.obter(player)
+	return ESTAMINA_BASE + math.floor(if perfil then perfil.folego else 0)
+end
+
+local function mudarEstamina(player: Player, valor: number)
+	local maximo = estaminaMax(player)
+	local v = math.clamp(valor, 0, maximo)
+	estamina[player] = v
+	player:SetAttribute("Estamina", math.floor(v + 0.5))
+	player:SetAttribute("EstaminaMax", maximo)
+end
+
+local function custoEstamina(relacao: number): number
+	return 2 + 10 * math.clamp(relacao, 0, 1) ^ 2 -- metade da força: 4,5; na força máxima: 12
+end
+
+local function falhar(player: Player, estacao: Academia.Estacao, texto: string)
+	if falhando[player] then
+		return
+	end
+	falhando[player] = true
+	Economia.notificar(player, texto, Color3.fromRGB(230, 90, 70))
+	-- a tela anima a tentativa (barra.client); depois ele sai do aparelho
+	player:SetAttribute("Falhou", `{estacao.exercicio}:{os.clock()}`)
+	task.delay(2.8, function()
+		falhando[player] = nil
+		if player.Parent then
+			Barra.sairDe(player)
+		end
+	end)
+end
+
+-- Uma repetição que conta (aparelho ou rosca com os halteres na mão): gasta ou recupera estamina, soma força
+-- nos músculos do exercício e avisa a tela e as missões. Devolve false se ele falhou (pesado demais ou sem
+-- estamina).
+local function contarRepeticao(player: Player, perfil: Dados.Perfil, personagem: Model, nome: string, dourado: boolean, aoFalhar: (string) -> ()): boolean
+	local exercicio = Musculos.EXERCICIOS[nome]
+	if not exercicio then
+		return false
+	end
+	-- cada exercício soma força nos músculos dele: proporcional ao peso e maior perto da falha (Musculos.ganho);
+	-- a relação peso / força é a que o servidor marcou no personagem ao aplicar o peso (Barra.luau)
+	local relacao = personagem:GetAttribute("Dificuldade")
+	relacao = if typeof(relacao) == "number" then relacao else 0.5
+	local folego = estamina[player] or estaminaMax(player)
+	if nome == "Corrida" then
+		local antes = perfil.folego
+		perfil.folego = math.min(FOLEGO_LIMITE, perfil.folego + FOLEGO_POR_PASSO)
+		mudarEstamina(player, folego + ESTAMINA_CORRIDA)
+		Economia.aoRepetir(player, nome)
+		contadorReps[player] = (contadorReps[player] or 0) + 1
+		-- a tela mostra "+0.2 estamina máx." (0 quando já chegou no limite)
+		player:SetAttribute("UltimaRep", `{nome}:{contadorReps[player]}:{math.floor((perfil.folego - antes) * 100 + 0.5) / 100}`)
+		return true
+	elseif relacao > 1 then
+		aoFalhar("Pesado demais! Você não aguentou o peso.")
+		return false
+	elseif folego < custoEstamina(relacao) then
+		mudarEstamina(player, 0)
+		aoFalhar("Sem estamina! Corra na esteira para recuperar.")
+		return false
+	else
+		mudarEstamina(player, folego - custoEstamina(relacao))
+	end
+	local ganhou = 0
+	for musculo, peso in exercicio.pesos do
+		local g = peso * Musculos.ganho(Musculos.forca(perfil.xp[musculo] or 0), relacao) * (if dourado then 2 else 1)
+		perfil.xp[musculo] = (perfil.xp[musculo] or 0) + g
+		ganhou += g
+	end
+
+	publicar(player, perfil)
+	Economia.aoRepetir(player, nome)
+	contadorReps[player] = (contadorReps[player] or 0) + 1
+	player:SetAttribute("UltimaRep", `{nome}:{contadorReps[player]}:{math.floor(ganhou * 100 + 0.5) / 100}`)
+	atualizarCorpo(player)
+	return true
+end
+
 local function treinar(player: Player, estacao: Academia.Estacao)
 	local perfil = Dados.obter(player)
 	local exercicio = Musculos.EXERCICIOS[estacao.exercicio]
@@ -110,7 +205,7 @@ local function treinar(player: Player, estacao: Academia.Estacao)
 	end
 	-- Limite de velocidade
 	local agora = os.clock()
-	if agora - (ultimaRep[player] or 0) < INTERVALO_MINIMO_REP then
+	if falhando[player] or agora - (ultimaRep[player] or 0) < INTERVALO_MINIMO_REP then
 		return
 	end
 	-- Precisa estar vivo e perto do aparelho
@@ -124,24 +219,40 @@ local function treinar(player: Player, estacao: Academia.Estacao)
 	if (raiz.Position - ancora.Position).Magnitude > DISTANCIA_MAXIMA then
 		return
 	end
+	-- o supino de ouro só para quem comprou (Loja: dinheiro ou Robux); o ganho de força nele é dobrado
+	local dourado = ancora.Parent ~= nil and ancora.Parent.Name == "SupinoDourado"
+	if dourado and not Economia.tem(player, "SupinoOuro") then
+		Economia.notificar(player, "O supino de ouro é da loja", Color3.fromRGB(240, 196, 70))
+		Economia.abrirLoja(player, "Aparelhos")
+		return
+	end
 	-- supino, agachamento e rosca: a primeira vez se posiciona e tira a barra; depois cada E/clique é uma repetição
 	if estacao.apoio and not Barra.usar(player, estacao) then
 		return
 	end
 	ultimaRep[player] = agora
 
-	-- cada exercício soma progresso nos músculos dele (e o corpo cresce em atualizarCorpo)
-	for musculo, peso in exercicio.pesos do
-		perfil.xp[musculo] = (perfil.xp[musculo] or 0) + peso * Musculos.PONTOS_POR_REP
+	if not contarRepeticao(player, perfil, personagem, estacao.exercicio, dourado, function(texto: string)
+		falhar(player, estacao, texto)
+	end) then
+		return
 	end
-
-	publicar(player, perfil)
-	contadorReps[player] = (contadorReps[player] or 0) + 1
-	player:SetAttribute("UltimaRep", `{estacao.exercicio}:{contadorReps[player]}`)
 	if not estacao.apoio then
 		animarBarra(estacao.barra) -- nos pesos livres a barra anda junto com o corpo (barra.client)
 	end
-	atualizarCorpo(player)
+end
+
+-- rosca direta com os halteres na mão, em qualquer lugar (src/server/Halteres.luau já conferiu e marcou a
+-- Dificuldade); sem estamina só avisa (não há aparelho para sair)
+Halteres.aoRosca = function(player: Player)
+	local perfil = Dados.obter(player)
+	local personagem = player.Character
+	if not perfil or not personagem or falhando[player] then
+		return
+	end
+	contarRepeticao(player, perfil, personagem, "RoscaDireta", false, function(texto: string)
+		Economia.notificar(player, texto, Color3.fromRGB(230, 90, 70))
+	end)
 end
 
 -- Liga os aparelhos (nos pesos livres o clique do mouse também é uma repetição)
@@ -160,6 +271,9 @@ local function prepararPersonagem(player: Player, personagem: Model)
 	end
 	if player.Character == personagem then
 		atualizarCorpo(player, true)
+		-- shortcut: os acessórios pegam o tamanho do corpo ao nascer; se ele crescer muito durante a vida, ficam
+		-- um pouco justos até renascer (refazer a cada repetição seria caro)
+		Economia.vestir(player)
 	end
 end
 
@@ -187,44 +301,15 @@ end
 Players.PlayerRemoving:Connect(function(player: Player)
 	ultimaRep[player] = nil
 	contadorReps[player] = nil
-	testeStudio[player] = nil
+	estamina[player] = nil
+	falhando[player] = nil
 end)
-
--- PAINEL DE TESTE: só existe no Studio. Deixa ver cada grupo (ou "Todos") em 0%, 50% e 100%.
-if RunService:IsStudio() then
-	local evento = Instance.new("RemoteEvent")
-	evento.Name = "TesteMusculos"
-	evento.Parent = ReplicatedStorage
-	evento.OnServerEvent:Connect(function(player: Player, regiao: unknown, valor: unknown)
-		if regiao == "Real" then
-			testeStudio[player] = nil
-			atualizarCorpo(player)
-			return
-		end
-		if typeof(regiao) ~= "string" or typeof(valor) ~= "number" then
-			return
-		end
-		local musculos: { string }? = nil
-		if regiao == "Todos" then
-			musculos = Musculos.LISTA
-		elseif MusculosConfig.POR_ID[regiao] then
-			musculos = MusculosConfig.POR_ID[regiao].musculos
-		end
-		if not musculos or (valor ~= 0 and valor ~= 0.5 and valor ~= 1) then
-			return
-		end
-		local t = testeStudio[player] or {}
-		testeStudio[player] = t
-		for _, musculo in musculos do
-			t[musculo] = valor
-		end
-		atualizarCorpo(player)
-	end)
-end
 
 Dados.aoCarregar(function(player: Player, perfil: Dados.Perfil)
 	publicar(player, perfil)
 	atualizarCorpo(player, true)
+	Economia.carregou(player)
+	mudarEstamina(player, estaminaMax(player))
 end)
 
 Dados.iniciar()

@@ -20,6 +20,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local TemposBarra = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("TemposBarra"))
@@ -109,6 +110,7 @@ type Estado = {
 	inicio: number,
 	repInicio: number,
 	proximaRep: number?, -- clique no meio de uma repetição: começa assim que ela acabar
+	falhaInicio: number?, -- falhou (pesado demais ou sem estamina): tenta, não consegue e sai
 	juntas: Juntas,
 	barra: BasePart?,
 	rack: CFrame?,
@@ -147,6 +149,29 @@ local function suave(t: number): number
 	return t * t * (3 - 2 * t)
 end
 
+local tremerCorpo: (estado: any, agora: number) -> ()
+
+-- SOM DO PESO: um "clank" de metal a cada repetição (só na tela de quem treina), mais grave quanto mais pesado
+-- e mais forte quanto mais perto da força. Efeito livre da Creator Store (Pro Sound Effects).
+local somPeso = Instance.new("AudioPlayer")
+somPeso.Asset = "rbxassetid://9116670901"
+local saidaSom = Instance.new("AudioDeviceOutput")
+local fioSom = Instance.new("Wire")
+fioSom.SourceInstance = somPeso
+fioSom.TargetInstance = saidaSom
+for _, obj in { somPeso, saidaSom, fioSom } do
+	obj.Parent = script
+end
+local function somDoPeso(personagem: Model)
+	local d = personagem:GetAttribute("Dificuldade")
+	local relacao = if typeof(d) == "number" then math.clamp(d, 0, 1) else 0.5
+	somPeso:Stop()
+	somPeso.TimePosition = 0
+	somPeso.PlaybackSpeed = 1.15 - 0.35 * relacao + (math.random() - 0.5) * 0.08
+	somPeso.Volume = 0.4 + 0.6 * relacao
+	somPeso:Play()
+end
+
 -- Com o peso perto da força a repetição fica mais lenta e tremida (o servidor marca Dificuldade = peso / força)
 local function ritmo(personagem: Model): (number, number)
 	local d = personagem:GetAttribute("Dificuldade")
@@ -155,6 +180,21 @@ end
 
 -- 0 = em cima (braços esticados / em pé), 1 = embaixo (barra no peito / agachado)
 local function profundidade(estado: Estado, agora: number): number
+	local falha = estado.falhaInicio
+	if falha then
+		-- FALHA: na rosca a barra mal sai de baixo; no supino e no agachamento ele desce com o peso e não
+		-- consegue voltar (empurra, sobe um pouco, cai de novo), tremendo
+		local t = agora - falha
+		local esforco = 0.5 - 0.5 * math.cos(math.max(t - 0.9, 0) * 3.4)
+		local tremor = 0.04 * math.noise(agora * 13, 0.3)
+		if ROSCAS[estado.exercicio] then
+			return math.clamp(0.2 * esforco + tremor, 0, 1)
+		end
+		if t < 0.9 then
+			return suave(t / 0.9)
+		end
+		return math.clamp(1 - 0.22 * esforco + tremor, 0, 1)
+	end
 	local tempos = estado.tempos
 	local lento, treme = ritmo(estado.personagem)
 	local descer, embaixo, subir = tempos.DESCER * lento, tempos.EMBAIXO * lento, tempos.SUBIR * lento
@@ -529,6 +569,13 @@ local function comecar(personagem: Model, exercicio: string)
 	ativos[personagem] = estado
 	local dono = Players:GetPlayerFromCharacter(personagem)
 	if dono then
+		table.insert(estado.conexoes, dono:GetAttributeChangedSignal("Falhou"):Connect(function()
+			local valor = dono:GetAttribute("Falhou")
+			if typeof(valor) == "string" and string.sub(valor, 1, #exercicio + 1) == exercicio .. ":" then
+				estado.falhaInicio = os.clock()
+				estado.proximaRep = nil
+			end
+		end))
 		table.insert(estado.conexoes, dono:GetAttributeChangedSignal("UltimaRep"):Connect(function()
 			local valor = dono:GetAttribute("UltimaRep")
 			if typeof(valor) == "string" and string.sub(valor, 1, #exercicio + 1) == exercicio .. ":" then
@@ -539,6 +586,9 @@ local function comecar(personagem: Model, exercicio: string)
 					estado.proximaRep = fimDaAtual -- termina a atual e já começa a próxima
 				else
 					estado.repInicio = math.max(agora, pronto)
+				end
+				if dono == Players.LocalPlayer and exercicio ~= "Corrida" then
+					somDoPeso(personagem)
 				end
 			end
 		end))
@@ -1345,6 +1395,27 @@ local function moverLona(estado: Estado)
 	end
 end
 
+-- FORÇA: com o peso perto do limite o corpo inteiro treme durante a repetição (tronco, cabeça, braços e pernas),
+-- mais forte quanto mais perto da força máxima. Vai por cima da pose já calculada.
+local PARTES_TREMEM = { "UpperTorso", "Head", "RightUpperArm", "LeftUpperArm", "RightLowerArm", "LeftLowerArm", "RightUpperLeg", "LeftUpperLeg" }
+tremerCorpo = function(estado: Estado, agora: number)
+	local lento, treme = ritmo(estado.personagem)
+	if estado.falhaInicio then
+		treme = 1.6 -- tentando com tudo
+	elseif treme <= 0 or estado.exercicio == "Corrida" or agora - estado.repInicio > estado.tempos.REPETICAO * lento then
+		return
+	end
+	local forca = 0.06 * treme
+	for i, nome in PARTES_TREMEM do
+		local j = estado.juntas[nome]
+		if j then
+			local a = math.noise(agora * 17, i * 1.7) * forca
+			local b = math.noise(agora * 19, i * 2.3 + 5) * forca
+			j.obj.Transform = j.obj.Transform * CFrame.Angles(a, 0, b)
+		end
+	end
+end
+
 -- antes da física: pose (substitui a animação de ficar parado)
 RunService.PreSimulation:Connect(function()
 	local agora = os.clock()
@@ -1369,6 +1440,7 @@ RunService.PreSimulation:Connect(function()
 			else
 				posarAgachamento(estado, agora, raiz)
 			end
+			tremerCorpo(estado, agora)
 		end
 	end
 end)
@@ -1450,62 +1522,129 @@ UserInputService.InputBegan:Connect(function(entrada: InputObject, usadoPelaTela
 	end
 end)
 
--- PAINEL DE PESO: no aparelho, - e + trocam o peso (o servidor confere e limita à força do jogador)
+-- PAINEL DE PESO (estilo da academia, src/client/Estilo.luau). Nas barras: um botão por anilha (cor e tamanho do
+-- peso) que põe uma de cada lado, "Tirar" e "Limpar", até 10 por lado. Nas máquinas: - e +. Em cima o peso
+-- grande e as repetições. O servidor confere tudo (src/server/Barra.luau) e limita à força do jogador.
+local Estilo = require(script.Parent:WaitForChild("Estilo"))
+local COR = Estilo.COR
 local mudarPeso = ReplicatedStorage:WaitForChild("MudarPeso") :: RemoteEvent
-local tela = Instance.new("ScreenGui")
-tela.Name = "PesoGui"
-tela.ResetOnSpawn = false
-tela.Enabled = false
-local painel = Instance.new("Frame")
-painel.AnchorPoint = Vector2.new(0.5, 1)
-painel.Position = UDim2.new(0.5, 0, 1, -24)
-painel.Size = UDim2.fromOffset(380, 56)
-painel.BackgroundColor3 = Color3.fromRGB(20, 20, 24)
-painel.BackgroundTransparency = 0.15
-painel.Parent = tela
-Instance.new("UICorner").Parent = painel
-local textoPeso = Instance.new("TextLabel")
-textoPeso.Position = UDim2.fromOffset(60, 0)
-textoPeso.Size = UDim2.new(1, -120, 1, 0)
-textoPeso.BackgroundTransparency = 1
-textoPeso.Font = Enum.Font.GothamBold
-textoPeso.TextScaled = true
-textoPeso.TextColor3 = Color3.new(1, 1, 1)
-textoPeso.Parent = painel
-for _, info in { { "-", -1, UDim2.fromOffset(6, 6) }, { "+", 1, UDim2.new(1, -54, 0, 6) } } do
-	local botao = Instance.new("TextButton")
-	botao.Text = info[1] :: string
-	botao.Position = info[3] :: UDim2
-	botao.Size = UDim2.fromOffset(48, 44)
-	botao.BackgroundColor3 = Color3.fromRGB(212, 168, 70)
-	botao.Font = Enum.Font.GothamBlack
-	botao.TextScaled = true
-	botao.TextColor3 = Color3.fromRGB(20, 20, 24)
-	botao.Parent = painel
-	Instance.new("UICorner").Parent = botao
-	botao.Activated:Connect(function()
-		mudarPeso:FireServer(info[2])
-	end)
+local eventoAnilhas = ReplicatedStorage:WaitForChild("Anilhas") :: RemoteEvent
+local tela = Estilo.novo("ScreenGui", { Name = "PesoGui", ResetOnSpawn = false, Enabled = false, IgnoreGuiInset = true })
+local painel = Estilo.novo("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -20), Size = UDim2.fromOffset(640, 196),
+	BackgroundColor3 = COR.fundo, BackgroundTransparency = 0.08, Parent = tela }, { Estilo.canto(16), Estilo.borda(COR.ouro, 3) })
+local escalaPainel = Estilo.novo("UIScale", { Parent = painel })
+local function ajustarPainel()
+	local camera = Workspace.CurrentCamera
+	if camera then
+		escalaPainel.Scale = math.clamp(math.min(camera.ViewportSize.Y / 900, camera.ViewportSize.X / 700), 0.55, 1.15)
+	end
 end
+ajustarPainel()
+if Workspace.CurrentCamera then
+	Workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(ajustarPainel)
+end
+local textoPeso = Estilo.rotulo({ Text = "", Size = UDim2.fromOffset(260, 52), Position = UDim2.fromOffset(190, 8), TextColor3 = COR.ouro, TextSize = 46, Parent = painel })
+local textoMax = Estilo.rotulo({ Text = "", Size = UDim2.fromOffset(260, 18), Position = UDim2.fromOffset(190, 60), TextColor3 = COR.apagado, TextSize = 16, Parent = painel })
+local caixaReps = Estilo.novo("Frame", { Size = UDim2.fromOffset(150, 64), Position = UDim2.fromOffset(14, 12), BackgroundColor3 = COR.fundoClaro, Parent = painel }, { Estilo.canto(12) })
+local textoReps = Estilo.rotulo({ Text = "0", Size = UDim2.new(1, 0, 0, 38), Position = UDim2.fromOffset(0, 4), TextSize = 36, Parent = caixaReps })
+Estilo.rotulo({ Text = "Repetições", Size = UDim2.new(1, 0, 0, 18), Position = UDim2.fromOffset(0, 42), TextColor3 = COR.apagado, TextSize = 16, Parent = caixaReps })
+local textoLado = Estilo.rotulo({ Text = "", Size = UDim2.fromOffset(150, 20), Position = UDim2.new(1, -164, 0, 14), TextColor3 = COR.apagado, TextSize = 16, Parent = painel })
+
+-- barras: as anilhas
+local areaAnilhas = Estilo.novo("ScrollingFrame", { Position = UDim2.fromOffset(14, 88), Size = UDim2.new(1, -28, 0, 96), BackgroundTransparency = 1, BorderSizePixel = 0,
+	ScrollBarThickness = 4, ScrollBarImageColor3 = COR.ouro, ScrollingDirection = Enum.ScrollingDirection.X, AutomaticCanvasSize = Enum.AutomaticSize.X,
+	CanvasSize = UDim2.new(), Parent = painel }, {
+	Estilo.novo("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder, VerticalAlignment = Enum.VerticalAlignment.Center }),
+})
+local botoesAnilha: { [number]: TextButton } = {}
+Estilo.botao({ Text = "Limpar", Size = UDim2.fromOffset(84, 40), LayoutOrder = 0, TextSize = 18, Parent = areaAnilhas }, COR.vermelho, function()
+	eventoAnilhas:FireServer("limpar")
+end)
+Estilo.botao({ Text = "Tirar", Size = UDim2.fromOffset(74, 40), LayoutOrder = 1, TextSize = 18, Parent = areaAnilhas }, COR.laranja, function()
+	eventoAnilhas:FireServer("tirar")
+end)
+for i, a in Pesos.ANILHAS do
+	-- o botão é a anilha vista de lado: redondo, na cor dela, maior quanto mais pesada
+	local d = math.floor(52 + (a.raio - 0.45) * 36)
+	local b = Estilo.botao({ Size = UDim2.fromOffset(d, d), LayoutOrder = 10 + i, Parent = areaAnilhas }, a.cor, function()
+		eventoAnilhas:FireServer("por", a.kg)
+	end)
+	local cantoAnilha = b:FindFirstChildOfClass("UICorner") :: UICorner
+	cantoAnilha.CornerRadius = UDim.new(0.5, 0)
+	local escuro = a.cor.R + a.cor.G + a.cor.B < 1.6
+	Estilo.novo("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.26, 0.26), BackgroundColor3 = Color3.fromRGB(200, 200, 205), Parent = b }, { Estilo.canto(100) })
+	local t = Estilo.rotulo({ Text = if a.kg >= 1000 then `{a.kg // 1000}t` else tostring(a.kg), Size = UDim2.new(1, -6, 0, 18), Position = UDim2.new(0, 3, 0, 3), TextSize = 16,
+		TextColor3 = if escuro then Color3.new(1, 1, 1) else Color3.fromRGB(30, 30, 30), Parent = b })
+	t.ZIndex = 3
+	botoesAnilha[a.kg] = b
+end
+
+-- máquinas: - e +
+local areaMaquina = Estilo.novo("Frame", { Position = UDim2.fromOffset(14, 88), Size = UDim2.new(1, -28, 0, 96), BackgroundTransparency = 1, Parent = painel })
+Estilo.botao({ Text = "−", Size = UDim2.fromOffset(120, 70), Position = UDim2.new(0.5, -130, 0, 12), TextSize = 44, Parent = areaMaquina }, COR.vermelho, function()
+	mudarPeso:FireServer(-1)
+end)
+Estilo.botao({ Text = "+", Size = UDim2.fromOffset(120, 70), Position = UDim2.new(0.5, 10, 0, 12), TextSize = 44, Parent = areaMaquina }, COR.verde, function()
+	mudarPeso:FireServer(1)
+end)
 tela.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 
+local reps = 0
 local function mostrarPainel()
 	local personagem = Players.LocalPlayer.Character
 	local peso = personagem and personagem:GetAttribute("Peso")
 	local maximo = personagem and personagem:GetAttribute("PesoMax")
 	local exercicio = personagem and personagem:GetAttribute("Exercicio")
+	local anilhas = personagem and personagem:GetAttribute("Anilhas")
 	local config = if typeof(exercicio) == "string" then Pesos.EXERCICIOS[exercicio] else nil
 	tela.Enabled = typeof(peso) == "number" and config ~= nil
-	if tela.Enabled and config then
-		textoPeso.Text = `{peso} {config.unidade or "kg"}{if config.halteres then " cada" else ""}  (máx {maximo})`
+	if not tela.Enabled or not config or typeof(peso) ~= "number" then
+		return
+	end
+	local barra = typeof(anilhas) == "string"
+	areaAnilhas.Visible = barra
+	areaMaquina.Visible = not barra
+	local unidade = config.unidade or "kg"
+	textoPeso.Text = `{peso} {unidade}{if config.halteres then " cada" else ""}`
+	local demais = typeof(maximo) == "number" and peso > maximo
+	textoMax.Text = if demais then `PESADO DEMAIS! sua força: {math.floor(maximo :: number)} {unidade}`
+		elseif typeof(maximo) == "number" then `sua força: {math.floor(maximo)} {unidade}` else ""
+	textoMax.TextColor3 = if demais then COR.vermelho else COR.apagado
+	textoReps.Text = tostring(reps)
+	if barra then
+		local lista = if anilhas == "" then {} else string.split(anilhas :: string, ",")
+		textoLado.Text = `{#lista}/{Pesos.ANILHAS_POR_LADO} por lado`
+		-- o número grande fica da cor da anilha mais pesada
+		textoPeso.TextColor3 = if #lista > 0 then Pesos.cor(tonumber(lista[1]) or 0) else COR.ouro
+		-- dá para passar da força (aí ele falha); só apaga tudo quando os 10 por lado já estão na barra
+		for _, b in botoesAnilha do
+			b.BackgroundTransparency = if #lista < Pesos.ANILHAS_POR_LADO then 0 else 0.6
+		end
+	else
+		textoLado.Text = ""
+		textoPeso.TextColor3 = if config.unidade then COR.ouro else Pesos.cor(peso)
 	end
 end
 local function vigiarPainel(personagem: Model)
-	for _, nome in { "Peso", "PesoMax", "Exercicio" } do
+	reps = 0
+	for _, nome in { "Peso", "PesoMax", "Exercicio", "Anilhas" } do
 		personagem:GetAttributeChangedSignal(nome):Connect(mostrarPainel)
 	end
+	personagem:GetAttributeChangedSignal("Exercicio"):Connect(function()
+		reps = 0
+		mostrarPainel()
+	end)
 	mostrarPainel()
 end
+Players.LocalPlayer:GetAttributeChangedSignal("UltimaRep"):Connect(function()
+	if tela.Enabled then
+		reps += 1
+		mostrarPainel()
+		local escala = textoReps:FindFirstChildOfClass("UIScale") or Estilo.novo("UIScale", { Parent = textoReps })
+		escala.Scale = 1.4
+		TweenService:Create(escala, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+	end
+end)
 Players.LocalPlayer.CharacterAdded:Connect(vigiarPainel)
 if Players.LocalPlayer.Character then
 	vigiarPainel(Players.LocalPlayer.Character)
@@ -1534,7 +1673,8 @@ local function naMao(mao: BasePart): CFrame
 		outro = (outro - eixo * outro:Dot(eixo)).Unit
 		return CFrame.fromMatrix(mao.CFrame:PointToWorldSpace(centro), eixo, outro)
 	end
-	return mao.CFrame * CFrame.new(0, -mao.Size.Y * 0.3, 0) -- mão antiga (sem dedos)
+	-- mão sem pontos de pegada: pegada neutra, o halter reto para a frente (o eixo dele é o X da peça)
+	return mao.CFrame * CFrame.new(0, -mao.Size.Y * 0.3, 0) * CFrame.Angles(0, math.pi / 2, 0)
 end
 
 RunService.PreRender:Connect(function()
@@ -1566,22 +1706,69 @@ end)
 -- animação (PreSimulation), só os braços; um pouco abertos para os halteres não baterem nas coxas.
 local juntasCarregando: { [Model]: Juntas } = {}
 local ABRIR_BRACO = math.rad(8)
+-- ROSCA LIVRE: com os halteres na mão, cada repetição de "RoscaDireta" fora do banco dobra os dois cotovelos
+-- (sobe e desce em ROSCA_LIVRE s). Vem do atributo UltimaRep do dono, então todos veem.
+local ROSCA_LIVRE = 1.3
+local ROSCA_ANGULO = math.rad(135)
+local roscaInicio: { [Model]: number } = {}
+local ultimaVista: { [Model]: string } = {}
+local function curvaRosca(personagem: Model, agora: number): number
+	local dono = Players:GetPlayerFromCharacter(personagem)
+	local valor = dono and dono:GetAttribute("UltimaRep")
+	local atual = if typeof(valor) == "string" then valor else ""
+	if ultimaVista[personagem] == nil then
+		ultimaVista[personagem] = atual -- o que já estava antes de pegar os halteres não é uma rosca nova
+	elseif atual ~= ultimaVista[personagem] then
+		ultimaVista[personagem] = atual
+		if string.sub(atual, 1, 12) == "RoscaDireta:" then
+			roscaInicio[personagem] = agora
+		end
+	end
+	local inicio = roscaInicio[personagem]
+	if not inicio then
+		return 0
+	end
+	local t = (agora - inicio) / ROSCA_LIVRE
+	if t >= 1 then
+		roscaInicio[personagem] = nil
+		return 0
+	end
+	return math.sin(math.pi * t) -- sobe na primeira metade, desce na segunda
+end
 RunService.PreSimulation:Connect(function()
 	for personagem in juntasCarregando do
 		if not carregando[personagem] or ativos[personagem] then
 			juntasCarregando[personagem] = nil
+			roscaInicio[personagem] = nil
+			ultimaVista[personagem] = nil
 		end
 	end
 	for personagem in carregando do
 		if not ativos[personagem] and personagem.Parent then
 			local juntas = juntasCarregando[personagem] or juntasDe(personagem)
 			juntasCarregando[personagem] = juntas
-			por(juntas, "RightUpperArm", CFrame.Angles(0, 0, ABRIR_BRACO))
-			por(juntas, "LeftUpperArm", CFrame.Angles(0, 0, -ABRIR_BRACO))
-			for _, nome in { "RightLowerArm", "LeftLowerArm", "RightHand", "LeftHand" } do
-				por(juntas, nome, CFrame.identity)
-			end
+			local rosca = curvaRosca(personagem, os.clock())
+			-- na rosca os braços ficam colados no corpo e o antebraço sobe para a frente
+			local abrir = ABRIR_BRACO * (1 - rosca)
+			por(juntas, "RightUpperArm", CFrame.Angles(math.rad(-8) * rosca, 0, abrir))
+			por(juntas, "LeftUpperArm", CFrame.Angles(math.rad(-8) * rosca, 0, -abrir))
+			por(juntas, "RightLowerArm", CFrame.Angles(ROSCA_ANGULO * rosca, 0, 0))
+			por(juntas, "LeftLowerArm", CFrame.Angles(ROSCA_ANGULO * rosca, 0, 0))
+			por(juntas, "RightHand", CFrame.identity)
+			por(juntas, "LeftHand", CFrame.identity)
 		end
+	end
+end)
+
+-- clique (ou toque) com os halteres na mão, fora de aparelho: uma rosca direta (o servidor confere e limita)
+local roscaLivre = ReplicatedStorage:WaitForChild("RoscaLivre") :: RemoteEvent
+UserInputService.InputBegan:Connect(function(entrada: InputObject, usadoPelaTela: boolean)
+	local personagem = Players.LocalPlayer.Character
+	if usadoPelaTela or not personagem or not carregando[personagem] or ativos[personagem] or roscaInicio[personagem] then
+		return
+	end
+	if entrada.UserInputType == Enum.UserInputType.MouseButton1 or entrada.UserInputType == Enum.UserInputType.Touch then
+		roscaLivre:FireServer()
 	end
 end)
 
