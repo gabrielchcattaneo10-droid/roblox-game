@@ -1,18 +1,48 @@
 --!strict
--- GERADO por tools/musculos/regioes.py (não edite à mão: mude as formas no MusculosConfig e gere de novo).
--- Uma malha contínua por grupo: parte do corpo, centro (em relação ao centro da parte, lado direito) e
--- tamanho no meio do caminho (50%). As malhas ficam em ServerStorage > ModelosMusculos com o nome do grupo
--- ("_D" / "_E" nos braços e pernas).
+-- GERADO por tools/musculos/pecas.py (não edite à mão: mude os músculos lá e gere de novo).
+-- Peças de cada grupo: parte do corpo, centro (em relação ao centro da parte, lado direito) e tamanho no
+-- meio do caminho (50%). As malhas ficam em ServerStorage > ModelosMusculos com o nome da peça e o lado
+-- ("_D" / "_E"). Grupo que não está aqui ainda não tem peça.
 return {
-	Peitoral = { parte = "UpperTorso", simetrico = false, centro = Vector3.new(-0.0088, 0.5621, -0.5352), tamanho = Vector3.new(2.0558, 1.0522, 0.6473) },
-	Costas = { parte = "UpperTorso", simetrico = false, centro = Vector3.new(0.0126, 0.4729, 0.3911), tamanho = Vector3.new(2.0775, 1.9983, 0.7201) },
-	Abdomen = { parte = "UpperTorso", simetrico = false, centro = Vector3.new(-0.0006, -0.4187, -0.3422), tamanho = Vector3.new(1.6957, 1.1400, 0.6355) },
-	Gluteos = { parte = "LowerTorso", simetrico = false, centro = Vector3.new(0.0183, -0.1155, 0.2183), tamanho = Vector3.new(1.7314, 0.7946, 0.5147) },
-	Ombros = { parte = "UpperArm", simetrico = true, centro = Vector3.new(0.1779, 0.5190, -0.0024), tamanho = Vector3.new(1.0372, 0.7800, 1.3294) },
-	Biceps = { parte = "UpperArm", simetrico = true, centro = Vector3.new(0.1327, -0.0626, -0.3289), tamanho = Vector3.new(0.6386, 0.5698, 0.6568) },
-	Triceps = { parte = "UpperArm", simetrico = true, centro = Vector3.new(0.1687, -0.0817, 0.3769), tamanho = Vector3.new(0.6566, 0.6192, 0.5531) },
-	Antebracos = { parte = "LowerArm", simetrico = true, centro = Vector3.new(0.0027, -0.0341, 0.0386), tamanho = Vector3.new(0.8190, 0.5399, 1.2537) },
-	Quadriceps = { parte = "UpperLeg", simetrico = true, centro = Vector3.new(0.0269, -0.0604, -0.2670), tamanho = Vector3.new(1.0998, 1.2061, 0.7976) },
-	Posteriores = { parte = "UpperLeg", simetrico = true, centro = Vector3.new(0.0455, -0.1673, 0.3246), tamanho = Vector3.new(0.7692, 0.9781, 0.4315) },
-	Panturrilhas = { parte = "LowerLeg", simetrico = true, centro = Vector3.new(0.0219, -0.0351, -0.0301), tamanho = Vector3.new(0.6981, 0.5417, 1.1535) },
+	Ombros = {
+		{ nome = "DeltoideLateral", parte = "UpperArm", simetrico = true, centro = Vector3.new(0.0538, 0.4147, 0.0197), tamanho = Vector3.new(0.8436, 0.8942, 0.5875) },
+		{ nome = "DeltoideAnterior", parte = "UpperArm", simetrico = true, centro = Vector3.new(0.0449, 0.3376, -0.3145), tamanho = Vector3.new(0.6967, 0.6867, 0.4649) },
+		{ nome = "DeltoidePosterior", parte = "UpperArm", simetrico = true, centro = Vector3.new(0.0670, 0.3171, 0.3050), tamanho = Vector3.new(0.6489, 0.6397, 0.4462) },
+	},
+	Peitoral = {
+		{ nome = "Peitoral", parte = "UpperTorso", simetrico = true, centro = Vector3.new(0.5204, 0.3566, -0.6048), tamanho = Vector3.new(1.0435, 0.9164, 0.4270), crescer = Vector3.new(0.3000, 0.3000, 1.0000) },
+	},
+	Costas = {
+		{ nome = "TrapezioSuperior", parte = "UpperTorso", simetrico = true, centro = Vector3.new(0.5453, 1.0240, 0.1714), tamanho = Vector3.new(0.5711, 0.3385, 0.5398), crescer = Vector3.new(0.3000, 1.0000, 0.3000) },
+		{ nome = "Trapezio", parte = "UpperTorso", simetrico = true, centro = Vector3.new(0.3868, 0.4447, 0.5011), tamanho = Vector3.new(0.9596, 1.3189, 0.3021), crescer = Vector3.new(0.3000, 0.3000, 1.0000) },
+		{ nome = "Infraespinhal", parte = "UpperTorso", simetrico = true, centro = Vector3.new(0.5841, 0.5373, 0.5317), tamanho = Vector3.new(0.6032, 0.6051, 0.2653), crescer = Vector3.new(0.3000, 0.3000, 1.0000) },
+		{ nome = "RedondoMaior", parte = "UpperTorso", simetrico = true, centro = Vector3.new(0.7175, 0.1949, 0.5178), tamanho = Vector3.new(0.4118, 0.3954, 0.2377), crescer = Vector3.new(0.3000, 0.3000, 1.0000) },
+		{ nome = "Dorsal", parte = "UpperTorso", simetrico = true, centro = Vector3.new(0.5769, -0.3134, 0.5338), tamanho = Vector3.new(0.8000, 1.1199, 0.3256), crescer = Vector3.new(0.3000, 0.3000, 1.0000) },
+		{ nome = "Eretor", parte = "UpperTorso", simetrico = true, centro = Vector3.new(0.1387, -0.5246, 0.4888), tamanho = Vector3.new(0.3405, 0.8907, 0.2356), crescer = Vector3.new(0.3000, 0.3000, 1.0000) },
+		{ nome = "DorsalLateral", parte = "UpperTorso", simetrico = true, centro = Vector3.new(0.7999, 0.0539, 0.2163), tamanho = Vector3.new(0.5809, 1.0063, 0.8527), crescer = Vector3.new(0.3000, 0.3000, 1.0000) },
+	},
+	Abdomen = {
+		{ nome = "Abdomen", parte = "UpperTorso", simetrico = false, centro = Vector3.new(-0.0003, -0.3662, -0.4776), tamanho = Vector3.new(1.8536, 1.3137, 0.3038), crescer = Vector3.new(0.3000, 0.3000, 1.0000) },
+	},
+	Biceps = {
+		{ nome = "Biceps", parte = "UpperArm", simetrico = true, centro = Vector3.new(0.0168, -0.0102, -0.1542), tamanho = Vector3.new(0.9582, 0.9732, 0.5441) },
+	},
+	Triceps = {
+		{ nome = "Triceps", parte = "UpperArm", simetrico = true, centro = Vector3.new(-0.0398, 0.0336, 0.1368), tamanho = Vector3.new(0.8950, 1.0536, 0.6778) },
+	},
+	Antebracos = {
+		{ nome = "Antebraco", parte = "LowerArm", simetrico = true, centro = Vector3.new(-0.0359, -0.0760, 0.0002), tamanho = Vector3.new(0.9231, 1.0316, 0.9956) },
+	},
+	Quadriceps = {
+		{ nome = "Quadriceps", parte = "UpperLeg", simetrico = true, centro = Vector3.new(0.0749, 0.2385, -0.1193), tamanho = Vector3.new(0.9082, 1.0005, 0.8554) },
+	},
+	Posteriores = {
+		{ nome = "Posteriores", parte = "UpperLeg", simetrico = true, centro = Vector3.new(0.0065, 0.1543, 0.2672), tamanho = Vector3.new(0.9645, 0.9796, 0.5184) },
+	},
+	Panturrilhas = {
+		{ nome = "Panturrilha", parte = "LowerLeg", simetrico = true, centro = Vector3.new(-0.0312, 0.3529, 0.0409), tamanho = Vector3.new(1.0040, 0.7957, 1.0238) },
+	},
+	Gluteos = {
+		{ nome = "Gluteo", parte = "LowerTorso", simetrico = true, centro = Vector3.new(0.3476, -0.3504, 0.3448), tamanho = Vector3.new(0.9586, 0.6955, 0.5398) },
+	},
 }

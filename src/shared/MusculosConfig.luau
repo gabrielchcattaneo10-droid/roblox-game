@@ -1,9 +1,9 @@
 --!strict
 -- CONFIGURAÇÃO DOS MÚSCULOS (mude aqui, sem mexer na lógica de src/server/Corpo.luau).
 --
--- Cada grupo muscular é UMA malha contínua (por lado nos braços e pernas), esculpida por tools/musculos/regioes.py
--- a partir das "formas" (cabeças anatômicas) daqui: as divisões entre as cabeças viram sulcos na própria
--- superfície. Ela é um MeshPart preso na parte do corpo (gira e dobra junto com ela). A peça
+-- Cada músculo é uma malha independente e cartunesca (por lado nos simétricos), esculpida por tools/musculos/pecas.py
+-- sobre a pele do corpo "Man"; as peças de cada grupo vêm de MusculosMalhas. Cada peça é um MeshPart preso na
+-- parte do corpo (gira e dobra junto com ela). As "formas" daqui são do sistema antigo (regioes.py). A peça
 -- começa pequena e escondida dentro do corpo (progresso 0 = invisível) e cresce até o tamanho máximo
 -- (progresso 1 = o mesh inteiro, para fora do corpo).
 --
@@ -19,6 +19,8 @@
 --   tamanho      tamanho da peça no MEIO do caminho (50%)
 --   escalaMinima tamanho no começo (multiplica "tamanho"); pequeno o bastante para ficar dentro do corpo
 --   escalaMaxima tamanho no fim (100%), também multiplicando "tamanho"
+--   crescer      (opcional) quanto cada eixo (X, Y, Z) acompanha a escala até o meio: 1 = tudo, 0 = fica no
+--                tamanho do meio (ex.: o peitoral já nasce com o contorno e cresce em espessura)
 --   meshId       "rbxassetid://..." do seu mesh (vazio = placeholder elipsoide)
 --   textureId    "rbxassetid://..." da textura (vazio = só a cor da pele)
 --   meshIdEsquerda / textureIdEsquerda  (opcional) mesh/textura da peça esquerda, se não for o mesmo
@@ -63,6 +65,7 @@ export type Peca = {
 	tamanho: Vector3,
 	escalaMinima: number?,
 	escalaMaxima: number?,
+	crescer: Vector3?,
 	meshId: string?,
 	textureId: string?,
 	meshIdEsquerda: string?,
@@ -237,14 +240,14 @@ local grupos: any = {
 	},
 }
 
--- a peça de cada grupo: a malha contínua gerada (onde fica e o tamanho, no meio do caminho)
-local Malhas = require(script.Parent.MusculosMalhas)
+-- as peças de cada grupo: os músculos esculpidos por tools/musculos/pecas.py (onde ficam e o tamanho, no meio do
+-- caminho). Grupo que ainda não tem músculo esculpido fica sem peça (o progresso conta igual).
+local Malhas = require(script.Parent.MusculosMalhas) :: any
 for _, grupo in grupos do
-	local m = (Malhas :: any)[grupo.id]
-	assert(m, `MusculosMalhas sem o grupo {grupo.id}: rode tools/musculos/regioes.py`)
-	grupo.pecas = {
-		{ nome = grupo.id, parte = m.parte, simetrico = m.simetrico, offset = CFrame.new(m.centro), tamanho = m.tamanho },
-	}
+	grupo.pecas = {}
+	for _, m in Malhas[grupo.id] or {} do
+		table.insert(grupo.pecas, { nome = m.nome, parte = m.parte, simetrico = m.simetrico, offset = CFrame.new(m.centro), tamanho = m.tamanho, crescer = m.crescer })
+	end
 end
 Config.GRUPOS = grupos :: { Grupo }
 

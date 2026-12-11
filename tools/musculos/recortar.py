@@ -179,10 +179,13 @@ def moldar(R, NR, S, NS):
     _, viz2 = arv_r.query(R[am], k=min(32, len(am)))
     for _ in range(3):
         D = D[viz2].mean(axis=1)
-    d, idx = arv_r.query(R, k=8)
-    peso = 1 / np.maximum(d, 1e-4)
-    Dv = (D[idx] * peso[..., None]).sum(axis=1) / peso.sum(axis=1)[:, None]
-    return R + Dv
+    def desloc(X):
+        d, idx = arv_r.query(X, k=8)
+        peso = 1 / np.maximum(d, 1e-4)
+        return (D[idx] * peso[..., None]).sum(axis=1) / peso.sum(axis=1)[:, None]
+
+    moldar.desloc = desloc  # o mesmo deslocamento, para outros pontos (o volume por baixo da pele)
+    return R + desloc(R)
 
 
 def recortar(caminho, cascas=None):
@@ -228,6 +231,7 @@ def recortar(caminho, cascas=None):
     grupo[coxa & (z > M["coxa_z"])] = "Posteriores"
     grupo[perna & d & (y <= M["joelho_y"])] = "Panturrilhas"
 
+    recortar.ultimo = (P, T, N, grupo)
     PARTE_DO_GRUPO = {
         "Peitoral": "UpperTorso", "Costas": "UpperTorso", "Abdomen": "UpperTorso", "Gluteos": "LowerTorso",
         "Ombros": "UpperArm", "Biceps": "UpperArm", "Triceps": "UpperArm", "Antebracos": "LowerArm",
@@ -263,6 +267,60 @@ def recortar(caminho, cascas=None):
     return regs
 
 
+PROFUNDIDADE = 0.3  # quanto de "carne" do modelo vai por baixo da pele em cada volume
+PASSO_VOL = 0.018
+
+
+def volumes(caminho, cascas):
+    """Um volume FECHADO por região: o pedaço sólido do modelo (a pele dele e PROFUNDIDADE de carne por baixo,
+    cortado na divisa com as regiões vizinhas), deformado devagar até assentar na casca da região (a posição e
+    o tamanho certos, das formas do config). A face de fora é a pele do modelo, com todo o detalhe."""
+    from scipy.spatial import cKDTree
+    import regioes as rg
+    recortar(caminho)  # só para dividir o modelo nas regiões
+    P, T, N, grupo = recortar.ultimo
+    # região de cada vértice (a do triângulo dele; vértice de divisa fica com a última)
+    rot = np.full(len(P), "", dtype=object)
+    for c in range(3):
+        rot[T[:, c]] = grupo
+    arvore = cKDTree(P)
+    PARTE_DO_GRUPO = {
+        "Peitoral": "UpperTorso", "Costas": "UpperTorso", "Abdomen": "UpperTorso", "Gluteos": "LowerTorso",
+        "Ombros": "UpperArm", "Biceps": "UpperArm", "Triceps": "UpperArm", "Antebracos": "LowerArm",
+        "Quadriceps": "UpperLeg", "Posteriores": "UpperLeg", "Panturrilhas": "LowerLeg",
+    }
+    regs = []
+    for g, p in PARTE_DO_GRUPO.items():
+        lado = p not in base.SEM_LADO
+        pc = np.array(base.CORPO[("Right" + p) if lado else p][1])
+        mv = rot == g
+        lo, hi = P[mv].min(axis=0) - 0.06, P[mv].max(axis=0) + 0.06
+        n = np.ceil((hi - lo) / PASSO_VOL).astype(int) + 1
+        eixos = [lo[i] + np.arange(n[i]) * PASSO_VOL for i in range(3)]
+        X, Y, Z = np.meshgrid(*eixos, indexing="ij")
+        G = np.stack([X.ravel(), Y.ravel(), Z.ravel()], axis=1)
+        d, i = arvore.query(G)
+        lado_pele = np.einsum("ij,ij->i", G - P[i], N[i])  # < 0: dentro do modelo
+        F = np.maximum(lado_pele, d - PROFUNDIDADE)
+        F = np.where(rot[i] == g, F, np.maximum(d, 0.005))  # fora da região: vazio (corta na divisa)
+        V, Q = rg.surface_nets(F.reshape(n), lo, PASSO_VOL)
+        Tv = np.concatenate([Q[:, [0, 1, 2]], Q[:, [0, 2, 3]]])
+        # assenta na casca: o deslocamento suave calculado com a pele da região vale para o volume todo
+        usados = np.where(mv)[0]
+        Sv, Sn = cascas[g]
+        moldar(P[usados], N[usados], Sv, Sn)
+        V = V + moldar.desloc(V) - pc
+        V, Tv, passo = simplificar(V, Tv, MAX_TRIS)
+        a, b, c = V[Tv[:, 0]], V[Tv[:, 1]], V[Tv[:, 2]]
+        if np.einsum("ij,ij->i", a, np.cross(b, c)).sum() < 0:
+            Tv = Tv[:, ::-1]
+        lo2, hi2 = V.min(axis=0), V.max(axis=0)
+        meio = (lo2 + hi2) / 2
+        regs.append((g, p, lado, meio, hi2 - lo2, V - meio, Tv))
+        print(f"{g:13s} volume {len(Tv):6d} triângulos (célula {passo:.3f})")
+    return regs
+
+
 def previas(regs, prefixo):
     """Prévia rápida (cada triângulo pintado como um ponto, sombreado)."""
     tris_cor = []
@@ -286,8 +344,10 @@ def previas(regs, prefixo):
             n = np.cross(Q[:, 1] - Q[:, 0], Q[:, 2] - Q[:, 0])
             n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-12
             ok = n[:, 2] > 0
-            cc = Q[ok].mean(axis=1)
-            sh = np.clip(n[ok] @ np.array([0.35, 0.5, 0.79]), 0, 1) * 0.7 + 0.3
+            Qk = Q[ok]
+            # o centro e pontos entre o centro e cada canto (cobre o triângulo inteiro, sem furos na prévia)
+            cc = np.concatenate([Qk.mean(axis=1)] + [(Qk.mean(axis=1) + Qk[:, j]) / 2 for j in range(3)])
+            sh = np.tile(np.clip(n[ok] @ np.array([0.35, 0.5, 0.79]), 0, 1) * 0.7 + 0.3, 4)
             tudo_c.append(cc)
             tudo_s.append(sh)
             tudo_cor.append(np.repeat(cor[None], len(cc), 0))
@@ -325,8 +385,8 @@ def cascas_das_regioes():
 
 
 if __name__ == "__main__":
-    # python -I recortar.py modelo.glb [prefixo]   -> a pele do modelo moldada nas formas do config
-    regs = recortar(sys.argv[1], cascas_das_regioes())
+    # python -I recortar.py modelo.glb [prefixo]   -> volumes do modelo assentados nas formas do config
+    regs = volumes(sys.argv[1], cascas_das_regioes())
     regioes.escrever_glb(regs)
     regioes.escrever_luau(regs)
     if len(sys.argv) > 2:

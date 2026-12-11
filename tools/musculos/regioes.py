@@ -193,10 +193,39 @@ def campo(P, cabecas, bumps, parte_box, semente, sulco=SULCO):
     return f
 
 
-def esculpir_regiao(regiao, parte_box, semente, sulco=SULCO):
+PELE_SOBRA = 0.08  # com pele: a forma das cabeças cresce isso, para a pele do modelo ser a face de fora
+PELE_ALCANCE = (0.1, 0.2)  # até onde (da pele) ela manda; daí em diante volta a forma das cabeças
+PASSO_PELE = 0.018  # grade fina (o detalhe da pele precisa), depois a malha é simplificada
+
+
+def esculpir_regiao(regiao, parte_box, semente, sulco=SULCO, pele=None):
+    """pele: (vértices, normais) da pele do modelo já assentada nesta região (no espaço da parte). Ela vira a
+    face de fora do volume (com todo o detalhe do modelo); onde não tem pele fica a forma das cabeças."""
     cabecas, bumps = regiao
     mn = np.min([pos - np.abs(R) @ raio for pos, R, raio, _ in cabecas], axis=0) - 0.08
     mx = np.max([pos + np.abs(R) @ raio for pos, R, raio, _ in cabecas], axis=0) + 0.08
+    if pele is not None:
+        from scipy.spatial import cKDTree
+        import recortar
+        Vp, Np = pele
+        mn = np.minimum(mn, Vp.min(axis=0) - 0.05)
+        mx = np.maximum(mx, Vp.max(axis=0) + 0.05)
+        n = np.ceil((mx - mn) / PASSO_PELE).astype(int) + 1
+        g = [mn[i] + np.arange(n[i]) * PASSO_PELE for i in range(3)]
+        X, Y, Z = np.meshgrid(*g, indexing="ij")
+        P = np.stack([X.ravel(), Y.ravel(), Z.ravel()], axis=1)
+        F = campo(P, cabecas, bumps, parte_box, semente, sulco) - PELE_SOBRA
+        d, i = cKDTree(Vp).query(P)
+        lado = np.einsum("ij,ij->i", P - Vp[i], Np[i])  # < 0: por baixo da pele
+        w = np.clip((d - PELE_ALCANCE[0]) / (PELE_ALCANCE[1] - PELE_ALCANCE[0]), 0, 1)
+        F = np.maximum(F, lado * (1 - w) - w)
+        V, Q = surface_nets(F.reshape(n), mn, PASSO_PELE)
+        T = np.concatenate([Q[:, [0, 1, 2]], Q[:, [0, 2, 3]]])
+        V, T, passo = recortar.simplificar(V, T, MAX_TRIS)
+        a, b, c = V[T[:, 0]], V[T[:, 1]], V[T[:, 2]]
+        if np.einsum("ij,ij->i", a, np.cross(b, c)).sum() < 0:
+            T = T[:, ::-1]
+        return V, T, passo
     passo = PASSO
     while True:
         n = np.ceil((mx - mn) / passo).astype(int) + 1
@@ -216,7 +245,7 @@ def esculpir_regiao(regiao, parte_box, semente, sulco=SULCO):
     return V, T, passo
 
 
-def regioes(relevo=None):
+def regioes(relevo=None, peles=None):
     """[(nome da malha, parte, simétrico, centro (na parte), tamanho, vértices centrados, triângulos)].
     relevo: um detalhe.Relevo (o relevo de um modelo de referência vai para a superfície das malhas)."""
     saida = []
@@ -227,7 +256,8 @@ def regioes(relevo=None):
         lado = parte not in base.SEM_LADO
         tam, centro = base.CORPO[("Right" + parte) if lado else parte]
         parte_box = (np.zeros(3), np.array(tam) * 0.86 / 2)  # o "Man" é arredondado: a caixa um pouco menor
-        V, T, passo = esculpir_regiao(cabecas_da_regiao(cabecas, parte, k), parte_box, k * 11 + 5, SULCO * SULCO_EXTRA.get(parte, 1))
+        pele = peles.get(grupo) if peles else None
+        V, T, passo = esculpir_regiao(cabecas_da_regiao(cabecas, parte, k), parte_box, k * 11 + 5, SULCO * SULCO_EXTRA.get(parte, 1), pele)
         if relevo is not None:
             V = relevo.aplicar(V, T, np.array(centro), FORCA_RELEVO)
         lo, hi = V.min(axis=0), V.max(axis=0)
@@ -318,6 +348,20 @@ if __name__ == "__main__":
     # python -I regioes.py [--detalhe modelo.glb] [prefixo_das_previas]
     args = sys.argv[1:]
     relevo = None
+    peles = None
+    if args[:1] == ["--pele"]:
+        # a pele do modelo (assentada nas formas do config por recortar.py) vira a face de fora de cada volume
+        import detalhe
+        import recortar
+        FIBRA = 0.0
+        CALOMBOS_POR_AREA = 0
+        FUNDO = 0.12
+        assentadas = recortar.recortar(args[1], recortar.cascas_das_regioes())
+        peles = {}
+        for g, _p, _l, meio, _t, Vg, Tg in assentadas:
+            W = Vg + meio  # no espaço da parte
+            peles[g] = (W, detalhe.normais(W, Tg))
+        args = args[2:]
     if args[:1] == ["--detalhe"]:
         import detalhe
         relevo = detalhe.Relevo(args[1])
@@ -326,7 +370,7 @@ if __name__ == "__main__":
         FIBRA = 0.0
         CALOMBOS_POR_AREA = 0
         FUNDO = 0.08
-    regs = regioes(relevo)
+    regs = regioes(relevo, peles)
     escrever_glb(regs)
     escrever_luau(regs)
     if args:

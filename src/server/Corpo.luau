@@ -109,14 +109,17 @@ type Estado = {
 local pecasDe: { [Model]: { [string]: { Estado } } } = setmetatable({}, { __mode = "k" }) :: any
 local progressoDe: { [Model]: { [string]: number } } = setmetatable({}, { __mode = "k" }) :: any
 
--- tamanho: do mínimo até 1 (o "tamanho" do config) no meio do caminho, e de 1 até o máximo no fim
-local function escala(def: Config.Peca, p: number): number
+-- tamanho: do mínimo até 1 (o "tamanho" do config) no meio do caminho, e de 1 até o máximo no fim. Até o meio,
+-- "crescer" diz quanto cada eixo acompanha (peitoral: o contorno quase fixo e a espessura crescendo).
+local function tamanhoEm(def: Config.Peca, p: number): Vector3
 	local mn = def.escalaMinima or Config.ESCALA_MINIMA
 	local mx = def.escalaMaxima or Config.ESCALA_MAXIMA
 	if p <= 0.5 then
-		return mn + (1 - mn) * p / 0.5
+		local k = mn + (1 - mn) * p / 0.5
+		local w = def.crescer or Vector3.one
+		return def.tamanho * (Vector3.one + (k - 1) * w)
 	end
-	return 1 + (mx - 1) * (p - 0.5) / 0.5
+	return def.tamanho * (1 + (mx - 1) * (p - 0.5) / 0.5)
 end
 
 -- posição do centro: começa mais para dentro do corpo, chega no offset no meio e se afasta um pouco no fim
@@ -159,10 +162,12 @@ local function criarMusculos(personagem: Model)
 				peca.CanTouch = false
 				peca.CanQuery = false
 				peca.Massless = true
-				peca.Material = Enum.Material.SmoothPlastic
-				peca.Size = def.tamanho * escala(def, 0)
+				peca.Size = tamanhoEm(def, 0)
 				peca.Transparency = 1 -- progresso 0: não aparece
-				peca.Color = parte.Color -- a cor da parte onde está presa (pele ou short)
+				-- a mesma cor da parte onde está presa (parece a própria pele). O corpo é Plastic, mas o Plastic põe
+				-- um relevo granulado em superfície curva; o SmoothPlastic na mesma cor fica igual à pele lisa do corpo.
+				peca.Material = Enum.Material.SmoothPlastic
+				peca.Color = parte.Color
 				parte:GetPropertyChangedSignal("Color"):Connect(function()
 					peca.Color = parte.Color
 				end)
@@ -219,7 +224,7 @@ local function aplicarGrupo(personagem: Model, estados: { Estado }, p: number, i
 		end
 		e.tween = {}
 		local s = e.parte.Size / e.parteBase -- quanto a parte do corpo está escalada em cada eixo
-		local tamanho = e.def.tamanho * escala(e.def, p) * s
+		local tamanho = tamanhoEm(e.def, p) * s
 		local c0 = c0De(e.offset, p)
 		c0 = CFrame.new(c0.Position * s) * c0.Rotation
 		if p > 0 then
