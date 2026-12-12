@@ -1,5 +1,5 @@
 --!strict
--- INTERFACE DO JOGADOR: menu (Loja, Estatísticas, Missões), dinheiro, painel de missões (esconde e mostra),
+-- INTERFACE DO JOGADOR: menu (Loja, Estatísticas, Missões, Evento, Classe), dinheiro, painel de missões (esconde e mostra),
 -- janelas da loja e das estatísticas e os avisos. Estilo da academia grega: bronze escuro, borda dourada e
 -- botões coloridos com ícone. Só LÊ o que o servidor publica (atributos do jogador); comprar e equipar é
 -- pedido ao servidor (src/server/Economia.luau), que confere tudo.
@@ -12,12 +12,14 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Loja = require(Shared:WaitForChild("Loja"))
 local Missoes = require(Shared:WaitForChild("Missoes"))
+local Evento = require(Shared:WaitForChild("Evento"))
 local Musculos = require(Shared:WaitForChild("Musculos"))
 local MusculosConfig = require(Shared:WaitForChild("MusculosConfig"))
 
 local acaoLoja = ReplicatedStorage:WaitForChild("AcaoLoja") :: RemoteFunction
 local notificar = ReplicatedStorage:WaitForChild("Notificar") :: RemoteEvent
 local abrirLojaEvento = ReplicatedStorage:WaitForChild("AbrirLoja") :: RemoteEvent
+local acaoEvento = ReplicatedStorage:WaitForChild("EventoAcao") :: RemoteEvent
 
 local player = Players.LocalPlayer
 
@@ -126,15 +128,15 @@ local function janela(nome: string, titulo: string, icone: string, cor: Color3, 
 end
 
 -- ------------------------------------------------------------------ menu da esquerda e dinheiro
-local menu = novo("Frame", { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 16, 0.5, 0), Size = UDim2.fromOffset(230, 300), BackgroundTransparency = 1, Parent = raiz }, {
+local menu = novo("Frame", { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 16, 0.5, 0), Size = UDim2.fromOffset(230, 540), BackgroundTransparency = 1, Parent = raiz }, {
 	novo("UIListLayout", { Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder, VerticalAlignment = Enum.VerticalAlignment.Center }),
 })
 
-local function itemMenu(ordem: number, icone: string, texto: string, cor: Color3, aoClicar: () -> ())
+local function itemMenu(ordem: number, icone: string, texto: string, cor: Color3, aoClicar: () -> ()): (TextButton, TextLabel)
 	local b = botao({ Size = UDim2.fromOffset(220, 60), LayoutOrder = ordem, Parent = menu }, cor, aoClicar)
 	rotulo({ Text = icone, Size = UDim2.fromOffset(44, 44), Position = UDim2.fromOffset(10, 8), TextSize = 34, Parent = b })
 	novo("Frame", { Position = UDim2.fromOffset(62, 12), Size = UDim2.fromOffset(2, 36), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.4, BorderSizePixel = 0, Parent = b })
-	rotulo({ Text = texto, Size = UDim2.new(1, -84, 0, 36), Position = UDim2.fromOffset(74, 12), TextSize = 28, Parent = b })
+	return b, rotulo({ Text = texto, Size = UDim2.new(1, -84, 0, 36), Position = UDim2.fromOffset(74, 12), TextSize = 28, Parent = b })
 end
 
 local caixaDinheiro = novo("Frame", { Size = UDim2.fromOffset(220, 56), BackgroundColor3 = COR.fundo, BackgroundTransparency = 0.1, LayoutOrder = 10, Parent = menu }, {
@@ -145,19 +147,27 @@ rotulo({ Text = "💵", Size = UDim2.fromOffset(40, 40), Position = UDim2.fromOf
 local textoDinheiro = rotulo({ Text = "$ 0", Size = UDim2.new(1, -66, 0, 36), Position = UDim2.fromOffset(56, 10), TextXAlignment = Enum.TextXAlignment.Left,
 	TextColor3 = Color3.fromRGB(130, 230, 120), TextSize = 30, Parent = caixaDinheiro })
 local dinheiroMostrado = 0
+local animacaoDinheiro = 0
 local function atualizarDinheiro()
 	local valor = player:GetAttribute("Dinheiro")
 	local alvo = if typeof(valor) == "number" then valor else 0
-	-- o número "corre" até o valor novo
+	-- o número "corre" até o valor novo. Só a animação mais nova escreve: duas seguidas (o valor chega logo ao
+	-- entrar) terminavam juntas e a velha podia deixar "$ 0" na tela com o dinheiro certo no servidor
+	animacaoDinheiro += 1
+	local minha = animacaoDinheiro
 	local de = dinheiroMostrado
 	dinheiroMostrado = alvo
 	local contador = novo("NumberValue", { Value = de })
 	contador.Changed:Connect(function(v: number)
-		textoDinheiro.Text = "$ " .. Loja.formatar(v)
+		if minha == animacaoDinheiro then
+			textoDinheiro.Text = "$ " .. Loja.formatar(v)
+		end
 	end)
 	local t = TweenService:Create(contador, TweenInfo.new(0.5), { Value = alvo })
 	t.Completed:Once(function()
-		textoDinheiro.Text = "$ " .. Loja.formatar(alvo)
+		if minha == animacaoDinheiro then
+			textoDinheiro.Text = "$ " .. Loja.formatar(alvo)
+		end
 		contador:Destroy()
 	end)
 	t:Play()
@@ -323,9 +333,15 @@ montarLoja = function()
 		local fundoIcone = novo("Frame", { Position = UDim2.fromOffset(10, 10), Size = UDim2.fromOffset(56, 56), BackgroundColor3 = item.cor, Parent = cartao }, { canto(12) })
 		rotulo({ Text = item.icone, Size = UDim2.fromScale(1, 1), TextSize = 36, Parent = fundoIcone })
 		rotulo({ Text = item.nome, Size = UDim2.new(1, -84, 0, 44), Position = UDim2.fromOffset(76, 14), TextXAlignment = Enum.TextXAlignment.Left, TextSize = 20, Parent = cartao }).TextWrapped = true
-		local desc = rotulo({ Text = if item.regen then `{item.descricao} +{item.regen} regen de estamina/s.` else item.descricao, Size = UDim2.new(1, -20, 0, 54), Position = UDim2.fromOffset(10, 72), TextXAlignment = Enum.TextXAlignment.Left,
+		local bonus = Loja.textoBonus(item)
+		local desc = rotulo({ Text = item.descricao, Size = UDim2.new(1, -20, 0, if bonus then 34 else 54), Position = UDim2.fromOffset(10, 70), TextXAlignment = Enum.TextXAlignment.Left,
 			TextYAlignment = Enum.TextYAlignment.Top, TextColor3 = COR.apagado, Font = Enum.Font.GothamMedium, TextSize = 14, Parent = cartao })
 		desc.TextWrapped = true
+		if bonus then
+			-- os bônus do acessório, em destaque (src/shared/Loja.luau)
+			novo("Frame", { Position = UDim2.fromOffset(10, 106), Size = UDim2.new(1, -20, 0, 24), BackgroundColor3 = Color3.fromRGB(30, 60, 34), Parent = cartao }, { canto(6) })
+			rotulo({ Text = bonus, Position = UDim2.fromOffset(14, 108), Size = UDim2.new(1, -28, 0, 20), TextColor3 = Color3.fromRGB(150, 240, 140), TextSize = 16, Parent = cartao })
+		end
 		local base = UDim2.new(0, 10, 1, -58)
 		if itens[item.id] then
 			if item.lugar then
@@ -382,6 +398,73 @@ abrirLojaEvento.OnClientEvent:Connect(function(categoria: unknown)
 		abrir("Loja")
 	end
 end)
+
+-- ------------------------------------------------------------------ inventário
+-- O que é seu: equipar/tirar e mostrar/esconder (escondido continua equipado e dando o bônus, só não aparece no
+-- corpo: src/server/Economia.luau).
+local corpoInv = janela("Inventario", "INVENTÁRIO", "🎒", Color3.fromRGB(150, 100, 60), Vector2.new(720, 500))
+local gradeInv = novo("ScrollingFrame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 6,
+	ScrollBarImageColor3 = COR.ouro, AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(), Parent = corpoInv }, {
+	novo("UIGridLayout", { CellSize = UDim2.fromOffset(218, 210), CellPadding = UDim2.fromOffset(10, 10), SortOrder = Enum.SortOrder.LayoutOrder }),
+})
+local vazioInv = rotulo({ Text = "Nada aqui ainda.\nCompre acessórios e aparelhos na 🛒 Loja!", Size = UDim2.new(1, 0, 0, 80), Position = UDim2.new(0, 0, 0.4, 0),
+	TextColor3 = COR.apagado, TextSize = 24, Parent = corpoInv })
+
+local function montarInventario()
+	for _, filho in gradeInv:GetChildren() do
+		if filho:IsA("Frame") then
+			filho:Destroy()
+		end
+	end
+	local itens, equipados, ocultos = conjunto("Itens"), conjunto("Equipados"), conjunto("Ocultos")
+	local quantos = 0
+	for ordem, item in Loja.ITENS do
+		if not itens[item.id] then
+			continue
+		end
+		quantos += 1
+		local usando = equipados[item.id] == true
+		local escondido = ocultos[item.id] == true
+		local cartao = novo("Frame", { BackgroundColor3 = COR.fundoClaro, LayoutOrder = ordem, Parent = gradeInv }, { canto(12), borda(if usando then item.cor else COR.fundo, 2) })
+		local fundoIcone = novo("Frame", { Position = UDim2.fromOffset(10, 10), Size = UDim2.fromOffset(56, 56), BackgroundColor3 = item.cor, Parent = cartao }, { canto(12) })
+		rotulo({ Text = item.icone, Size = UDim2.fromScale(1, 1), TextSize = 36, Parent = fundoIcone })
+		rotulo({ Text = item.nome, Size = UDim2.new(1, -84, 0, 40), Position = UDim2.fromOffset(76, 8), TextXAlignment = Enum.TextXAlignment.Left, TextSize = 20, Parent = cartao }).TextWrapped = true
+		-- situação: equipado (e se aparece) ou guardado
+		local situacao, corSituacao
+		if not item.lugar then
+			situacao, corSituacao = "✔ Liberado", COR.verde
+		elseif not usando then
+			situacao, corSituacao = "Guardado", COR.apagado
+		elseif escondido then
+			situacao, corSituacao = "Equipado · escondido", Color3.fromRGB(170, 190, 255)
+		else
+			situacao, corSituacao = "Equipado · visível", COR.verde
+		end
+		rotulo({ Text = situacao, Size = UDim2.new(1, -84, 0, 18), Position = UDim2.fromOffset(76, 48), TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = corSituacao,
+			Font = Enum.Font.GothamBold, TextSize = 14, Parent = cartao })
+		local bonus = Loja.textoBonus(item)
+		novo("Frame", { Position = UDim2.fromOffset(10, 74), Size = UDim2.new(1, -20, 0, 36), BackgroundColor3 = if bonus then Color3.fromRGB(30, 60, 34) else COR.fundo,
+			Parent = cartao }, { canto(6) })
+		local l = rotulo({ Text = bonus or item.descricao, Position = UDim2.fromOffset(14, 76), Size = UDim2.new(1, -28, 0, 32),
+			TextColor3 = if bonus and usando then Color3.fromRGB(150, 240, 140) else COR.apagado, TextSize = 15, Parent = cartao })
+		l.TextWrapped = true
+		if item.lugar then
+			botao({ Text = if usando then "Tirar" else "Equipar", Size = UDim2.new(1, -20, 0, 38), Position = UDim2.new(0, 10, 1, -92), TextSize = 20, Parent = cartao },
+				if usando then COR.laranja else COR.azul, function()
+					pedir(if usando then "tirar" else "equipar", item.id)
+				end)
+			botao({ Text = if escondido then "👁 Mostrar no corpo" else "🙈 Esconder do corpo", Size = UDim2.new(1, -20, 0, 38), Position = UDim2.new(0, 10, 1, -48),
+				TextSize = 18, Parent = cartao }, if escondido then COR.verde else COR.roxo, function()
+					pedir(if escondido then "mostrar" else "esconder", item.id)
+				end)
+		end
+	end
+	vazioInv.Visible = quantos == 0
+end
+for _, atributo in { "Itens", "Equipados", "Ocultos" } do
+	player:GetAttributeChangedSignal(atributo):Connect(montarInventario)
+end
+montarInventario()
 
 -- ------------------------------------------------------------------ estatísticas
 local corpoEstat = janela("Estatisticas", "ESTATÍSTICAS", "📊", COR.laranja, Vector2.new(560, 520))
@@ -451,6 +534,110 @@ itemMenu(2, "📊", "Estatísticas", COR.laranja, function()
 end)
 itemMenu(3, "📜", "Missões", COR.roxo, function()
 	alternarMissoes()
+end)
+
+-- ------------------------------------------------------------------ evento "Espada na Areia" (src/shared/Evento.luau)
+-- O botão do menu mostra o tempo até o próximo evento e uma barra enchendo; no horário pisca "AO VIVO".
+-- A janela explica o evento e tem o Iniciar (o servidor confere o horário de novo: src/server/Evento.luau).
+local corpoEvento = janela("Evento", "EVENTO", "⚔️", COR.vermelho, Vector2.new(580, 520))
+rotulo({ Text = Evento.NOME:upper(), Size = UDim2.new(1, 0, 0, 40), TextColor3 = COR.ouro, TextSize = 36, Parent = corpoEvento })
+rotulo({ Text = `Vá para o Coliseu e tire a espada da areia o máximo de vezes que conseguir em {Evento.DURACAO} segundos! `
+	.. "Cada clique (ou toque, ou E) puxa um pouco: quanto mais forte você for, mais rápido ela sai. Quem tirar mais vezes vence.",
+	Size = UDim2.new(1, -10, 0, 96), Position = UDim2.fromOffset(5, 46), TextWrapped = true, TextSize = 21, Parent = corpoEvento })
+local caixaPremios = novo("Frame", { Position = UDim2.fromOffset(0, 150), Size = UDim2.new(1, 0, 0, 92), BackgroundColor3 = COR.fundoClaro, Parent = corpoEvento }, { canto(12), borda(COR.ouro, 2) })
+rotulo({ Text = "🏆 PRÊMIOS", Size = UDim2.new(1, -16, 0, 26), Position = UDim2.fromOffset(8, 6), TextColor3 = COR.ouro, TextSize = 22, Parent = caixaPremios })
+rotulo({ Text = `🥇 $ {Loja.formatar(Evento.PREMIOS[1])}    🥈 $ {Loja.formatar(Evento.PREMIOS[2])}    🥉 $ {Loja.formatar(Evento.PREMIOS[3])}`,
+	Size = UDim2.new(1, -16, 0, 28), Position = UDim2.fromOffset(8, 34), TextColor3 = Color3.fromRGB(130, 230, 120), TextSize = 24, Parent = caixaPremios })
+rotulo({ Text = `quem tirar a espada pelo menos 1 vez: $ {Loja.formatar(Evento.PARTICIPACAO)}`, Size = UDim2.new(1, -16, 0, 22), Position = UDim2.fromOffset(8, 64),
+	TextColor3 = COR.apagado, TextSize = 18, Parent = caixaPremios })
+local textoPuxao = rotulo({ Text = "", Position = UDim2.fromOffset(0, 254), Size = UDim2.new(1, 0, 0, 28), TextSize = 22, Parent = corpoEvento })
+local textoHorario = rotulo({ Text = "", Position = UDim2.fromOffset(0, 290), Size = UDim2.new(1, 0, 0, 34), TextColor3 = COR.ouro, TextSize = 28, Parent = corpoEvento })
+local botaoIniciar = botao({ Text = "INICIAR", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -4), Size = UDim2.fromOffset(300, 64), TextSize = 32,
+	Parent = corpoEvento }, COR.verde, function()
+	if Workspace:GetAttribute("EventoFase") == "inscricao" and not player:GetAttribute("NoEvento") then
+		acaoEvento:FireServer("entrar")
+		fecharTodas()
+	end
+end)
+local textoIniciar = botaoIniciar:FindFirstChildOfClass("TextLabel") :: TextLabel
+-- só no Studio: começa um evento agora para testar (o servidor também só aceita no Studio)
+if game:GetService("RunService"):IsStudio() then
+	botao({ Text = "🧪 TESTE: começar já", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, -4), Size = UDim2.fromOffset(116, 56), TextSize = 16,
+		Parent = corpoEvento }, COR.roxo, function()
+		acaoEvento:FireServer("testar")
+		fecharTodas()
+	end)
+end
+
+local botaoEvento, textoBotaoEvento = itemMenu(4, "⚔️", "Evento", COR.vermelho, function()
+	abrir("Evento")
+end)
+
+-- ------------------------------------------------------------------ classes (src/client/ClassesTela.luau)
+local corpoClasse = janela("Classe", "CLASSE", "🎲", COR.azul, Vector2.new(800, 560))
+local botaoClasse, textoBotaoClasse = itemMenu(5, "🎲", "Classe", COR.azul, function()
+	abrir("Classe")
+end)
+itemMenu(6, "🎒", "Inventário", Color3.fromRGB(150, 100, 60), function()
+	abrir("Inventario")
+end)
+require(script.Parent:WaitForChild("ClassesTela")).montar(corpoClasse, botaoClasse, textoBotaoClasse)
+local trilhoEvento = novo("Frame", { Position = UDim2.new(0, 74, 1, -12), Size = UDim2.new(1, -86, 0, 6), BackgroundColor3 = Color3.fromRGB(40, 16, 14), Parent = botaoEvento }, { canto(3) })
+local barraEvento = novo("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = COR.ouro, Parent = trilhoEvento }, { canto(3) })
+textoBotaoEvento.Size = UDim2.new(1, -84, 0, 30)
+textoBotaoEvento.Position = UDim2.fromOffset(74, 8)
+
+local function tempo(s: number): string
+	s = math.max(0, math.ceil(s))
+	return string.format("%d:%02d", s // 60, s % 60)
+end
+
+local function atualizarEvento()
+	local agora = Workspace:GetServerTimeNow()
+	local fase = Workspace:GetAttribute("EventoFase")
+	local ate = Workspace:GetAttribute("EventoAte")
+	local aberto = fase == "inscricao" and typeof(ate) == "number"
+	local dentro = player:GetAttribute("NoEvento") == true
+	-- botão do menu: contagem e barra até o próximo; no horário, "AO VIVO" piscando
+	local proximo = Evento.inicio(agora) + Evento.CICLO
+	if aberto then
+		textoBotaoEvento.Text = if math.floor(agora * 2) % 2 == 0 then "AO VIVO!" else "Evento"
+		barraEvento.Size = UDim2.fromScale(1, 1)
+	elseif fase == "preparar" or fase == "jogo" or fase == "resultado" then
+		textoBotaoEvento.Text = "Em jogo"
+		barraEvento.Size = UDim2.fromScale(1, 1)
+	else
+		textoBotaoEvento.Text = "Evento " .. tempo(proximo - agora)
+		barraEvento.Size = UDim2.fromScale(1 - (proximo - agora) / Evento.CICLO, 1)
+	end
+	if not janelas.Evento.aberta then
+		return
+	end
+	-- janela: o puxão (pela força total), o horário e o Iniciar
+	local total = 0
+	for _, musculo in Musculos.LISTA do
+		local xp = player:GetAttribute(Musculos.atributo(musculo))
+		total += Musculos.forca(if typeof(xp) == "number" then xp else 0)
+	end
+	textoPuxao.Text = `💪 Sua força: {Loja.formatar(math.floor(total))}  →  {math.floor(Evento.puxao(total))}% da espada por clique`
+	if dentro then
+		textoHorario.Text = "Você já está no Coliseu!"
+	elseif aberto then
+		textoHorario.Text = "🔥 AO VIVO! Entradas fecham em " .. tempo((ate :: number) - agora)
+	elseif fase == "preparar" or fase == "jogo" or fase == "resultado" then
+		textoHorario.Text = "Partida em andamento. Próximo em " .. tempo(proximo - agora)
+	else
+		textoHorario.Text = "Próximo evento em " .. tempo(proximo - agora)
+	end
+	local pode = aberto and not dentro
+	botaoIniciar.BackgroundColor3 = if pode then COR.verde else Color3.fromRGB(90, 84, 78)
+	textoIniciar.Text = if pode then "INICIAR" else "AGUARDE O HORÁRIO"
+end
+task.spawn(function()
+	while true do
+		atualizarEvento()
+		task.wait(0.25)
+	end
 end)
 
 -- as estatísticas abertas acompanham o treino

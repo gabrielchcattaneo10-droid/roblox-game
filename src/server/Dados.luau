@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Musculos = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Musculos"))
+local Classes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Classes"))
 
 local Dados = {}
 
@@ -18,7 +19,11 @@ export type Perfil = {
 	dinheiro: number,
 	itens: { [string]: boolean }, -- o que comprou na loja (src/shared/Loja.luau)
 	equipados: { [string]: string }, -- acessório usado em cada lugar do corpo (lugar -> item)
+	ocultos: { [string]: boolean }, -- acessórios equipados mas escondidos (dão o bônus, não aparecem no corpo)
 	folego: number, -- estamina máxima a mais, ganha correndo na esteira (main.server.luau)
+	classe: string?, -- id da classe (src/shared/Classes.luau); nil = ainda não rolou
+	rerolls: number,
+	recibos: { string }, -- últimas compras com Robux já entregues (não entregar duas vezes)
 }
 
 local VERSAO = 3
@@ -65,7 +70,7 @@ local function perfilPadrao(): Perfil
 	for _, musculo in Musculos.LISTA do
 		xp[musculo] = 0
 	end
-	return { versao = VERSAO, xp = xp, dinheiro = 0, itens = {}, equipados = {}, folego = 0 }
+	return { versao = VERSAO, xp = xp, dinheiro = 0, itens = {}, equipados = {}, ocultos = {}, folego = 0, rerolls = Classes.REROLLS_INICIAIS, recibos = {} }
 end
 
 -- Converte o que veio do DataStore em um perfil válido (e migra versões antigas).
@@ -103,10 +108,30 @@ local function sanear(dado: any): Perfil
 	if valido(dado.folego) then
 		perfil.folego = dado.folego
 	end
+	if type(dado.classe) == "string" and Classes.obter(dado.classe) then
+		perfil.classe = dado.classe
+	end
+	if valido(dado.rerolls) then
+		perfil.rerolls = math.floor(dado.rerolls)
+	end
+	if type(dado.recibos) == "table" then
+		for _, id in dado.recibos do
+			if type(id) == "string" then
+				table.insert(perfil.recibos, id)
+			end
+		end
+	end
 	if type(dado.itens) == "table" then
 		for id, tem in dado.itens do
 			if type(id) == "string" and tem == true then
 				perfil.itens[id] = true
+			end
+		end
+	end
+	if type(dado.ocultos) == "table" then
+		for id, oculto in dado.ocultos do
+			if type(id) == "string" and oculto == true and perfil.itens[id] then
+				perfil.ocultos[id] = true
 			end
 		end
 	end
@@ -162,11 +187,11 @@ local function carregar(player: Player): Perfil?
 	return nil
 end
 
-local function salvar(player: Player, liberarTrava: boolean)
+local function salvar(player: Player, liberarTrava: boolean): boolean
 	local ds = store
 	local perfil = perfis[player]
 	if not ds or not perfil or not podeSalvar[player] then
-		return
+		return false
 	end
 	local copia = {
 		versao = VERSAO,
@@ -174,17 +199,25 @@ local function salvar(player: Player, liberarTrava: boolean)
 		dinheiro = perfil.dinheiro,
 		itens = table.clone(perfil.itens),
 		equipados = table.clone(perfil.equipados),
+		ocultos = table.clone(perfil.ocultos),
 		folego = perfil.folego,
+		classe = perfil.classe,
+		rerolls = perfil.rerolls,
+		recibos = table.clone(perfil.recibos),
 		trava = if liberarTrava then nil else { servidor = game.JobId, tempo = os.time() },
 	}
-	comTentativas(3, function()
+	local dono = true
+	local ok = comTentativas(3, function()
 		return ds:UpdateAsync(chave(player), function(antigo: any)
+			dono = true
 			if type(antigo) == "table" and type(antigo.trava) == "table" and antigo.trava.servidor ~= game.JobId then
+				dono = false
 				return nil -- outro servidor é o dono agora: não sobrescrever
 			end
 			return copia
 		end)
 	end)
+	return ok and dono
 end
 
 local function finalizar(player: Player)
@@ -233,6 +266,31 @@ function Dados.obter(player: Player): Perfil?
 	return perfis[player]
 end
 
+-- salva agora (compras com Robux: só confirma a compra depois de salvar). No Studio sem DataStore, true.
+function Dados.salvarAgora(player: Player): boolean
+	if perfis[player] and podeSalvar[player] == false and RunService:IsStudio() then
+		return true
+	end
+	return salvar(player, false)
+end
+
+-- dinheiro ou itens mudaram: salva daqui a pouco (junta várias mudanças seguidas num salvamento só). Sem isso,
+-- o que mudou no último minuto antes de sair dependia do salvamento final, que pode não dar tempo.
+local SALVAR_EM_BREVE_SEGUNDOS = 8
+local agendado: { [Player]: boolean } = {}
+function Dados.salvarEmBreve(player: Player)
+	if agendado[player] or not podeSalvar[player] then
+		return
+	end
+	agendado[player] = true
+	task.delay(SALVAR_EM_BREVE_SEGUNDOS, function()
+		agendado[player] = nil
+		if perfis[player] and not finalizando[player] then
+			salvar(player, false)
+		end
+	end)
+end
+
 function Dados.aoCarregar(fn: (Player, Perfil) -> ())
 	table.insert(aoCarregarFuncoes, fn)
 end
@@ -262,7 +320,8 @@ function Dados.iniciar()
 		for _, player in Players:GetPlayers() do
 			task.spawn(finalizar, player)
 		end
-		local limite = if RunService:IsStudio() then 3 else 25
+		-- o Roblox dá até 30 s aqui (no Studio também, ao parar o Play): espera o salvamento terminar
+		local limite = 25
 		local inicio = os.clock()
 		task.wait()
 		while salvamentosPendentes > 0 and os.clock() - inicio < limite do

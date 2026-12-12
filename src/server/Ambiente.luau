@@ -158,14 +158,51 @@ local function jardim(pai: Instance, centro: Vector3)
 	area:SetAttribute("Raio", 7.5)
 	area:SetAttribute("Chao", base.Y)
 
-	-- bancos de mármore em volta, com uma toalha esquecida
-	for k = 0, 3 do
-		local cf = CFrame.new(centro) * CFrame.Angles(0, math.pi / 4 + k * math.pi / 2, 0) * CFrame.new(0, 0, 24.5) -- fora do anel do tapete (até 20.75)
-		bancoPedra(m, cf)
-		if k == 2 then
-			Pecas.toalha(m, cf * CFrame.new(-1.4, 1.87, 0) * CFrame.Angles(0, 0.3, 0))
+end
+
+---------------------------------------------------------------------------------------------------------------
+-- Pergaminho do RANKING pendurado na parede (cf = no chão, encostado na parede, a frente é o -Z do cf): folha
+-- de papel velho entre dois rolos de madeira com ponteiras de ouro, presa por um cordão num prego. A folha
+-- ("PergaminhoRanking") recebe o texto em src/server/Ranking.luau. Uma luz de cima ilumina a leitura.
+local PERGAMINHO = { largura = 10, altura = 10.5, base = 1.8 }
+local function pergaminho(pai: Instance, cf: CFrame)
+	local m = modelo(pai, "Pergaminho")
+	local L, H = PERGAMINHO.largura, PERGAMINHO.altura
+	local meio = PERGAMINHO.base + H / 2
+	local papel = Color3.fromRGB(236, 220, 182)
+	local folha = caixa(m, "PergaminhoRanking", Vector3.new(L, H, 0.08), cf * CFrame.new(0, meio, -0.35), papel, M.SmoothPlastic)
+	folha:SetAttribute("Linhas", 10)
+	-- bordas da folha um pouco mais escuras (papel gasto)
+	for _, dx in LADOS do
+		caixa(m, "BordaFolha", Vector3.new(0.18, H, 0.09), cf * CFrame.new(dx * (L / 2 - 0.09), meio, -0.35), Color3.fromRGB(205, 180, 135), M.SmoothPlastic)
+	end
+	-- os dois rolos (o de cima e o de baixo), com o papel enrolado, a vareta e as ponteiras
+	for _, dy in { H / 2 + 0.25, -H / 2 - 0.25 } do
+		local c = cf * CFrame.new(0, meio + dy, -0.5)
+		cilindro(m, "Rolo", L + 0.2, 0.75, c, Color3.fromRGB(222, 202, 160), M.SmoothPlastic)
+		cilindro(m, "FaixaRolo", 0.25, 0.8, c * CFrame.new(-L / 2 + 0.4, 0, 0), CORES.pisoBorda, M.Fabric)
+		cilindro(m, "FaixaRolo", 0.25, 0.8, c * CFrame.new(L / 2 - 0.4, 0, 0), CORES.pisoBorda, M.Fabric)
+		cilindro(m, "Vareta", L + 1.4, 0.35, c, CORES.madeiraEscura, M.Wood)
+		for _, dx in LADOS do
+			bola(m, "Ponteira", 0.6, (c * CFrame.new(dx * (L / 2 + 0.85), 0, 0)).Position, CORES.ouro, M.Metal)
 		end
 	end
+	-- cordão do rolo de cima até o prego dourado
+	local prego = (cf * CFrame.new(0, meio + H / 2 + 2.6, -0.25)).Position
+	cilindro(m, "Prego", 0.5, 0.3, CFrame.lookAt(prego, prego + cf.LookVector) * CFrame.Angles(0, math.pi / 2, 0), CORES.ouro, M.Metal)
+	for _, dx in LADOS do
+		ligar(m, "Cordao", prego, (cf * CFrame.new(dx * (L / 2 - 0.6), meio + H / 2 + 0.55, -0.5)).Position, 0.08, CORES.pisoBorda, M.Fabric)
+	end
+	-- luz em cima da folha
+	local spot = caixa(m, "LuzPergaminho", Vector3.one * 0.2, cf * CFrame.new(0, meio + H / 2 + 3.5, -4), Color3.new(), nil)
+	spot.Transparency = 1
+	local l = Instance.new("SpotLight")
+	l.Face = Enum.NormalId.Bottom
+	l.Angle = 70
+	l.Range = 16
+	l.Brightness = 1.6
+	l.Color = Color3.fromRGB(255, 225, 180)
+	l.Parent = spot
 end
 
 ---------------------------------------------------------------------------------------------------------------
@@ -232,9 +269,8 @@ local function mezanino(pai: Instance)
 		cilindro(m, "TampaPilarete", 0.2, 0.8, emPe(Vector3.new(x, CHAO + 3.7, z0 + 0.4)), CORES.ouro, M.Metal)
 	end
 
-	-- em cima: bancos e vasos (o resto do mezanino fica livre para aparelhos novos)
-	bancoPedra(m, CFrame.new(-125, y, 70) * CFrame.Angles(0, math.pi / 2, 0))
-	bancoPedra(m, CFrame.new(-125, y, 82) * CFrame.Angles(0, math.pi / 2, 0))
+	-- em cima: o pergaminho do ranking na parede da frente e vasos (o resto fica livre para aparelhos novos)
+	pergaminho(m, CFrame.new(-110, y, D - 1)) -- a parede da frente fica em z = D - 1; a folha olha para -Z
 	for _, p in { Vector3.new(-127, y, 59), Vector3.new(-95, y, 92), Vector3.new(-127, y, 92) } do
 		vaso(m, p)
 	end
@@ -266,8 +302,8 @@ local function mezanino(pai: Instance)
 end
 
 ---------------------------------------------------------------------------------------------------------------
--- Recepção (vazia por enquanto): balcão em L de mármore, cadeira, computador, campainha, livro de visitas e
--- uma estante com troféus atrás.
+-- Recepção: balcão em L de mármore, computador, campainha, abajures, livro de visitas, painel com o nome e
+-- colunas, estante com troféus atrás e bancos de espera na frente.
 local function recepcao(pai: Instance, cx: number, cz: number)
 	local m = modelo(pai, "Recepcao")
 	local yTampo = CHAO + 3.53
@@ -319,6 +355,39 @@ local function recepcao(pai: Instance, cx: number, cz: number)
 			end
 		end
 	end
+	-- painel de mármore atrás da recepção: moldura de ouro, nome da academia e duas colunas
+	local xp = cx + 5.4
+	caixa(m, "Painel", Vector3.new(0.6, 10, 14), CFrame.new(xp, CHAO + 5, cz - 0.5), ESCURO, M.Marble, true)
+	for _, dy in { 0.2, 9.8 } do
+		caixa(m, "MolduraPainel", Vector3.new(0.7, 0.25, 14.1), CFrame.new(xp, CHAO + dy, cz - 0.5), CORES.ouro, M.Metal)
+	end
+	-- (alto o bastante para a cabeça da recepcionista não tapar)
+	local nome = caixa(m, "Letreiro", Vector3.new(0.08, 1.4, 10), CFrame.new(xp - 0.34, CHAO + 8.9, cz - 0.5), ESCURO, M.Marble)
+	Pecas.texto(nome, Enum.NormalId.Left, "GINÁSIO ESPARTANO", CORES.ouro)
+	for _, dz in { -7.7, 6.7 } do
+		cilindro(m, "Coluna", 10, 1.3, emPe(Vector3.new(xp - 0.2, CHAO + 5, cz + dz)), CORES.coluna, M.Marble, true)
+		caixa(m, "Capitel", Vector3.new(1.8, 0.5, 1.8), CFrame.new(xp - 0.2, CHAO + 10.1, cz + dz), CORES.ouro, M.Metal)
+		caixa(m, "BaseColuna", Vector3.new(1.8, 0.4, 1.8), CFrame.new(xp - 0.2, CHAO + 0.2, cz + dz), CORES.coluna, M.Marble, true)
+	end
+	-- campainha dourada e um abajur em cada ponta do balcão
+	cilindro(m, "BaseCampainha", 0.1, 0.6, emPe(Vector3.new(cx - 3.2, yTampo + 0.17, cz + 1.2)), ESCURO, M.Metal)
+	bola(m, "Campainha", 0.45, Vector3.new(cx - 3.2, yTampo + 0.25, cz + 1.2), CORES.ouro, M.Metal)
+	for _, dz in { -4.4, 3.4 } do
+		cilindro(m, "PeAbajur", 0.9, 0.12, emPe(Vector3.new(cx - 3.1, yTampo + 0.55, cz + dz)), CORES.ouro, M.Metal)
+		local cupula = cilindro(m, "Cupula", 0.5, 0.7, emPe(Vector3.new(cx - 3.1, yTampo + 1.15, cz + dz)), Color3.fromRGB(250, 226, 180), M.Neon)
+		local l = Instance.new("PointLight")
+		l.Range = 8
+		l.Brightness = 0.8
+		l.Color = Color3.fromRGB(255, 210, 150)
+		l.Shadows = false
+		l.Parent = cupula
+	end
+	-- espera: dois bancos de pedra virados para o balcão, com vasos nas pontas
+	for _, dz in { -10, 10.5 } do
+		bancoPedra(m, CFrame.new(cx - 6, CHAO, cz + dz) * CFrame.Angles(0, if dz < 0 then 0 else math.pi, 0))
+		vaso(m, Vector3.new(cx - 10, CHAO, cz + dz), 0.8)
+	end
+	vaso(m, Vector3.new(cx - 4.2, CHAO, cz - 6))
 	-- tapete na frente do balcão
 	caixa(m, "Tapete", Vector3.new(5, 0.04, 9), CFrame.new(cx - 7, CHAO + 0.025, cz), Color3.fromRGB(120, 40, 34), M.Fabric)
 	caixa(m, "BordaTapete", Vector3.new(5.4, 0.03, 9.4), CFrame.new(cx - 7, CHAO + 0.015, cz), CORES.ouro, M.Fabric)
@@ -466,7 +535,6 @@ local function pesosLivres(pai: Instance)
 	arvoreAnilhas(m, Vector3.new(-88, CHAO, -32))
 	arvoreAnilhas(m, Vector3.new(-88, CHAO, 12))
 	arvoreAnilhas(m, Vector3.new(-114, CHAO, 24))
-	bancoPedra(m, CFrame.new(-121, CHAO, 30))
 	-- suporte com 4 barras em pé
 	local ps = Vector3.new(-88, CHAO, -10)
 	cilindro(m, "BaseSuporte", 0.3, 2.4, emPe(ps + Vector3.new(0, 0.15, 0)), CORES.metal, M.Metal, true)
@@ -563,14 +631,222 @@ local function tapetePrincipal(pai: Instance)
 	anel("Filete", R + L / 2 - RECUO - FILETE / 2, R + L / 2 - RECUO + FILETE / 2, 0.15, 0.01, CORES.ouro, M.Metal, true)
 end
 
--- Bebedouro de mármore com bica dourada (cf no chão, quem bebe fica em -Z)
-local function bebedouro(pai: Instance, cf: CFrame)
-	local m = modelo(pai, "Bebedouro")
-	caixa(m, "Pe", Vector3.new(1.8, 3, 1.2), cf * CFrame.new(0, 1.5, 0.2), CORES.coluna, M.Marble, true)
-	caixa(m, "Bacia", Vector3.new(2.4, 0.5, 1.8), cf * CFrame.new(0, 3.2, -0.1), CORES.coluna, M.Marble, true)
-	caixa(m, "Agua", Vector3.new(2.0, 0.05, 1.4), cf * CFrame.new(0, 3.46, -0.1), Color3.fromRGB(110, 170, 200), M.Glass).Transparency = 0.3
-	caixa(m, "Encosto", Vector3.new(2.4, 2.4, 0.3), cf * CFrame.new(0, 4.6, 0.75), CORES.parede, M.Marble, true)
-	cilindro(m, "Bica", 0.5, 0.14, cf * CFrame.new(0, 4.3, 0.25) * CFrame.Angles(0, math.pi / 2, 0), CORES.ouro, M.Metal)
+---------------------------------------------------------------------------------------------------------------
+-- Equipamentos soltos de academia (no lugar dos bebedouros e bancos que estavam largados pelo salão).
+-- cf no chão; a frente (de onde se pega) é o -Z do cf.
+
+-- Kettlebell: corpo redondo, base achatada, faixa colorida do peso e a alça (dois montantes e a pega)
+local function kettlebell(pai: Instance, pos: Vector3, t: number, faixa: Color3)
+	local corpo = bola(pai, "Kettlebell", 0.9 * t, pos + Vector3.new(0, 0.42 * t, 0), ESCURO, M.Metal)
+	corpo.Reflectance = 0.05
+	cilindro(pai, "BaseKettlebell", 0.08, 0.55 * t, emPe(pos + Vector3.new(0, 0.04, 0)), ESCURO, M.Metal)
+	cilindro(pai, "FaixaKettlebell", 0.1 * t, 0.84 * t, emPe(pos + Vector3.new(0, 0.55 * t, 0)), faixa, M.SmoothPlastic)
+	for _, dx in LADOS do
+		ligar(pai, "Alca", pos + Vector3.new(dx * 0.3 * t, 0.7 * t, 0), pos + Vector3.new(dx * 0.26 * t, 1.08 * t, 0), 0.13 * t, ESCURO, M.Metal)
+	end
+	cilindro(pai, "Pega", 0.56 * t, 0.15 * t, CFrame.new(pos + Vector3.new(0, 1.1 * t, 0)), CORES.cromado, M.Metal)
+end
+
+-- Rack de kettlebells: estrutura de bronze com duas prateleiras inclinadas e 6 kettlebells de tamanhos crescentes
+local function rackKettlebells(pai: Instance, cf: CFrame)
+	local m = modelo(pai, "RackKettlebells")
+	local largura = 7
+	for _, dx in { -largura / 2, largura / 2 } do
+		caixa(m, "Pe", Vector3.new(0.3, 3.2, 2.2), cf * CFrame.new(dx, 1.6, 0), CORES.metal, M.Metal, true)
+		caixa(m, "Tampa", Vector3.new(0.4, 0.12, 2.3), cf * CFrame.new(dx, 3.26, 0), CORES.ouro, M.Metal)
+		caixa(m, "PeBorracha", Vector3.new(0.5, 0.1, 2.4), cf * CFrame.new(dx, 0.05, 0), ESCURO, M.Rubber)
+	end
+	local cores = {
+		Color3.fromRGB(70, 140, 220), Color3.fromRGB(80, 170, 90), Color3.fromRGB(230, 190, 60),
+		Color3.fromRGB(220, 120, 40), Color3.fromRGB(200, 60, 50), Color3.fromRGB(150, 70, 170),
+	}
+	for nivel, y in { 0.6, 2.0 } do
+		local prateleira = cf * CFrame.new(0, y, 0) * CFrame.Angles(math.rad(-8), 0, 0)
+		caixa(m, "Prateleira", Vector3.new(largura, 0.15, 1.9), prateleira, CORES.madeiraEscura, M.Wood, true)
+		caixa(m, "Borda", Vector3.new(largura, 0.25, 0.1), prateleira * CFrame.new(0, 0.12, -0.95), CORES.cromado, M.Metal)
+		for i = 0, 2 do
+			local k = (nivel - 1) * 3 + i + 1
+			kettlebell(m, (prateleira * CFrame.new(-2.2 + i * 2.2, 0.08, 0.1)).Position, 0.75 + k * 0.08, cores[k])
+		end
+	end
+	-- dois no chão, na frente, como se alguém tivesse acabado de usar
+	kettlebell(m, (cf * CFrame.new(-1.5, 0, -2)).Position, 0.9, cores[2])
+	kettlebell(m, (cf * CFrame.new(1.8, 0, -1.7)).Position, 1.1, cores[5])
+end
+
+-- Rack de medicine balls: estrutura em escada com 3 níveis de bolas coloridas (cada uma com a costura)
+local function rackMedicineBalls(pai: Instance, cf: CFrame)
+	local m = modelo(pai, "RackMedicineBalls")
+	local largura = 5.4
+	for _, dx in { -largura / 2, largura / 2 } do
+		ligar(m, "Lateral", (cf * CFrame.new(dx, 0, -1.1)).Position, (cf * CFrame.new(dx, 4.2, 0.6)).Position, 0.25, CORES.metal, M.Metal, true)
+		caixa(m, "PeLateral", Vector3.new(0.3, 0.2, 2.6), cf * CFrame.new(dx, 0.1, -0.2), CORES.metal, M.Metal, true)
+		caixa(m, "PostePlaca", Vector3.new(0.2, 1.7, 0.2), cf * CFrame.new(dx * 0.6, 4.55, 0.6), CORES.metal, M.Metal)
+	end
+	local cores = { Color3.fromRGB(200, 60, 50), Color3.fromRGB(60, 110, 200), Color3.fromRGB(230, 190, 60), Color3.fromRGB(70, 150, 80) }
+	for nivel = 0, 2 do
+		local y, z = 0.8 + nivel * 1.45, -0.8 + nivel * 0.55
+		for _, dz in { -0.32, 0.32 } do
+			cilindro(m, "Trilho", largura, 0.12, cf * CFrame.new(0, y, z + dz), CORES.cromado, M.Metal)
+		end
+		local d = 1.25 - nivel * 0.12
+		for i = 0, 2 do
+			local centro = (cf * CFrame.new(-1.75 + i * 1.75, y + d / 2 - 0.05, z)).Position
+			bola(m, "MedicineBall", d, centro, cores[(nivel + i) % #cores + 1], M.Rubber)
+			cilindro(m, "Costura", d * 0.06, d * 1.02, CFrame.new(centro) * cf.Rotation * CFrame.Angles(0, math.pi / 2, 0.5), ESCURO, M.Rubber)
+		end
+	end
+	local placa = caixa(m, "Placa", Vector3.new(3.2, 0.6, 0.06), cf * CFrame.new(0, 5.1, 0.6), ESCURO, M.Marble)
+	Pecas.texto(placa, Enum.NormalId.Front, "MEDICINE BALL", CORES.ouro)
+end
+
+-- Caixas de salto (plyo box): três alturas, madeira com cantos escuros, topo de borracha e a altura na frente
+local function caixasSalto(pai: Instance, cf: CFrame)
+	local m = modelo(pai, "CaixasSalto")
+	for i, info in { { 2.4, -2.6, "20" }, { 3.0, 0, "24" }, { 3.6, 2.8, "30" } } do
+		local altura, dx, rotulo = info[1] :: number, info[2] :: number, info[3] :: string
+		local cfCaixa = cf * CFrame.new(dx, altura / 2, 0) * CFrame.Angles(0, (i - 2) * 0.08, 0)
+		caixa(m, "Caixa", Vector3.new(2.5, altura, 2.2), cfCaixa, CORES.madeira, M.WoodPlanks, true)
+		for _, ex in LADOS do
+			for _, ez in LADOS do
+				caixa(m, "Canto", Vector3.new(0.14, altura + 0.02, 0.14), cfCaixa * CFrame.new(ex * 1.2, 0, ez * 1.05), CORES.madeiraEscura, M.Wood)
+			end
+		end
+		caixa(m, "Topo", Vector3.new(2.3, 0.05, 2.0), cfCaixa * CFrame.new(0, altura / 2, 0), ESCURO, M.Rubber)
+		local placa = caixa(m, "Rotulo", Vector3.new(1.1, 0.7, 0.05), cfCaixa * CFrame.new(0, altura / 2 - 0.7, -1.13), CORES.ouro, M.Metal)
+		Pecas.texto(placa, Enum.NormalId.Front, rotulo, ESCURO)
+	end
+	-- uma pequena em cima da maior
+	local cfTopo = cf * CFrame.new(2.8, 3.6 + 0.6, 0.1) * CFrame.Angles(0, 0.5, 0)
+	caixa(m, "Caixa", Vector3.new(1.6, 1.2, 1.4), cfTopo, CORES.madeira, M.WoodPlanks, true)
+	caixa(m, "Topo", Vector3.new(1.45, 0.05, 1.25), cfTopo * CFrame.new(0, 0.6, 0), ESCURO, M.Rubber)
+end
+
+-- Cordas navais: piso de borracha, poste de ancoragem com argola e duas cordas grossas em ondas até as pegas
+local function cordasNavais(pai: Instance, cf: CFrame)
+	local m = modelo(pai, "CordasNavais")
+	local comprimento = 12
+	caixa(m, "PisoBorracha", Vector3.new(5, 0.06, comprimento + 3), cf * CFrame.new(0, 0.03, -comprimento / 2 + 0.5), CORES.borracha, M.Rubber)
+	caixa(m, "BordaPiso", Vector3.new(5.2, 0.04, comprimento + 3.2), cf * CFrame.new(0, 0.02, -comprimento / 2 + 0.5), CORES.ouro, M.Metal)
+	cilindro(m, "Poste", 1.6, 1.1, emPe((cf * CFrame.new(0, 0.8, 1)).Position), CORES.metal, M.Metal, true)
+	cilindro(m, "TampaPoste", 0.15, 1.3, emPe((cf * CFrame.new(0, 1.65, 1)).Position), CORES.ouro, M.Metal)
+	cilindro(m, "Argola", 0.25, 0.9, cf * CFrame.new(0, 0.7, 0.4) * CFrame.Angles(0, math.pi / 2, 0), CORES.cromado, M.Metal)
+	local corda = Color3.fromRGB(196, 170, 120)
+	for _, lado in LADOS do
+		local anterior = (cf * CFrame.new(0, 0.7, 0.3)).Position
+		local n = 14
+		for k = 1, n do
+			local t = k / n
+			local x = lado * (0.3 + 1.1 * t) + math.sin(t * math.pi * 4) * 0.35 * t
+			local ponto = (cf * CFrame.new(x, 0.18 + (1 - t) * 0.5, -t * comprimento)).Position
+			ligar(m, "Corda", anterior, ponto, 0.32, corda, M.Fabric)
+			anterior = ponto
+		end
+		local fim = (cf * CFrame.new(lado * 1.4, 0.18, -comprimento - 0.6)).Position
+		ligar(m, "Pega", anterior, fim, 0.38, ESCURO, M.Rubber)
+		bola(m, "PontaPega", 0.42, fim, ESCURO, M.Rubber)
+	end
+end
+
+---------------------------------------------------------------------------------------------------------------
+-- Armas e armaduras antigas (só enfeite). cf no chão (armadura) ou na face da parede (panóplia), de frente
+-- para -Z do cf.
+local ACO = Color3.fromRGB(196, 198, 204)
+local BRONZE_ARMA = Color3.fromRGB(176, 124, 58)
+local CRISTA = Color3.fromRGB(160, 30, 28)
+local COURO = Color3.fromRGB(92, 56, 32)
+
+-- espada grega (xiphos) deitada no eixo Y do cf, ponta para cima; cf = meio da lâmina
+local function espada(pai: Instance, cf: CFrame, comprimento: number)
+	local m = modelo(pai, "Espada")
+	caixa(m, "Lamina", Vector3.new(0.34, comprimento, 0.06), cf, ACO, M.Metal)
+	caixa(m, "Fio", Vector3.new(0.08, comprimento, 0.08), cf, Color3.fromRGB(150, 152, 160), M.Metal)
+	caixa(m, "Ponta", Vector3.new(0.24, 0.24, 0.06), cf * CFrame.new(0, comprimento / 2, 0) * CFrame.Angles(0, 0, math.pi / 4), ACO, M.Metal)
+	caixa(m, "Guarda", Vector3.new(1, 0.16, 0.16), cf * CFrame.new(0, -comprimento / 2 - 0.08, 0), CORES.ouro, M.Metal)
+	caixa(m, "Cabo", Vector3.new(0.16, 0.8, 0.16), cf * CFrame.new(0, -comprimento / 2 - 0.56, 0), COURO, M.Leather)
+	bola(m, "Pomo", 0.3, (cf * CFrame.new(0, -comprimento / 2 - 1.02, 0)).Position, CORES.ouro, M.Metal)
+end
+
+-- escudo redondo (aspis) com a face para -Z do cf: bronze, campo vermelho, lambda de ouro e umbo no meio
+local function escudo(pai: Instance, cf: CFrame, diametro: number)
+	local m = modelo(pai, "Escudo")
+	local deitado = CFrame.Angles(0, math.pi / 2, 0)
+	cilindro(m, "Corpo", 0.3, diametro, cf * deitado, BRONZE_ARMA, M.Metal)
+	cilindro(m, "Campo", 0.32, diametro * 0.84, cf * CFrame.new(0, 0, -0.01) * deitado, CRISTA, M.SmoothPlastic)
+	for _, lado in LADOS do
+		caixa(m, "Lambda", Vector3.new(0.22, diametro * 0.48, 0.06), cf * CFrame.new(lado * diametro * 0.08, -diametro * 0.02, -0.18) * CFrame.Angles(0, 0, lado * math.rad(22)), CORES.ouro, M.Metal)
+	end
+	bola(m, "Umbo", diametro * 0.14, (cf * CFrame.new(0, diametro * 0.3, -0.12)).Position, CORES.ouro, M.Metal)
+end
+
+-- lança (dory): cf = pé da lança, a lança sobe no Y do cf
+local function lanca(pai: Instance, cf: CFrame, comprimento: number)
+	local m = modelo(pai, "Lanca")
+	caixa(m, "Haste", Vector3.new(0.16, comprimento, 0.16), cf * CFrame.new(0, comprimento / 2, 0), CORES.madeira, M.Wood)
+	caixa(m, "Ponta", Vector3.new(0.3, 0.9, 0.06), cf * CFrame.new(0, comprimento + 0.4, 0), ACO, M.Metal)
+	caixa(m, "PontaBico", Vector3.new(0.22, 0.22, 0.06), cf * CFrame.new(0, comprimento + 0.85, 0) * CFrame.Angles(0, 0, math.pi / 4), ACO, M.Metal)
+	caixa(m, "Conteira", Vector3.new(0.2, 0.5, 0.2), cf * CFrame.new(0, 0.25, 0), BRONZE_ARMA, M.Metal)
+end
+
+-- Armadura de hoplita num suporte de madeira: couraça de bronze com os músculos, saiote de tiras de couro,
+-- elmo coríntio com crista vermelha, grevas, o escudo encostado de um lado e a lança do outro.
+local function armadura(pai: Instance, cf: CFrame)
+	local m = modelo(pai, "Armadura")
+	caixa(m, "Base", Vector3.new(3.4, 0.6, 3), cf * CFrame.new(0, 0.3, 0), CORES.coluna, M.Marble, true)
+	caixa(m, "FrisoBase", Vector3.new(3.44, 0.1, 3.04), cf * CFrame.new(0, 0.62, 0), CORES.ouro, M.Metal)
+	caixa(m, "Poste", Vector3.new(0.35, 5.4, 0.35), cf * CFrame.new(0, 3.3, 0.2), CORES.madeiraEscura, M.Wood)
+	caixa(m, "Ombros", Vector3.new(2.6, 0.25, 0.3), cf * CFrame.new(0, 5.3, 0.2), CORES.madeiraEscura, M.Wood)
+	-- couraça: o peito, os peitorais, o abdômen em gomos e o umbigo
+	local peito = cf * CFrame.new(0, 4.35, 0)
+	caixa(m, "Couraca", Vector3.new(2.1, 2.1, 1.1), peito, BRONZE_ARMA, M.Metal)
+	caixa(m, "Costas", Vector3.new(2.0, 2.0, 0.2), peito * CFrame.new(0, 0, 0.55), Color3.fromRGB(150, 104, 48), M.Metal)
+	for _, lado in LADOS do
+		caixa(m, "Peitoral", Vector3.new(0.95, 0.65, 0.16), peito * CFrame.new(lado * 0.48, 0.5, -0.58) * CFrame.Angles(math.rad(-8), 0, lado * math.rad(-6)), BRONZE_ARMA, M.Metal)
+		for k = 0, 2 do
+			caixa(m, "Abdomen", Vector3.new(0.42, 0.34, 0.12), peito * CFrame.new(lado * 0.24, -0.08 - k * 0.38, -0.58), BRONZE_ARMA, M.Metal)
+		end
+		bola(m, "Ombreira", 1.05, (peito * CFrame.new(lado * 1.1, 0.85, 0)).Position, BRONZE_ARMA, M.Metal)
+	end
+	cilindro(m, "Gola", 0.3, 0.9, peito * CFrame.new(0, 1.12, 0) * VERTICAL, CORES.ouro, M.Metal)
+	caixa(m, "Cinto", Vector3.new(2.16, 0.26, 1.18), peito * CFrame.new(0, -1.0, 0), CORES.ouro, M.Metal)
+	-- saiote (pteruges): tiras de couro em volta da cintura, alternando a cor
+	for k = 0, 13 do
+		local a = k / 14 * math.pi * 2
+		local tira = peito * CFrame.new(math.sin(a) * 1.0, -1.65, -math.cos(a) * 0.55) * CFrame.Angles(0, -a, 0)
+		caixa(m, "Tira", Vector3.new(0.34, 1.05, 0.08), tira, if k % 2 == 0 then COURO else CRISTA, M.Fabric)
+	end
+	-- elmo coríntio: casco, as faces que descem dos lados, o protetor do nariz, a fenda dos olhos e a crista
+	local elmo = cf * CFrame.new(0, 6.45, 0)
+	bola(m, "Casco", 1.45, elmo.Position, BRONZE_ARMA, M.Metal)
+	for _, lado in LADOS do
+		caixa(m, "Face", Vector3.new(0.4, 0.9, 0.9), elmo * CFrame.new(lado * 0.42, -0.6, -0.15), BRONZE_ARMA, M.Metal)
+	end
+	caixa(m, "Nasal", Vector3.new(0.2, 0.6, 0.15), elmo * CFrame.new(0, -0.35, -0.68), BRONZE_ARMA, M.Metal)
+	caixa(m, "Olhos", Vector3.new(0.9, 0.18, 0.1), elmo * CFrame.new(0, -0.15, -0.68), ESCURO)
+	caixa(m, "Boca", Vector3.new(0.16, 0.55, 0.1), elmo * CFrame.new(0, -0.62, -0.66), ESCURO) -- a fenda em T do elmo coríntio
+	caixa(m, "BaseCrista", Vector3.new(0.22, 0.2, 1.4), elmo * CFrame.new(0, 0.75, 0.05), CORES.ouro, M.Metal)
+	for k = 0, 6 do
+		local a = math.rad(-70 + k * 23)
+		caixa(m, "Crista", Vector3.new(0.3, 0.75, 0.5), elmo * CFrame.Angles(a, 0, 0) * CFrame.new(0, 1.05, 0), CRISTA, M.Fabric)
+	end
+	-- grevas penduradas no poste e as armas
+	for _, lado in LADOS do
+		cilindro(m, "Greva", 1.5, 0.5, cf * CFrame.new(lado * 0.38, 1.6, -0.05) * VERTICAL, BRONZE_ARMA, M.Metal)
+	end
+	escudo(m, cf * CFrame.new(1.75, 1.9, -0.4) * CFrame.Angles(math.rad(-10), math.rad(-70), 0), 3.2)
+	lanca(m, cf * CFrame.new(-1.3, 0.62, 0.6) * CFrame.Angles(math.rad(-6), 0, math.rad(4)), 8.5)
+end
+
+-- Panóplia na parede: escudo no meio, duas espadas cruzadas e duas lanças cruzadas atrás
+local function panoplia(pai: Instance, cf: CFrame)
+	local m = modelo(pai, "Panoplia")
+	for _, lado in LADOS do
+		lanca(m, cf * CFrame.new(lado * 3.2, -3.4, -0.12) * CFrame.Angles(0, 0, lado * math.rad(42)), 8.4)
+		-- as duas espadas cruzadas em X atrás do escudo: as lâminas saem em cima, os cabos embaixo
+		espada(m, cf * CFrame.new(0, 0.2, -0.25) * CFrame.Angles(0, 0, lado * math.rad(38)) * CFrame.new(0, 0.9, 0), 5.2)
+	end
+	escudo(m, cf * CFrame.new(0, 0, -0.45), 3.8)
+	caixa(m, "Suporte", Vector3.new(0.5, 0.5, 0.3), cf * CFrame.new(0, 0, -0.15), CORES.madeiraEscura, M.Wood)
 end
 
 -- Estandarte pendurado na parede (cf = centro, de frente para -Z do cf)
@@ -584,13 +860,140 @@ local function estandarte(pai: Instance, cf: CFrame)
 	caixa(m, "Ponta", Vector3.new(2.8, 2.8, 0.08), cf * CFrame.new(0, -4.5, 0) * CFrame.Angles(0, 0, math.pi / 4), Color3.fromRGB(130, 45, 36), M.Fabric)
 end
 
--- Canto de descanso: dois bancos de pedra virados um para o outro, um bebedouro e um vaso
-local function descanso(pai: Instance, centro: Vector3)
-	local m = modelo(pai, "Descanso")
-	bancoPedra(m, CFrame.new(centro + Vector3.new(0, 0, -3)))
-	bancoPedra(m, CFrame.new(centro + Vector3.new(0, 0, 3)) * CFrame.Angles(0, math.pi, 0))
-	bebedouro(m, CFrame.new(centro + Vector3.new(7, 0, 0)) * CFrame.Angles(0, -math.pi / 2, 0))
-	vaso(m, centro + Vector3.new(-6, 0, 0))
+---------------------------------------------------------------------------------------------------------------
+-- Estátua do Pensador: o corpo "Man" do Roblox posado (sentado na rocha, cotovelo direito no joelho esquerdo,
+-- punho no queixo), em bronze, num pedestal de mármore com placa. cf no chão, a estátua olha para -Z do cf.
+-- Os ângulos de POSE_PENSADOR saíram de uma busca no Studio (cotovelo no joelho, mão no queixo).
+local r = math.rad
+local POSE_PENSADOR: { [string]: CFrame } = {
+	Waist = CFrame.Angles(r(-40), r(25), 0),
+	Neck = CFrame.Angles(r(-10), r(-10), 0),
+	RightHip = CFrame.Angles(r(85), 0, 0),
+	LeftHip = CFrame.Angles(r(85), 0, 0),
+	RightKnee = CFrame.Angles(r(-95), 0, 0),
+	LeftKnee = CFrame.Angles(r(-95), 0, 0),
+	RightShoulder = CFrame.Angles(r(100), r(45), r(-75)),
+	RightElbow = CFrame.Angles(r(85), 0, 0),
+	LeftShoulder = CFrame.Angles(r(30), 0, 0),
+	LeftElbow = CFrame.Angles(r(40), 0, 0),
+}
+local BRONZE = Color3.fromRGB(150, 108, 58)
+local ESCALA_PENSADOR = 1.7
+
+local function pensador(pai: Instance, cf: CFrame)
+	local m = modelo(pai, "Pensador")
+	-- pedestal: base larga, corpo, friso de ouro e a placa na frente
+	-- dois degraus, o corpo com frisos e cantoneiras, a cornija e a placa de bronze na frente
+	caixa(m, "Degrau", Vector3.new(9.6, 0.4, 9.6), cf * CFrame.new(0, 0.2, 0), CORES.pisoBorda, M.Marble, true)
+	caixa(m, "Degrau", Vector3.new(8.4, 0.4, 8.4), cf * CFrame.new(0, 0.6, 0), CORES.coluna, M.Marble, true)
+	caixa(m, "FrisoDegrau", Vector3.new(8.46, 0.08, 8.46), cf * CFrame.new(0, 0.8, 0), CORES.ouro, M.Metal)
+	caixa(m, "Pedestal", Vector3.new(6.6, 3.0, 6.6), cf * CFrame.new(0, 2.3, 0), CORES.coluna, M.Marble, true)
+	for _, dx in LADOS do
+		for _, dz in LADOS do
+			caixa(m, "Cantoneira", Vector3.new(0.5, 3.0, 0.5), cf * CFrame.new(dx * 3.2, 2.3, dz * 3.2), CORES.parede, M.Marble)
+		end
+	end
+	for _, y in { 0.95, 3.65 } do
+		caixa(m, "FrisoPedestal", Vector3.new(6.72, 0.14, 6.72), cf * CFrame.new(0, y, 0), CORES.ouro, M.Metal)
+	end
+	caixa(m, "Cornija", Vector3.new(7.4, 0.25, 7.4), cf * CFrame.new(0, 3.85, 0), CORES.coluna, M.Marble, true)
+	caixa(m, "TopoPedestal", Vector3.new(7.0, 0.3, 7.0), cf * CFrame.new(0, 4.05, 0), CORES.pisoBorda, M.Marble, true)
+	caixa(m, "MolduraPlaca", Vector3.new(4.2, 1.5, 0.06), cf * CFrame.new(0, 2.3, -3.32), CORES.ouro, M.Metal)
+	local placa = caixa(m, "Placa", Vector3.new(3.9, 1.2, 0.08), cf * CFrame.new(0, 2.3, -3.36), Color3.fromRGB(70, 52, 32), M.Metal)
+	Pecas.texto(placa, Enum.NormalId.Front, "O PENSADOR", CORES.ouro)
+	local topo = cf * CFrame.new(0, 4.2, 0)
+
+	local Players = game:GetService("Players")
+	local Config = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("MusculosConfig"))
+	local d = Instance.new("HumanoidDescription")
+	for parte, id in Config.AVATAR.partes do
+		(d :: any)[parte] = id
+	end
+	local ok, corpo = pcall(Players.CreateHumanoidModelFromDescription, Players, d, Enum.HumanoidRigType.R15)
+	if not ok or not corpo then
+		warn("[Ambiente] estátua do pensador:", corpo)
+		return
+	end
+	-- pose: cada parte = a de cima * junta * ângulo (as juntas são AnimationConstraint: Attachment0 na de cima)
+	local raiz = corpo:FindFirstChild("HumanoidRootPart") :: BasePart
+	local filhos: { [Instance]: { AnimationConstraint } } = {}
+	for _, j in corpo:GetDescendants() do
+		if j:IsA("AnimationConstraint") and j.Attachment0 and j.Attachment1 then
+			local de = (j.Attachment0 :: Attachment).Parent :: Instance
+			filhos[de] = filhos[de] or {}
+			table.insert(filhos[de], j)
+		end
+	end
+	raiz.CFrame = CFrame.identity
+	local function posar(p: BasePart)
+		for _, j in filhos[p] or {} do
+			local a0, a1 = j.Attachment0 :: Attachment, j.Attachment1 :: Attachment
+			local filho = a1.Parent :: BasePart
+			filho.CFrame = p.CFrame * a0.CFrame * (POSE_PENSADOR[j.Name] or CFrame.identity) * a1.CFrame:Inverse()
+			posar(filho)
+		end
+	end
+	posar(raiz)
+	-- vira estátua: tudo ancorado em bronze, sem juntas, humanoide, rosto nem roupa
+	for _, p in corpo:GetDescendants() do
+		if p:IsA("BasePart") then
+			p.Anchored = true
+			p.CanCollide = false
+			p.CanQuery = false
+			p.CanTouch = false
+			p.Color = BRONZE
+			p.Material = M.Metal
+			p.Reflectance = 0.12
+			if p:IsA("MeshPart") then
+				p.TextureID = ""
+			end
+		elseif p:IsA("Decal") or p:IsA("Constraint") or p:IsA("Humanoid") or p:IsA("Clothing") or p:IsA("BodyColors") then
+			p:Destroy()
+		end
+	end
+	raiz:Destroy()
+	-- os músculos do jogo (as mesmas malhas dos jogadores), parados no meio do caminho: um Pensador de academia
+	local okMusculos, erro = pcall(function()
+		require(script.Parent:WaitForChild("Corpo")).musculosFixos(corpo, 0.6)
+	end)
+	if not okMusculos then
+		warn("[Ambiente] músculos da estátua:", erro)
+	end
+	corpo.Name = "Estatua"
+	corpo:ScaleTo(ESCALA_PENSADOR)
+	-- os pés no topo do pedestal; a rocha vai do topo até o quadril
+	local caixaCf, tamanho = corpo:GetBoundingBox()
+	local pes = caixaCf.Position.Y - tamanho.Y / 2
+	local quadril = corpo:FindFirstChild("LowerTorso") :: BasePart
+	local deQuadril = Vector3.new(quadril.Position.X, 0, quadril.Position.Z)
+	local alturaRocha = quadril.Position.Y - quadril.Size.Y / 2 - pes
+	corpo:PivotTo(topo * CFrame.new(0, -pes, 0) * CFrame.new(-deQuadril) * corpo:GetPivot())
+	-- (o quadril fica no meio do pedestal, a figura olha para -Z do cf)
+	local s = ESCALA_PENSADOR
+	-- rocha de bronze em blocos tortos (parece pedra fundida junto com a figura)
+	local ROCHA = { Color3.fromRGB(104, 76, 44), Color3.fromRGB(92, 68, 40), Color3.fromRGB(116, 86, 50) }
+	for i, b in {
+		{ Vector3.new(2.6, 1, 1.6), Vector3.new(0, 0.5, 0.2), Vector3.new(0, 0, 0) },
+		{ Vector3.new(2.2, 0.85, 1.3), Vector3.new(0.35, 0.42, 0.95), Vector3.new(0.05, 0.35, 0.06) },
+		{ Vector3.new(1.4, 0.7, 1.2), Vector3.new(-0.9, 0.35, 0.8), Vector3.new(-0.08, -0.5, 0.1) },
+		{ Vector3.new(1.2, 0.5, 1.0), Vector3.new(1.2, 0.25, 1.1), Vector3.new(0.1, 0.7, -0.08) },
+		{ Vector3.new(0.9, 0.35, 0.8), Vector3.new(-1.2, 0.18, 1.5), Vector3.new(0, 0.4, 0.12) },
+	} do
+		local tamanho = Vector3.new(b[1].X * s, b[1].Y * alturaRocha, b[1].Z * s)
+		local cfRocha = topo * CFrame.new(b[2].X * s, b[2].Y * alturaRocha, b[2].Z * s) * CFrame.Angles(b[3].X, b[3].Y, b[3].Z)
+		caixa(m, "Rocha", tamanho, cfRocha, ROCHA[(i - 1) % #ROCHA + 1], M.Slate, i <= 2)
+	end
+	corpo.Parent = m
+	-- luz de cima para a estátua não virar um vulto
+	local luzP = caixa(m, "LuzEstatua", Vector3.one * 0.2, topo * CFrame.new(0, 12, -3), Color3.new(), nil)
+	luzP.Transparency = 1
+	local spot = Instance.new("SpotLight")
+	spot.Face = Enum.NormalId.Bottom
+	spot.Angle = 50
+	spot.Range = 18
+	spot.Brightness = 2.5
+	spot.Color = Color3.fromRGB(255, 220, 170)
+	spot.Parent = luzP
 end
 
 function Ambiente.construir(mapa: Model)
@@ -601,12 +1004,23 @@ function Ambiente.construir(mapa: Model)
 	areaCardio(m)
 	pesosLivres(m)
 	tapetePrincipal(m)
-	bebedouro(m, CFrame.new(-30, CHAO, D - 2))
-	bebedouro(m, CFrame.new(W - 2.5, CHAO, 21) * CFrame.Angles(0, math.pi / 2, 0))
+	-- equipamentos soltos encostados nas paredes (onde antes ficavam bebedouros)
+	caixasSalto(m, CFrame.new(-30, CHAO, D - 3))
+	rackMedicineBalls(m, CFrame.new(W - 3, CHAO, 21) * CFrame.Angles(0, math.pi / 2, 0))
+	rackMedicineBalls(m, CFrame.new(-121, CHAO, 30) * CFrame.Angles(0, -math.pi / 2, 0)) -- área dos pesos livres
 	for _, z in { -63, -27, 9, 45 } do
 		for _, lado in LADOS do
 			estandarte(m, CFrame.new(lado * (W - 1.1), CHAO + 13, z) * CFrame.Angles(0, lado * math.pi / 2, 0))
 		end
+	end
+	-- armas e armaduras antigas: armaduras embaixo dos estandartes, panóplias na parede da frente
+	for _, z in { -27, 45 } do
+		for _, lado in LADOS do
+			armadura(m, CFrame.new(lado * (W - 6), CHAO, z) * CFrame.Angles(0, lado * math.pi / 2, 0))
+		end
+	end
+	for _, x in { -75, -45, 60, 95 } do
+		panoplia(m, CFrame.new(x, CHAO + 11, D - 1))
 	end
 	for _, p in {
 		Vector3.new(-14, CHAO, D - 4), Vector3.new(14, CHAO, D - 4), Vector3.new(-60, CHAO, D - 3), Vector3.new(60, CHAO, D - 3),
@@ -619,13 +1033,15 @@ function Ambiente.construir(mapa: Model)
 	for _, p in { Vector3.new(-70, 0, 42), Vector3.new(-40, 0, 42), Vector3.new(-70, 0, 66), Vector3.new(-40, 0, 66), Vector3.new(-16, 0, 72), Vector3.new(16, 0, 56), Vector3.new(-70, 0, -46), Vector3.new(-40, 0, -46) } do
 		Pecas.luminaria(m, p + Vector3.new(0, CHAO + 13, 0), 26)
 	end
-	-- onde antes só havia molduras vazias: cantos de descanso e suportes de anilhas
-	descanso(m, Vector3.new(-55, CHAO, -46))
+	-- onde antes só havia molduras vazias: equipamentos soltos e suportes de anilhas
+	rackKettlebells(m, CFrame.new(-55, CHAO, -46) * CFrame.Angles(0, math.pi, 0)) -- de frente para o salão
 	arvoreAnilhas(m, Vector3.new(-40, CHAO, -46))
 	arvoreAnilhas(m, Vector3.new(-70, CHAO, -46))
-	descanso(m, Vector3.new(-55, CHAO, 52))
-	descanso(m, Vector3.new(86, CHAO, 5))
+	caixasSalto(m, CFrame.new(-55, CHAO, 52))
+	cordasNavais(m, CFrame.new(86, CHAO, 11))
 	magnesio(m, Vector3.new(-40, CHAO, 52))
+	-- o piso vazio do lado do jardim: o Pensador olhando para o tapete (o corpo vem do Roblox: não segura o mapa)
+	task.spawn(pensador, m, CFrame.new(-30, CHAO, 0) * CFrame.Angles(0, -math.pi / 2, 0))
 end
 
 return Ambiente

@@ -13,6 +13,8 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Loja = require(Shared:WaitForChild("Loja"))
 local Missoes = require(Shared:WaitForChild("Missoes"))
 local Dados = require(script.Parent:WaitForChild("Dados"))
+local Acessorios = require(script.Parent:WaitForChild("Acessorios"))
+local MusculosConfig = require(Shared:WaitForChild("MusculosConfig"))
 
 local Economia = {}
 
@@ -58,6 +60,11 @@ local function publicar(player: Player)
 		table.insert(equipados, `{lugar}={id}`)
 	end
 	player:SetAttribute("Equipados", table.concat(equipados, ","))
+	local ocultos = {}
+	for id in perfil.ocultos do
+		table.insert(ocultos, id)
+	end
+	player:SetAttribute("Ocultos", table.concat(ocultos, ","))
 	local p = progresso[player]
 	if p then
 		player:SetAttribute("Rodada", p.rodada)
@@ -76,6 +83,17 @@ function Economia.regen(player: Player): number
 	return total
 end
 
+-- estamina máxima a mais dos acessórios equipados
+function Economia.estamina(player: Player): number
+	local perfil = Dados.obter(player)
+	local total = 0
+	for _, id in (if perfil then perfil.equipados else {}) do
+		local item = Loja.POR_ID[id]
+		total += if item and item.estamina then item.estamina else 0
+	end
+	return total
+end
+
 function Economia.tem(player: Player, id: string): boolean
 	local perfil = Dados.obter(player)
 	return perfil ~= nil and perfil.itens[id] == true
@@ -86,6 +104,7 @@ function Economia.darDinheiro(player: Player, valor: number)
 	if perfil then
 		perfil.dinheiro += math.floor(valor)
 		publicar(player)
+		Dados.salvarEmBreve(player)
 	end
 end
 
@@ -120,76 +139,11 @@ function Economia.aoRepetir(player: Player, exercicio: string)
 	publicar(player)
 end
 
--- ACESSÓRIOS: peças presas no corpo (no tamanho da parte de agora; refeitas quando o corpo cresce)
-local function peca(pai: Instance, parte: BasePart, props: { [string]: any }, offset: CFrame)
-	local p = Instance.new("Part")
-	p.Name = "Acessorio"
-	p.CanCollide = false
-	p.CanQuery = false
-	p.CanTouch = false
-	p.Massless = true
-	p.CastShadow = false
-	p.TopSurface = Enum.SurfaceType.Smooth
-	p.BottomSurface = Enum.SurfaceType.Smooth
-	for k, v in props do
-		(p :: any)[k] = v
-	end
-	p.CFrame = parte.CFrame * offset
-	local solda = Instance.new("Weld")
-	solda.Part0 = parte
-	solda.Part1 = p
-	solda.C0 = offset
-	solda.Parent = p
-	p.Parent = pai
+-- ACESSÓRIOS: montados e medidos no corpo de agora por src/server/Acessorios.luau
+local CORES: { [string]: Color3 } = {}
+for _, item in Loja.ITENS do
+	CORES[item.id] = item.cor
 end
-
-local VERTICAL = CFrame.Angles(0, 0, math.pi / 2) -- cilindro (eixo X) em pé
-
-local MONTAR: { [string]: (Model, Instance, Color3) -> () } = {
-	FaixaCabeca = function(personagem, pasta, cor)
-		local cabeca = personagem:FindFirstChild("Head") :: BasePart
-		local s = cabeca.Size
-		peca(pasta, cabeca, { Shape = Enum.PartType.Cylinder, Size = Vector3.new(s.Y * 0.16, s.X * 1.06, s.X * 1.06), Color = cor, Material = Enum.Material.Fabric }, CFrame.new(0, s.Y * 0.22, 0) * VERTICAL)
-		peca(pasta, cabeca, { Size = Vector3.new(0.1, 0.35, 0.12), Color = cor, Material = Enum.Material.Fabric }, CFrame.new(0, s.Y * 0.12, s.Z * 0.56) * CFrame.Angles(0.3, 0, 0.25))
-	end,
-	CoroaLouros = function(personagem, pasta, cor)
-		local cabeca = personagem:FindFirstChild("Head") :: BasePart
-		local s = cabeca.Size
-		local r = s.X * 0.55
-		peca(pasta, cabeca, { Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.06, r * 2, r * 2), Color = cor, Material = Enum.Material.Metal }, CFrame.new(0, s.Y * 0.36, 0) * VERTICAL)
-		for i = 0, 13 do
-			local a = (i + 0.5) / 14 * math.pi * 2
-			if math.abs(math.cos(a) + 1) > 0.15 then -- abre na testa
-				peca(pasta, cabeca, { Size = Vector3.new(0.07, 0.16, 0.3), Color = cor, Material = Enum.Material.Metal },
-					CFrame.new(math.sin(a) * r, s.Y * 0.38, -math.cos(a) * r) * CFrame.Angles(0, -a, 0) * CFrame.Angles(0.5, 0, 0))
-			end
-		end
-	end,
-	Munhequeiras = function(personagem, pasta, cor)
-		for _, lado in { "Right", "Left" } do
-			local mao = personagem:FindFirstChild(lado .. "Hand") :: BasePart?
-			if mao then
-				local s = mao.Size
-				peca(pasta, mao, { Shape = Enum.PartType.Cylinder, Size = Vector3.new(s.Y * 0.28, s.X * 1.05, s.Z * 1.05), Color = cor, Material = Enum.Material.Fabric }, CFrame.new(0, s.Y * 0.38, 0) * VERTICAL)
-			end
-		end
-	end,
-	Toalha = function(personagem, pasta, cor)
-		local tronco = personagem:FindFirstChild("UpperTorso") :: BasePart
-		local s = tronco.Size
-		local material = Enum.Material.Fabric
-		-- dobrada em cima do ombro esquerdo, uma ponta caindo na frente e outra atrás
-		peca(pasta, tronco, { Size = Vector3.new(s.X * 0.32, 0.12, s.Z * 1.12), Color = cor, Material = material }, CFrame.new(-s.X * 0.3, s.Y * 0.5, 0))
-		peca(pasta, tronco, { Size = Vector3.new(s.X * 0.3, s.Y * 0.42, 0.1), Color = cor, Material = material }, CFrame.new(-s.X * 0.3, s.Y * 0.3, -s.Z * 0.58))
-		peca(pasta, tronco, { Size = Vector3.new(s.X * 0.3, s.Y * 0.32, 0.1), Color = cor, Material = material }, CFrame.new(-s.X * 0.3, s.Y * 0.35, s.Z * 0.58))
-	end,
-	CintoCouro = function(personagem, pasta, cor)
-		local quadril = personagem:FindFirstChild("LowerTorso") :: BasePart
-		local s = quadril.Size
-		peca(pasta, quadril, { Size = Vector3.new(s.X * 1.04, s.Y * 0.7, s.Z * 1.08), Color = cor, Material = Enum.Material.Leather }, CFrame.new(0, s.Y * 0.05, 0))
-		peca(pasta, quadril, { Size = Vector3.new(s.X * 0.22, s.Y * 0.5, 0.08), Color = Color3.fromRGB(214, 170, 60), Material = Enum.Material.Metal }, CFrame.new(0, s.Y * 0.05, -s.Z * 0.56))
-	end,
-}
 
 -- veste os acessórios equipados (de novo, do zero) no personagem de agora
 function Economia.vestir(player: Player)
@@ -198,23 +152,28 @@ function Economia.vestir(player: Player)
 	if not personagem or not perfil then
 		return
 	end
-	local antiga = personagem:FindFirstChild("Acessorios")
-	if antiga then
-		antiga:Destroy()
-	end
-	local pasta = Instance.new("Folder")
-	pasta.Name = "Acessorios"
+	local ids = {}
 	for _, id in perfil.equipados do
-		local item = Loja.POR_ID[id]
-		local montar = MONTAR[id]
-		if item and montar then
-			local ok, erro = pcall(montar, personagem, pasta, item.cor)
-			if not ok then
-				warn("[Economia] acessório", id, erro)
-			end
+		if not perfil.ocultos[id] then -- escondido: continua equipado (bônus), só não aparece
+			table.insert(ids, id)
 		end
 	end
-	pasta.Parent = personagem
+	Acessorios.vestir(personagem, ids, CORES)
+end
+
+-- os músculos mudaram de tamanho: veste de novo quando o crescimento (animado) terminar, no máximo um por vez
+local ajustando: { [Player]: boolean } = {}
+function Economia.ajustar(player: Player)
+	if ajustando[player] then
+		return
+	end
+	ajustando[player] = true
+	task.delay(MusculosConfig.TEMPO_CRESCER + 0.3, function()
+		ajustando[player] = nil
+		if player.Parent then
+			Economia.vestir(player)
+		end
+	end)
 end
 
 local function dar(player: Player, id: string)
@@ -222,6 +181,7 @@ local function dar(player: Player, id: string)
 	if perfil and not perfil.itens[id] then
 		perfil.itens[id] = true
 		publicar(player)
+		Dados.salvarEmBreve(player)
 	end
 end
 
@@ -250,6 +210,7 @@ acaoLoja.OnServerInvoke = function(player: Player, acao: unknown, id: unknown): 
 			Economia.vestir(player)
 		end
 		publicar(player)
+		Dados.salvarEmBreve(player)
 		return true, `Comprou: {item.nome}`
 	elseif acao == "robux" then
 		if perfil.itens[item.id] then
@@ -265,6 +226,15 @@ acaoLoja.OnServerInvoke = function(player: Player, acao: unknown, id: unknown): 
 			return false, "Você não tem esse acessório"
 		end
 		perfil.equipados[item.lugar] = if acao == "equipar" then item.id else nil
+		Economia.vestir(player)
+		publicar(player)
+		return true, ""
+	elseif acao == "mostrar" or acao == "esconder" then
+		-- só a aparência: equipado e escondido continua dando o bônus
+		if not perfil.itens[item.id] or not item.lugar then
+			return false, "Você não tem esse acessório"
+		end
+		perfil.ocultos[item.id] = if acao == "esconder" then true else nil
 		Economia.vestir(player)
 		publicar(player)
 		return true, ""
@@ -303,10 +273,20 @@ end
 
 Players.PlayerRemoving:Connect(function(player: Player)
 	progresso[player] = nil
+	ajustando[player] = nil
 end)
 
--- RECEPCIONISTA: atrás do balcão (ponto "LugarRecepcionista", src/server/Ambiente.luau), de túnica branca com
--- faixa dourada; o prompt dela abre a loja.
+-- RECEPCIONISTA: atrás do balcão (ponto "LugarRecepcionista", src/server/Ambiente.luau). Visual de Roblox
+-- clássico, só com itens gratuitos do próprio Roblox: corpo de blocos, cabeça "Woman Face" (cílios e batom),
+-- cabelo loiro liso, blusa pastel com casaquinho e jeans. O prompt dela abre a loja.
+local VISUAL_RECEPCIONISTA = {
+	Head = 10725626210, -- Woman Face - Head
+	HairAccessory = "376526888", -- Cabelo Loiro Liso
+	Shirt = 398634295, -- Top Estouro Estelar Pastel com Jaqueta Cinza
+	Pants = 398634487, -- Jeans Você é Linda
+}
+local PELE_RECEPCIONISTA = Color3.fromRGB(245, 205, 170)
+local IDLE_RECEPCIONISTA = "rbxassetid://2510197257" -- parada do pacote Rthro (do Roblox)
 task.spawn(function()
 	local lugar: BasePart?
 	for _ = 1, 60 do
@@ -322,10 +302,12 @@ task.spawn(function()
 		return
 	end
 	local visual = Instance.new("HumanoidDescription")
-	local pele = Color3.fromRGB(214, 160, 120)
-	visual.HeadColor, visual.LeftArmColor, visual.RightArmColor = pele, pele, pele
-	visual.LeftLegColor, visual.RightLegColor = pele, pele
-	visual.TorsoColor = Color3.fromRGB(246, 240, 228)
+	for campo, valor in VISUAL_RECEPCIONISTA do
+		(visual :: any)[campo] = valor
+	end
+	visual.HeadColor, visual.TorsoColor = PELE_RECEPCIONISTA, PELE_RECEPCIONISTA
+	visual.LeftArmColor, visual.RightArmColor = PELE_RECEPCIONISTA, PELE_RECEPCIONISTA
+	visual.LeftLegColor, visual.RightLegColor = PELE_RECEPCIONISTA, PELE_RECEPCIONISTA
 	local ok, npc = pcall(Players.CreateHumanoidModelFromDescription, Players, visual, Enum.HumanoidRigType.R15)
 	if not ok or not npc then
 		warn("[Economia] recepcionista:", npc)
@@ -338,14 +320,19 @@ task.spawn(function()
 	humanoid.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
 	local raiz = npc:FindFirstChild("HumanoidRootPart") :: BasePart
 	raiz.Anchored = true
-	-- túnica: peças nas pernas e no quadril, faixa dourada na cintura
-	local quadril = npc:FindFirstChild("LowerTorso") :: BasePart
-	npc:ScaleTo(1.3) -- o balcão é alto: do tamanho padrão ela some atrás dele
+	npc:ScaleTo(1.2) -- o balcão é alto: do tamanho padrão (corpo de blocos) ela some atrás dele
 	npc:PivotTo(lugar.CFrame * CFrame.new(0, humanoid.HipHeight + raiz.Size.Y / 2 - 0.5, 0))
-	local s = quadril.Size
-	peca(npc, quadril, { Size = Vector3.new(s.X * 1.15, s.Y * 3.6, s.Z * 1.25), Color = Color3.fromRGB(246, 240, 228), Material = Enum.Material.Fabric }, CFrame.new(0, -s.Y * 1.4, 0))
-	peca(npc, quadril, { Size = Vector3.new(s.X * 1.2, s.Y * 0.35, s.Z * 1.3), Color = Color3.fromRGB(226, 182, 74), Material = Enum.Material.Metal }, CFrame.new(0, s.Y * 0.3, 0))
 	npc.Parent = lugar.Parent
+	-- respirando parada (se a animação não carregar, ela só fica parada)
+	local animador = humanoid:FindFirstChildOfClass("Animator") or Instance.new("Animator")
+	animador.Parent = humanoid
+	local parada = Instance.new("Animation")
+	parada.AnimationId = IDLE_RECEPCIONISTA
+	local okAnim, faixa = pcall(animador.LoadAnimation, animador, parada)
+	if okAnim and faixa then
+		faixa.Looped = true
+		faixa:Play()
+	end
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.ActionText = "Abrir loja"
 	prompt.ObjectText = "Recepcionista"

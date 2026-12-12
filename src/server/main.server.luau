@@ -50,6 +50,7 @@ local Halteres = require(pasta:WaitForChild("Halteres")) -- rack de halteres e b
 local Economia = require(pasta:WaitForChild("Economia"))
 local Musculos = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Musculos"))
 local MusculosConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("MusculosConfig"))
+local ClassesConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Classes"))
 
 local INTERVALO_MINIMO_REP = 0.6 -- segundos entre repetições
 local DISTANCIA_MAXIMA = 12 -- studs até o aparelho
@@ -70,15 +71,24 @@ local function progressos(perfil: Dados.Perfil): { [string]: number }
 	return resultado
 end
 
--- Mostra o progresso na tela (atributos do jogador) e faz os músculos crescerem.
+-- Mostra o progresso na tela (atributos do jogador) e faz os músculos crescerem. Se cresceram, os acessórios
+-- são medidos de novo (Economia.ajustar), para não sumirem dentro dos músculos.
+local somaAntes: { [Player]: number } = {}
 local function atualizarCorpo(player: Player, instantaneo: boolean?)
 	local perfil = Dados.obter(player)
 	if not perfil then
 		return
 	end
+	local soma = 0
 	for id, valor in progressos(perfil) do
-		player:SetAttribute(MusculosConfig.atributo(id), math.floor(valor * 1000 + 0.5) / 1000)
+		local arredondado = math.floor(valor * 1000 + 0.5) / 1000
+		soma += arredondado
+		player:SetAttribute(MusculosConfig.atributo(id), arredondado)
 		Corpo.AtualizarMusculo(player, id, valor, instantaneo)
+	end
+	if somaAntes[player] ~= soma then
+		somaAntes[player] = soma
+		Economia.ajustar(player)
 	end
 end
 
@@ -131,9 +141,11 @@ local estamina: { [Player]: number } = {}
 local ultimoEsforco: { [Player]: number } = {}
 local falhando: { [Player]: boolean } = {}
 
+-- estamina máxima: base + fôlego da esteira + acessórios + classe
 local function estaminaMax(player: Player): number
 	local perfil = Dados.obter(player)
-	return ESTAMINA_BASE + math.floor(if perfil then perfil.folego else 0)
+	local daClasse = ClassesConfig.bonusEstamina(if perfil then perfil.classe else nil)
+	return ESTAMINA_BASE + math.floor(if perfil then perfil.folego else 0) + Economia.estamina(player) + daClasse
 end
 
 local function mudarEstamina(player: Player, valor: number)
@@ -303,6 +315,7 @@ local function prepararPersonagem(player: Player, personagem: Model)
 		-- shortcut: os acessórios pegam o tamanho do corpo ao nascer; se ele crescer muito durante a vida, ficam
 		-- um pouco justos até renascer (refazer a cada repetição seria caro)
 		Economia.vestir(player)
+		Economia.ajustar(player) -- e de novo depois que o corpo terminar de crescer para o tamanho dele
 		personagem:SetAttribute("Preparado", true)
 		marcarCorpoPronto(player)
 	end
@@ -335,6 +348,7 @@ Players.PlayerRemoving:Connect(function(player: Player)
 	estamina[player] = nil
 	ultimoEsforco[player] = nil
 	falhando[player] = nil
+	somaAntes[player] = nil
 end)
 
 Dados.aoCarregar(function(player: Player, perfil: Dados.Perfil)
@@ -346,6 +360,9 @@ Dados.aoCarregar(function(player: Player, perfil: Dados.Perfil)
 end)
 
 Dados.iniciar()
+require(pasta:WaitForChild("Ranking")).iniciar() -- pergaminho dos mais fortes no mezanino
+require(pasta:WaitForChild("Evento")).iniciar() -- evento "Espada na Areia" no coliseu
+require(pasta:WaitForChild("Classes")).iniciar() -- classes sorteadas no reroll (buff no tamanho dos músculos)
 
 -- REGEN DE ESTAMINA: sem fazer repetição há DESCANSO segundos (mesmo parado no aparelho), recupera aos poucos;
 -- a próxima repetição para a recuperação e desconta normalmente
@@ -355,9 +372,16 @@ task.spawn(function()
 	while true do
 		task.wait(PASSO)
 		for player, atual in estamina do
-			local regen = REGEN_BASE + Economia.regen(player)
+			local perfil = Dados.obter(player)
+			local _, regenClasse = ClassesConfig.bonusEstamina(if perfil then perfil.classe else nil)
+			local regen = REGEN_BASE + Economia.regen(player) + regenClasse
 			if player:GetAttribute("EstaminaRegen") ~= regen then
 				player:SetAttribute("EstaminaRegen", regen)
+			end
+			-- o máximo mudou (equipou, trocou de classe): a tela vê na hora e a estamina não passa do máximo
+			if player:GetAttribute("EstaminaMax") ~= estaminaMax(player) then
+				mudarEstamina(player, atual)
+				atual = estamina[player] or atual
 			end
 			local descansando = os.clock() - (ultimoEsforco[player] or 0) >= DESCANSO
 			if descansando and atual < estaminaMax(player) then

@@ -225,6 +225,43 @@ local function criarMusculos(personagem: Model)
 	progressoDe[personagem] = {}
 end
 
+-- Músculos parados num modelo que não é personagem (a estátua do Pensador, src/server/Ambiente.luau): cada peça
+-- no progresso "p", ancorada no lugar certo da parte já posada, com a cor e o material dela. Devolve as peças.
+function Corpo.musculosFixos(modelo: Model, p: number): { BasePart }
+	local feitas: { BasePart } = {}
+	for _, grupo in Config.GRUPOS do
+		for _, def in grupo.pecas do
+			for _, lado in (if def.simetrico then { "Right", "Left" } else { "" }) do
+				local nomeParte = if def.simetrico and not PARTES_SEM_LADO[def.parte] then lado .. def.parte else def.parte
+				local parte = modelo:FindFirstChild(nomeParte)
+				if not parte or not parte:IsA("BasePart") then
+					continue
+				end
+				local esquerda = lado == "Left"
+				local nome = if lado == "" then def.nome elseif esquerda then def.nome .. "_E" else def.nome .. "_D"
+				local offset = if esquerda then espelhar(def.offset) else def.offset
+				local peca, importada = novaPeca(def, nome, esquerda)
+				if importada then
+					offset *= CFrame.Angles(0, math.pi, 0)
+				end
+				peca.Name = nome
+				peca.Anchored = true
+				peca.CanCollide = false
+				peca.CanTouch = false
+				peca.CanQuery = false
+				peca.Size = tamanhoEm(def, p)
+				peca.CFrame = parte.CFrame * c0De(offset, p)
+				peca.Color = parte.Color
+				peca.Material = parte.Material
+				peca.Transparency = 0
+				peca.Parent = modelo
+				table.insert(feitas, peca)
+			end
+		end
+	end
+	return feitas
+end
+
 -- Escala do corpo (largura, altura) pela média do progresso de todos os grupos: cresce mais para cima do que para
 -- os lados (fica alto e forte, não gordo). A cabeça não cresce (parece ainda mais forte).
 local function escalaDoCorpo(progressos: { [string]: number }): (number, number)
@@ -245,15 +282,20 @@ end
 
 local function aplicarGrupo(personagem: Model, estados: { Estado }, p: number, instantaneo: boolean?)
 	local info = TweenInfo.new(Config.TEMPO_CRESCER, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	-- buff da classe (src/server/Classes.luau): músculos maiores e um pouco mais para fora (não afundam no corpo)
+	local dono = Players:GetPlayerFromCharacter(personagem)
+	local m = dono and dono:GetAttribute("ClasseTamanho")
+	local mult = if typeof(m) == "number" and m > 0 then m else 1
+	local fora = 1 + (mult - 1) * 0.35
 	for _, e in estados do
 		for _, t in e.tween do
 			t:Cancel()
 		end
 		e.tween = {}
 		local s = e.parte.Size / e.parteBase -- quanto a parte do corpo está escalada em cada eixo
-		local tamanho = tamanhoEm(e.def, p) * s
+		local tamanho = tamanhoEm(e.def, p) * s * mult
 		local c0 = c0De(e.offset, p)
-		c0 = CFrame.new(c0.Position * s) * c0.Rotation
+		c0 = CFrame.new(c0.Position * s * fora) * c0.Rotation
 		if p > 0 then
 			e.peca.Transparency = 0
 		end
@@ -279,6 +321,19 @@ local function aplicarGrupo(personagem: Model, estados: { Estado }, p: number, i
 end
 
 local refazendo: { [Model]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+
+-- Refaz todos os músculos no progresso atual (a classe mudou: o tamanho mudou), animando.
+function Corpo.refazer(player: Player)
+	local personagem = player.Character
+	local porGrupo = personagem and pecasDe[personagem]
+	local progressos = personagem and progressoDe[personagem]
+	if not personagem or not porGrupo or not progressos then
+		return
+	end
+	for id, estados in porGrupo do
+		aplicarGrupo(personagem, estados, progressos[id] or 0, false)
+	end
+end
 
 -- Faz o músculo do grupo ir até o progresso (0 a 1), animando. "instantaneo" = sem animação (ao nascer).
 -- O corpo todo também cresce (mais em altura) conforme a média dos grupos.

@@ -125,26 +125,29 @@ local function chaveGrega(pai: Frame, largura: number, y: number, altura: number
 	end
 end
 
--- pinta o mural na face +Z da parte (o lado que olha para dentro da academia)
+-- Até onde (em pixels, no X) um traço ou círculo vai: o canto mais longe do centro, girado ou não.
+local function alcanceX(f: GuiObject): (number, number)
+	local cx = f.Position.X.Offset + (0.5 - f.AnchorPoint.X) * f.Size.X.Offset
+	local raio = if f.Rotation ~= 0 then f.Size.X.Offset / 2 + f.Size.Y.Offset / 2 else f.Size.X.Offset / 2
+	return cx - raio, cx + raio
+end
+
+-- pinta o mural na face +Z da parte (o lado que olha para dentro da academia).
+-- A parte vira PEDAÇOS de ~TAMANHO_PEDACO studs, cada um com seu SurfaceGui só com os traços que passam nele:
+-- o Roblox ordena o que é transparente (SurfaceGui, fogo das tochas) pelo centro de cada objeto, e com uma peça
+-- só, enorme, o centro dela ficava mais perto da câmera que uma tocha lá na frente e o mural cobria o fogo.
+local TAMANHO_PEDACO = 6
 function Mural.pintar(parte: BasePart)
 	local largura, altura = parte.Size.X * PIXELS_POR_STUD, parte.Size.Y * PIXELS_POR_STUD
-	local gui = Instance.new("SurfaceGui")
-	gui.Name = "Mural"
-	gui.Face = Enum.NormalId.Back
-	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	gui.PixelsPerStud = PIXELS_POR_STUD
-	gui.LightInfluence = 1
+	-- a pintura inteira num quadro solto (não vai para a tela; os traços são copiados para os pedaços)
 	local fundo = Instance.new("Frame")
-	fundo.Size = UDim2.fromScale(1, 1)
-	fundo.BackgroundColor3 = TERRACOTA
-	fundo.BorderSizePixel = 0
-	fundo.Parent = gui
+	fundo.Size = UDim2.fromOffset(largura, altura)
 	-- filetes dourados e as faixas de chave grega
 	local faixa = math.floor(altura * 0.13)
 	for _, y in { 4, altura - 8 } do
 		local f = Instance.new("Frame")
 		f.Position = UDim2.fromOffset(0, y)
-		f.Size = UDim2.new(1, 0, 0, 4)
+		f.Size = UDim2.fromOffset(largura, 4)
 		f.BackgroundColor3 = OURO
 		f.BorderSizePixel = 0
 		f.Parent = fundo
@@ -161,7 +164,42 @@ function Mural.pintar(parte: BasePart)
 		local d: Desenho = { pai = fundo, escala = escala, x0 = sobra + (i - 0.5) * passo, y0 = altura - 14 - faixa - meio * 0.1 }
 		FIGURAS[ORDEM[(i - 1) % #ORDEM + 1]](d)
 	end
-	gui.Parent = parte
+
+	local tracos = fundo:GetChildren()
+	local n = math.max(1, math.round(parte.Size.X / TAMANHO_PEDACO))
+	local w = parte.Size.X / n
+	for k = 0, n - 1 do
+		local pedaco = parte:Clone()
+		pedaco.Name = "Mural"
+		pedaco.Size = Vector3.new(w, parte.Size.Y, parte.Size.Z)
+		pedaco.CFrame = parte.CFrame * CFrame.new(-parte.Size.X / 2 + (k + 0.5) * w, 0, 0)
+		local de, ate = k * w * PIXELS_POR_STUD, (k + 1) * w * PIXELS_POR_STUD
+		local gui = Instance.new("SurfaceGui")
+		gui.Name = "Mural"
+		gui.Face = Enum.NormalId.Back
+		gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		gui.PixelsPerStud = PIXELS_POR_STUD
+		gui.LightInfluence = 1
+		gui.ClipsDescendants = true
+		-- na face de trás (Back), olhando para ela, a esquerda da tela é o -X da peça: o pedaço k começa em "de"
+		local inicio = de
+		local quadro = Instance.new("Frame")
+		quadro.Size = UDim2.fromOffset(largura, altura)
+		quadro.Position = UDim2.fromOffset(-inicio, 0)
+		quadro.BackgroundColor3 = TERRACOTA
+		quadro.BorderSizePixel = 0
+		quadro.Parent = gui
+		for _, t in tracos do
+			local a, b = alcanceX(t :: GuiObject)
+			if b >= inicio and a <= inicio + (ate - de) then
+				t:Clone().Parent = quadro
+			end
+		end
+		gui.Parent = pedaco
+		pedaco.Parent = parte.Parent
+	end
+	fundo:Destroy()
+	parte:Destroy()
 end
 
 return Mural
