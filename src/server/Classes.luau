@@ -122,6 +122,18 @@ MarketplaceService.ProcessReceipt = function(recibo): Enum.ProductPurchaseDecisi
 	return Enum.ProductPurchaseDecision.PurchaseGranted
 end
 
+-- a loja vende a classe Zeus (Loja "ClasseZeus"): a Economia chama isto na compra e no "usar"
+Economia.mudarClasse = function(player: Player, id: string)
+	local perfil = Dados.obter(player)
+	if not perfil or not Config.obter(id) then
+		return
+	end
+	perfil.classe = id
+	publicar(player, perfil)
+	Corpo.refazer(player)
+	Economia.ajustar(player)
+end
+
 -- rerolls pagos permitidos para este jogador? (na dúvida, não)
 local function conferirPolitica(player: Player)
 	local ok, info = pcall(PolicyService.GetPolicyInfoForPlayerAsync, PolicyService, player)

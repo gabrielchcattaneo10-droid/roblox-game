@@ -127,6 +127,9 @@ type Estado = {
 	halterEsquerdo: BasePart?,
 	rackEsquerdo: CFrame?,
 	alvoEsquerdo: CFrame?,
+	halterNaMao: boolean?, -- os halteres seguem a mão de verdade (treme junto)
+	medidas: any?, -- barra no chão e tatame: medidas do corpo
+	chaoD0: number?, -- barra no chão: quanto o quadril desce para pegar a barra
 	-- máquinas de pilha: os cabos (da polia até a peça que anda, da polia até a pilha, as pontas da corda) e
 	-- como estavam; os pegadores parados (flexora); o eixo da alavanca e onde as mãos seguram nela
 	cabos: { { parte: BasePart, cf: CFrame, tamanho: Vector3, tipo: string } }?,
@@ -186,7 +189,7 @@ local function profundidade(estado: Estado, agora: number): number
 		-- consegue voltar (empurra, sobe um pouco, cai de novo), tremendo
 		local t = agora - falha
 		local esforco = 0.5 - 0.5 * math.cos(math.max(t - 0.9, 0) * 3.4)
-		local tremor = 0.04 * math.noise(agora * 13, 0.3)
+		local tremor = 0.03 * math.noise(agora * 13, 0.3)
 		if ROSCAS[estado.exercicio] then
 			return math.clamp(0.2 * esforco + tremor, 0, 1)
 		end
@@ -211,7 +214,7 @@ local function profundidade(estado: Estado, agora: number): number
 	end
 	if treme > 0 and p > 0 then
 		-- treme mais no meio do movimento, onde é mais difícil
-		p = math.clamp(p + treme * 0.12 * math.sin(math.pi * p) * math.noise(agora * 11, 0.5), 0, 1)
+		p = math.clamp(p + treme * 0.07 * math.sin(math.pi * p) * math.noise(agora * 11, 0.5), 0, 1)
 	end
 	return p
 end
@@ -291,8 +294,9 @@ local function cadeia(
 	local meio = raiz + u * a + q * h
 	local d1 = (meio - raiz).Unit
 	local d2 = (fim - meio).Unit
-	local n = d1:Cross(d2)
-	n = if n.Magnitude > 1e-3 then n.Unit else d1:Cross(polo).Unit
+	-- eixo da dobra: perpendicular ao plano (raiz, alvo, polo). É o mesmo que d1 x d2 com o braço dobrado, mas
+	-- continua certo com ele esticado (antes trocava para outra conta, de sinal contrário, e o braço girava)
+	local n = q:Cross(u).Unit
 	local r1 = giro(b1.Unit, dobra, d1, n)
 	local cfA = r1 + (raiz - r1 * ja.c1.Position)
 	local r2 = giro(b2.Unit, dobra, d2, n)
@@ -310,6 +314,19 @@ local function fecharMao(personagem: Model?, lado: string, quanto: number)
 			personagem:SetAttribute("Pegada" .. lado, quanto)
 		end
 	end
+end
+
+-- o halter dentro da mão fechada: no centro da pegada, com o eixo na direção do polegar
+local function naMao(mao: BasePart): CFrame
+	local centro, polegar = mao:GetAttribute("PegadaCentro"), mao:GetAttribute("PegadaPolegar")
+	if typeof(centro) == "Vector3" and typeof(polegar) == "Vector3" then
+		local eixo = mao.CFrame:VectorToWorldSpace(polegar).Unit
+		local outro = mao.CFrame.UpVector
+		outro = (outro - eixo * outro:Dot(eixo)).Unit
+		return CFrame.fromMatrix(mao.CFrame:PointToWorldSpace(centro), eixo, outro)
+	end
+	-- mão sem pontos de pegada: pegada neutra, o halter reto para a frente (o eixo dele é o X da peça)
+	return mao.CFrame * CFrame.new(0, -mao.Size.Y * 0.3, 0) * CFrame.Angles(0, math.pi / 2, 0)
 end
 
 -- braço inteiro (ombro e cotovelo) até a mão segurar a barra no ponto "mao", com o cotovelo para "polo";
@@ -773,6 +790,11 @@ local function posarAgachamento(estado: Estado, agora: number, raiz: BasePart)
 	local assentar = 1 -- 0 = barra nos ganchos, 1 = barra nas costas
 	local andamento = 1 -- 0 = embaixo da barra, 1 = já deu todos os passos
 	local p = 0 -- 0 = em pé, 1 = agachado
+	-- DESENVOLVIMENTO COM BARRA: o mesmo rack, mas a barra sai dos ganchos apoiada na frente dos ombros (em cima
+	-- das clavículas, cotovelos um pouco para a frente); a repetição empurra a barra reto para cima, a cabeça
+	-- vai um pouco para trás para a barra passar e depois volta para baixo dela, braços travados lá em cima
+	local press = estado.exercicio == "DesenvolvimentoBarra"
+	local empurra = 0 -- 0 = barra nos ombros, 1 = em cima da cabeça
 	if t < tempos.PEGAR + tempos.SEGURAR then
 		pesoBraco = suave(t / tempos.PEGAR)
 		assentar, andamento = 0, 0
@@ -780,6 +802,8 @@ local function posarAgachamento(estado: Estado, agora: number, raiz: BasePart)
 		local u = (t - tempos.PEGAR - tempos.SEGURAR) / tempos.TIRAR
 		assentar = suave(u / ASSENTAR)
 		andamento = math.clamp((u - ASSENTAR) / (1 - ASSENTAR), 0, 1)
+	elseif press then
+		empurra = profundidade(estado, agora)
 	else
 		p = profundidade(estado, agora)
 	end
@@ -794,6 +818,35 @@ local function posarAgachamento(estado: Estado, agora: number, raiz: BasePart)
 	local quadrilEmPe = filho(cfRaiz, jRaiz, CFrame.identity)
 	local naCostas = BARRA_NAS_COSTAS * escala
 		+ Vector3.new(0, numero(personagem, "PeleTopo"), numero(personagem, "PeleCostas"))
+	local ut = personagem:FindFirstChild("UpperTorso") :: BasePart?
+	local jOmbro = juntas.RightUpperArm
+	-- DESENVOLVIMENTO: barra apoiada no alto do peito (na altura das clavículas), pegada um pouco mais aberta que
+	-- os ombros: vista de frente, a mão fica bem em cima do cotovelo (antebraço em pé); de lado o cotovelo fica um
+	-- pouco à frente da barra. (Antebraço em pé também de lado não dá: o antebraço do boneco com a mão é maior que
+	-- o braço, e a barra iria parar na frente do rosto.)
+	local meiaPegada = 0
+	if press and jOmbro then
+		local cabeca = personagem:FindFirstChild("Head") :: BasePart?
+		local peito = (if ut then ut.Size.Z / 2 else 0.5 * escala) + 0.12 * escala
+		-- e na frente do rosto (a cabeça do boneco é grande e vai para a frente): daí ela sobe reto sem bater
+		local rosto = if cabeca and ut then (cabeca.Position - ut.Position):Dot(ut.CFrame.LookVector) + cabeca.Size.Z / 2 + 0.12 * escala else 0
+		local o = jOmbro.c0.Position
+		meiaPegada = math.abs(o.X) + 0.3 * escala
+		local zb = math.max(peito, rosto)
+		-- altura em que o antebraço fica em pé (cotovelo bem embaixo da mão, a um braço do ombro), sem passar do
+		-- queixo: a mão sobe até a altura do ombro + antebraço - o quanto o cotovelo consegue descer
+		local jCot, jMao = juntas.RightLowerArm, juntas.RightHand
+		local yb = o.Y + 0.25 * escala
+		if jCot and jMao then
+			local umero = (jCot.c0.Position - jOmbro.c1.Position).Magnitude
+			local antebraco = (jMao.c0.Position - jCot.c1.Position).Magnitude + jMao.c1.Position.Magnitude
+			local dz, dx = zb + o.Z, 0.3 * escala
+			local desce = math.sqrt(math.max(umero * umero * 0.97 - dz * dz - dx * dx, 0.01))
+			yb = math.clamp(o.Y + antebraco - desce, o.Y, o.Y + 0.42 * escala)
+		end
+		naCostas = Vector3.new(0, yb, -zb) -- alto do peito, embaixo do queixo
+	end
+	local PRESS_INCLINA = 10 -- graus: peito um pouco para trás com a barra nos ombros
 
 	-- o quadril acompanha os pés: fica no meio dos dois (e passa o peso de leve para o pé que está no chão)
 	local trasPes = (pes.Right.tras + pes.Left.tras) / 2 * escala
@@ -833,12 +886,15 @@ local function posarAgachamento(estado: Estado, agora: number, raiz: BasePart)
 	local fugiu = barraCom(tRaiz) - emPe
 	tRaiz = CFrame.new(cfRaiz:VectorToObjectSpace(-(fugiu - cima * fugiu:Dot(cima)))) * tRaiz
 	por(juntas, "LowerTorso", tRaiz)
-	por(juntas, "UpperTorso", CFrame.identity)
-	girar(juntas, "Head", INCLINA * 0.6 * p, 0) -- cabeça olhando para a frente, não para o chão
+	-- desenvolvimento: com a barra no peito ele inclina o peito um pouco para trás (a cabeça fica parada no tronco)
+	local tCintura = if press then CFrame.Angles(math.rad(PRESS_INCLINA) * assentar, 0, 0) else CFrame.identity
+	por(juntas, "UpperTorso", tCintura)
+	girar(juntas, "Head", INCLINA * 0.6 * p, 0) -- olhando para a frente
 	local quadril, tronco = troncoDe(juntas, cfRaiz, tRaiz)
 	if not quadril or not tronco then
 		return
 	end
+	tronco = filho(quadril, juntas.UpperTorso :: any, tCintura)
 
 	-- pernas: pés plantados no chão (só saem do lugar nos passos), joelhos para a frente e para fora
 	for _, lado in { "Right", "Left" } do
@@ -862,6 +918,24 @@ local function posarAgachamento(estado: Estado, agora: number, raiz: BasePart)
 	-- barra: nos ganchos, depois nas costas (sempre reta, na horizontal)
 	local nasCostas = CFrame.new((tronco * CFrame.new(naCostas)).Position) * rack.Rotation
 	local barra = rack:Lerp(nasCostas, assentar)
+	local pegadaPress = 0
+	if press then
+		local jd, je = juntas.RightUpperArm, juntas.LeftUpperArm
+		local od = if jd then (tronco * jd.c0).Position else tronco.Position
+		local oe = if je then (tronco * je.c0).Position else tronco.Position
+		local ombros = (od + oe) / 2
+		pegadaPress = meiaPegada
+		if empurra > 0 then
+			local jc, jm = juntas.RightLowerArm, juntas.RightHand
+			local alcance = if jd and jc and jm then (jc.c0.Position - jd.c1.Position).Magnitude + (jm.c0.Position - jc.c1.Position).Magnitude + jm.c1.Position.Magnitude else 2 * escala
+			-- sobe reto (na vertical) do peito até os braços esticarem em cima
+			local lado = math.max(meiaPegada - (od - ombros).Magnitude, 0)
+			local naFrente = (nasCostas.Position - ombros):Dot(frente)
+			local altura = math.sqrt(math.max((alcance * 0.97) ^ 2 - lado * lado - naFrente * naFrente, 0.01))
+			local emCima = nasCostas.Position + cima * (ombros + cima * altura - nasCostas.Position):Dot(cima)
+			barra = CFrame.new(nasCostas.Position:Lerp(emCima, empurra)) * rack.Rotation
+		end
+	end
 	estado.alvoBarra = barra
 
 	-- braços: mãos na barra, cotovelos para baixo e um pouco para trás
@@ -873,7 +947,24 @@ local function posarAgachamento(estado: Estado, agora: number, raiz: BasePart)
 	local pegada = PEGADA_AGACHAMENTO * escala + ombro * ABRE_COM_OMBRO
 	for _, lado in { "Right", "Left" } do
 		local s = if lado == "Right" then 1 else -1
-		braco(juntas, tronco, lado, barra.Position + eixo * pegada * s, -cima - frente * 0.4 + direita * s * (0.3 + ombro * 2), pesoBraco, eixo)
+		if press then
+			-- pegando: cotovelos para fora (nunca na linha do braço, senão ele gira); nos ombros: para baixo e um
+			-- pouco para a frente; em cima: para os lados
+			local fora = direita * s
+			-- com a barra no peito: cotovelo embaixo da mão; subindo, o braço só estica (sem abrir para os lados)
+			-- cotovelo apontado para o ponto bem embaixo da mão: o antebraço fica em pé
+			local jo, jc2, jm2 = juntas[lado .. "UpperArm"], juntas[lado .. "LowerArm"], juntas[lado .. "Hand"]
+			local noPeito = -tronco.UpVector + tronco.LookVector * 0.6 + fora * 0.3
+			if jo and jc2 and jm2 then
+				local antebraco = (jm2.c0.Position - jc2.c1.Position).Magnitude + jm2.c1.Position.Magnitude
+				local maoP = barra.Position + eixo * pegadaPress * s
+				noPeito = (maoP - cima * antebraco) - (tronco * jo.c0).Position
+			end
+			local polo = (fora - frente * 0.2):Lerp(noPeito, assentar) -- subindo, o cotovelo continua no mesmo plano (não abre)
+			braco(juntas, tronco, lado, barra.Position + eixo * pegadaPress * s, polo, pesoBraco, eixo)
+		else
+			braco(juntas, tronco, lado, barra.Position + eixo * pegada * s, -cima - frente * 0.4 + direita * s * (0.3 + ombro * 2), pesoBraco, eixo)
+		end
 	end
 end
 
@@ -992,7 +1083,9 @@ local function posarRosca(estado: Estado, agora: number, raiz: BasePart)
 		local polegar = -direita * s * math.cos(math.pi * gira) + frente * math.sin(math.pi * gira)
 		braco(juntas, tronco, lado, mao, umeroDir - dobraDir * 0.5 + direita * s * 0.3, peso, -polegar * s)
 		if not v.barra then
-			local halter = if (pegando and not estado.segura) or v.preso then rack else CFrame.fromMatrix(mao, polegar, cima)
+			local noRack = (pegando and not estado.segura) or v.preso
+			local halter = if noRack then rack else CFrame.fromMatrix(mao, polegar, cima)
+			estado.halterNaMao = not noRack
 			if lado == "Right" then
 				estado.alvoBarra = halter
 			else
@@ -1051,6 +1144,7 @@ local function posarSupinoHalteres(estado: Estado, agora: number, raiz: BasePart
 		local mao = if t < tempos.PRONTO then embaixo:Lerp(emCima, trazer) else emCima:Lerp(embaixo, p)
 		braco(juntas, tronco, lado, mao, dir, 1, direita)
 		local halter = CFrame.fromMatrix(mao, direita, Vector3.yAxis)
+		estado.halterNaMao = true
 		if lado == "Right" then
 			estado.alvoBarra = halter
 		else
@@ -1070,6 +1164,9 @@ local MAQUINAS: { [string]: boolean } = {
 	MesaFlexora = true, -- de bruços; dobra os joelhos trazendo o rolo atrás do tornozelo
 	Abdominal = true, -- sentado; enrola o tronco para a frente segurando os pegadores nos ombros
 	Panturrilha = true, -- em pé no degrau com as ombreiras nos ombros; sobe na ponta dos pés
+	-- sentado com o peito na almofada; puxa os pegadores (pegada neutra) dos braços esticados até o lado do
+	-- tronco, cotovelos para trás perto do corpo, juntando as escápulas
+	RemadaMaquina = true,
 }
 local DOBRA_FLEXORA = { 15, 105 } -- joelho: graus no começo e no fim
 local ENROLA_ABDOMINAL = 32 -- graus que o tronco enrola para a frente
@@ -1110,7 +1207,7 @@ local function posarMaquina(estado: Estado, agora: number, raiz: BasePart)
 	-- corpo: sentado (quadril no assento, pés no chão), enrolando o tronco (abdominal) ou subindo na ponta
 	-- dos pés (panturrilha: o corpo sobe o que o pé estica, a ponta do pé fica no degrau)
 	local tRaiz, tCintura = CFrame.identity, CFrame.identity
-	if ex == "Puxada" or ex == "Desenvolvimento" or ex == "Abdominal" then
+	if ex == "Puxada" or ex == "Desenvolvimento" or ex == "Abdominal" or ex == "RemadaMaquina" then
 		tRaiz = sentar(estado, cfRaiz, escala)
 	elseif ex == "Panturrilha" then
 		local jpe = juntas.RightFoot
@@ -1132,6 +1229,9 @@ local function posarMaquina(estado: Estado, agora: number, raiz: BasePart)
 		girar(juntas, "Head", 8 * trazer, 0) -- cabeça um pouco para trás (o caminho da barra fica livre)
 	elseif ex == "TricepsPolia" then
 		tCintura = CFrame.Angles(-math.rad(TRICEPS_INCLINA), 0, 0) -- tronco um pouco para a frente
+	elseif ex == "RemadaMaquina" then
+		-- tronco um pouco para a frente, encostado na almofada; no fim do puxão o peito abre (volta um pouco)
+		tCintura = CFrame.Angles(-math.rad(10 - 4 * p), 0, 0)
 	elseif ex == "Abdominal" then
 		tCintura = CFrame.Angles(-math.rad(ENROLA_ABDOMINAL) * p, 0, 0)
 		girar(juntas, "Head", -12 * p, 0)
@@ -1155,8 +1255,8 @@ local function posarMaquina(estado: Estado, agora: number, raiz: BasePart)
 			-- pegada aberta; em cima o braço quase esticado, embaixo o antebraço em pé na frente do peito
 			local lateral = meio + fora * (largura + 0.8 * umero)
 			local emCima = lateral + cima * math.sqrt(math.max((alcance * 0.95) ^ 2 - (0.8 * umero) ^ 2, 0.25)) + frente * 0.55 * escala
-			-- embaixo: logo abaixo da clavícula, na frente do peito (que está inclinado para trás)
-			local embaixo = lateral + tronco.LookVector * 0.8 * escala - tronco.UpVector * 0.25 * escala
+			-- embaixo: para na altura do queixo, na frente do rosto (não desce até o peito)
+			local embaixo = lateral + tronco.LookVector * 0.8 * escala + tronco.UpVector * 0.25 * escala
 			maos[lado] = emCima:Lerp(embaixo, p)
 			polos[lado] = fora - cima * 0.4 - frente * 0.2
 		elseif ex == "Desenvolvimento" then
@@ -1191,6 +1291,35 @@ local function posarMaquina(estado: Estado, agora: number, raiz: BasePart)
 			local dobraDir = tf * math.cos(math.rad(20)) + tc * math.sin(math.rad(20))
 			maos[lado] = cotovelo - fora * dentro + (umeroDir * math.cos(b) + dobraDir * math.sin(b)) * plano
 			polos[lado] = cotovelo - ombro -- o cotovelo fica onde foi calculado (do lado, por fora do tronco)
+		elseif ex == "RemadaMaquina" then
+			-- os pegadores andam num arco em volta do eixo (baixo, na frente). Começo: o ponto do arco em que o
+			-- braço fica ESTICADO; fim: mãos do lado da barriga (puxa uns meio braço, sem levar muito para trás)
+			local tf = tronco.LookVector
+			local mao = ombro + tf * alcance * 0.95 - cima * 0.6 * escala
+			local pv, pg = estado.pivo, estado.pegas
+			if pv and pg then
+				local pega = rack:PointToWorldSpace(pg[lado])
+				local dy0, dz0 = pega.Y - pv.Y, pega.Z - pv.Z
+				local raio = math.sqrt(dy0 * dy0 + dz0 * dz0)
+				-- o ângulo cresce para o lado de quem senta (+Z, a frente da máquina é -Z)
+				local sinal = if (ombro.Z - pv.Z) >= 0 then 1 else -1
+				local a0 = math.atan2(dz0 * sinal, dy0)
+				local function em(a: number): Vector3
+					return Vector3.new(pega.X, pv.Y + raio * math.cos(a), pv.Z + sinal * raio * math.sin(a))
+				end
+				-- começo: o braço esticado (a distância do ombro = 95% do alcance); busca entre a frente e o ombro
+				local esticado = alcance * 0.95
+				local lo, hi = a0 - 0.9, a0 + 0.9
+				for _ = 1, 20 do
+					local m = (lo + hi) / 2
+					if (em(m) - ombro).Magnitude > esticado then lo = m else hi = m end
+				end
+				local inicio = (lo + hi) / 2
+				local fim = inicio + (alcance * 0.42) / raio
+				mao = em(inicio + (fim - inicio) * p)
+			end
+			maos[lado] = mao
+			polos[lado] = -frente * 0.8 - cima * 0.4 + fora * 0.3
 		elseif ex == "Abdominal" then
 			-- pegadores do lado da cabeça, acompanhando o tronco que enrola
 			local tc, tf = tronco.UpVector, tronco.LookVector
@@ -1220,7 +1349,7 @@ local function posarMaquina(estado: Estado, agora: number, raiz: BasePart)
 		theta = (theta + math.pi) % (2 * math.pi) - math.pi
 		return CFrame.new(p0) * CFrame.Angles(theta, 0, 0) * CFrame.new(-p0) * rack
 	end
-	if pivo and pegas and (ex == "Desenvolvimento" or ex == "Panturrilha") then
+	if pivo and pegas and (ex == "Desenvolvimento" or ex == "Panturrilha" or ex == "RemadaMaquina") then
 		local desejado = maos.Right
 		if ex == "Panturrilha" then
 			-- ombreiras em cima do trapézio (uns 0,43 acima da junta do ombro); o pegador fica 1,3 para o lado e
@@ -1276,7 +1405,7 @@ local function posarMaquina(estado: Estado, agora: number, raiz: BasePart)
 		if pegas then
 			-- alavanca: nos pegadores dela, onde eles estão agora
 			mao = agoraCF:PointToWorldSpace(pegas[lado])
-			if ex == "Abdominal" then
+			if ex == "Abdominal" or ex == "RemadaMaquina" then
 				eixo = -agoraCF.UpVector * s -- pegador em pé: o polegar para cima
 			end
 		elseif ex == "TricepsPolia" then
@@ -1292,6 +1421,363 @@ local function posarMaquina(estado: Estado, agora: number, raiz: BasePart)
 	estado.maosAgora = agora
 end
 
+
+-- --------------------------------------------------------------------------------------- barra no chão
+-- Plataformas de levantamento (src/server/Academia.luau, construirPlataforma): a barra fica no chão, em cima do
+-- meio do pé. Como na academia de verdade:
+--   TERRA: abaixa com as costas retas (quadril para trás, ombros um pouco na frente da barra), segura a barra
+--     por fora das pernas e sobe: primeiro estica os joelhos (o ângulo das costas não muda até a barra passar
+--     do joelho), depois o quadril vai para a frente até ficar em pé travado; desce o mesmo caminho.
+--   REMADA CURVADA: tira a barra do chão como no terra, inclina o tronco (uns 55 graus, joelhos um pouco
+--     dobrados) com os braços esticados e puxa a barra até a parte de baixo do peito, cotovelos para trás e
+--     para cima; desce com controle.
+--   ARREMESSO (clean & jerk): primeira puxada até o joelho (costas no mesmo ângulo), segunda puxada (estica
+--     tudo e sobe na ponta dos pés), entra embaixo da barra e recebe nos ombros agachado (front squat), levanta,
+--     dá uma flexionada curta (dip), empurra a barra para cima da cabeça e recebe com as pernas abertas em
+--     tesoura (perna direita na frente, a de trás na ponta do pé), braços travados; volta primeiro o pé da
+--     frente, depois o de trás, fica em pé com a barra em cima, desce até os ombros, até o quadril e no chão.
+-- A barra sempre fica em cima do meio do pé: o quadril vai para trás ou para a frente o quanto for preciso.
+local BARRA_CHAO: { [string]: boolean } = { LevantamentoTerra = true, RemadaCurvada = true, Arremesso = true }
+local TERRA_INCLINA = 50 -- graus do tronco embaixo, no chão
+local REMADA_INCLINA = 58 -- graus do tronco na remada (entre 45 graus e paralelo ao chão)
+local REMADA_JOELHO = 0.07 -- remada: o quadril desce esta fração da perna (joelhos um pouco dobrados)
+
+-- a pose do corpo: a = graus do tronco para a frente; chao = 1 desce o quanto precisa para pegar a barra no
+-- chão; dp = desce mais esta fração da perna; pendurada / ombro / cima = onde está a barra (braços esticados
+-- para baixo, apoiada na frente dos ombros, ou em cima da cabeça); ponta = na ponta dos pés; sD / sE = tesoura
+-- (pé direito na frente, esquerdo atrás); sobeD / sobeE = o pé no ar (dando o passo)
+type Pose = { a: number, chao: number, dp: number, pendurada: number, ombro: number, cima: number, ponta: number,
+	sD: number, sE: number, sobeD: number, sobeE: number }
+local function pose(a: number, chao: number, dp: number, pendurada: number, ombro: number, cima: number, ponta: number, sD: number, sE: number): Pose
+	return { a = a, chao = chao, dp = dp, pendurada = pendurada, ombro = ombro, cima = cima, ponta = ponta, sD = sD, sE = sE, sobeD = 0, sobeE = 0 }
+end
+local FUNDO = pose(TERRA_INCLINA, 1, 0, 1, 0, 0, 0, 0, 0)
+local function misturar(x: Pose, y: Pose, f: number): Pose
+	local r = {} :: any
+	for k, v in x :: any do
+		r[k] = v + ((y :: any)[k] - v) * f
+	end
+	-- o pé que muda de lugar sobe no meio do passo
+	r.sobeD = if x.sD ~= y.sD then math.sin(math.pi * f) else 0
+	r.sobeE = if x.sE ~= y.sE then math.sin(math.pi * f) else 0
+	return r
+end
+-- terra: q = 0 no chão, 1 em pé (primeiro os joelhos, depois o quadril)
+local function poseTerra(q: number): Pose
+	return pose(TERRA_INCLINA * (1 - suave((q - 0.3) / 0.7)), 1 - suave(q / 0.65), 0, 1, 0, 0, 0, 0, 0)
+end
+local function poseRemada(k: number): Pose
+	return pose(REMADA_INCLINA * k, 0, REMADA_JOELHO * k, 1, 0, 0, 0, 0, 0)
+end
+-- arremesso: u de 0 a 1 é a repetição inteira
+local ARREMESSO: { { u: number, pose: Pose } } = {
+	{ u = 0.00, pose = FUNDO },
+	{ u = 0.12, pose = pose(TERRA_INCLINA * 0.95, 0.45, 0, 1, 0, 0, 0, 0, 0) }, -- primeira puxada: barra no joelho
+	{ u = 0.19, pose = pose(-6, 0, 0, 1, 0, 0, 1, 0, 0) }, -- segunda puxada: estica tudo, na ponta dos pés
+	{ u = 0.25, pose = pose(8, 0, 0.4, 0, 1, 0, 0, 0, 0) }, -- entra embaixo e recebe nos ombros
+	{ u = 0.29, pose = pose(10, 0, 0.42, 0, 1, 0, 0, 0, 0) }, -- agachado (front squat)
+	{ u = 0.40, pose = pose(0, 0, 0, 0, 1, 0, 0, 0, 0) }, -- levanta
+	{ u = 0.47, pose = pose(0, 0, 0, 0, 1, 0, 0, 0, 0) }, -- respira
+	{ u = 0.51, pose = pose(0, 0, 0.1, 0, 1, 0, 0, 0, 0) }, -- dip
+	{ u = 0.54, pose = pose(-3, 0, 0, 0, 0.6, 0.4, 0.8, 0, 0) }, -- empurra (drive)
+	{ u = 0.58, pose = pose(2, 0, 0.2, 0, 0, 1, 0, 1, 1) }, -- tesoura: direita na frente, braços travados
+	{ u = 0.66, pose = pose(2, 0, 0.2, 0, 0, 1, 0, 1, 1) }, -- segura
+	{ u = 0.72, pose = pose(0, 0, 0.08, 0, 0, 1, 0, 0.4, 1) }, -- volta o pé da frente
+	{ u = 0.78, pose = pose(0, 0, 0, 0, 0, 1, 0, 0, 0) }, -- traz o de trás
+	{ u = 0.83, pose = pose(0, 0, 0, 0, 0, 1, 0, 0, 0) }, -- em pé, barra lá em cima
+	{ u = 0.89, pose = pose(0, 0, 0.05, 0, 1, 0, 0, 0, 0) }, -- desce até os ombros
+	{ u = 0.94, pose = pose(5, 0, 0.05, 1, 0, 0, 0, 0, 0) }, -- até o quadril
+	{ u = 1.00, pose = FUNDO }, -- no chão
+}
+local function poseArremesso(u: number): Pose
+	for k = 2, #ARREMESSO do
+		local b = ARREMESSO[k]
+		if u <= b.u then
+			local a = ARREMESSO[k - 1]
+			return misturar(a.pose, b.pose, suave((u - a.u) / math.max(b.u - a.u, 1e-3)))
+		end
+	end
+	return FUNDO
+end
+
+-- medidas do corpo (guardadas na primeira vez)
+type Medidas = { escala: number, perna: number, alcance: number, frenteCoxa: number, foraCoxa: number, peito: number, ombroY: number, largura: number }
+local function medidas(estado: Estado): Medidas?
+	if estado.medidas then
+		return estado.medidas
+	end
+	local personagem, juntas = estado.personagem, estado.juntas
+	local escala = personagem:GetScale()
+	local jcx, jjo, jpe = juntas.RightUpperLeg, juntas.RightLowerLeg, juntas.RightFoot
+	local jod, jcd, jmd = juntas.RightUpperArm, juntas.RightLowerArm, juntas.RightHand
+	if not jcx or not jjo or not jpe or not jod or not jcd or not jmd then
+		return nil
+	end
+	local coxa = personagem:FindFirstChild("RightUpperLeg") :: BasePart?
+	local ut = personagem:FindFirstChild("UpperTorso") :: BasePart?
+	local m: Medidas = {
+		escala = escala,
+		perna = (jjo.c0.Position - jcx.c1.Position).Magnitude + (jpe.c0.Position - jjo.c1.Position).Magnitude,
+		alcance = (jcd.c0.Position - jod.c1.Position).Magnitude + (jmd.c0.Position - jcd.c1.Position).Magnitude + jmd.c1.Position.Magnitude,
+		frenteCoxa = (if coxa then coxa.Size.Z / 2 else 0.4 * escala) + 0.12 * escala,
+		foraCoxa = math.abs(jcx.c0.Position.X) + (if coxa then coxa.Size.X / 2 else 0.5 * escala),
+		peito = if ut then ut.Size.Z / 2 else 0.5 * escala,
+		ombroY = jod.c0.Position.Y,
+		largura = math.abs(jod.c0.Position.X),
+	}
+	estado.medidas = m
+	return m
+end
+
+-- Põe o corpo na pose (tronco, quadril e pernas, com os pés plantados) e devolve o tronco e onde a barra fica.
+local function corpoChao(estado: Estado, raiz: BasePart, p: Pose, pegada: number): (CFrame?, CFrame?)
+	local juntas = estado.juntas
+	local m = medidas(estado)
+	local rack = estado.rack
+	local jRaiz, jod, joe = juntas.LowerTorso, juntas.RightUpperArm, juntas.LeftUpperArm
+	if not m or not rack or not jRaiz or not jod or not joe then
+		return nil, nil
+	end
+	local escala = m.escala
+	local cfRaiz = raiz.CFrame
+	local cima, frente, direita = cfRaiz.UpVector, cfRaiz.LookVector, cfRaiz.RightVector
+	local d = p.chao * (estado.chaoD0 or 0) + p.dp * m.perna
+	local ponta = p.ponta * 0.2 * escala
+	local tRaiz = CFrame.new(0, ponta - d, 0) * CFrame.Angles(-math.rad(p.a), 0, 0)
+	local L = m.alcance * 0.98
+	local function barraCom(t: CFrame): (Vector3, CFrame)
+		local _, tronco = troncoDe(juntas, cfRaiz, t)
+		local tr = tronco :: CFrame
+		local od, oe = (tr * jod.c0).Position, (tr * joe.c0).Position
+		local ombros = (od + oe) / 2
+		local lado = math.max(pegada - (od - ombros).Magnitude, 0)
+		-- pendurada: braços esticados; em pé a barra encosta na frente da coxa, embaixo fica embaixo dos ombros
+		local f = m.frenteCoxa + (-0.1 * escala - m.frenteCoxa) * math.clamp(p.a / TERRA_INCLINA, 0, 1)
+		local pendurada = ombros + frente * f - cima * math.sqrt(math.max(L * L - f * f - lado * lado, 0.01))
+		local noOmbro = (tr * CFrame.new(0, m.ombroY + 0.12 * escala, -(m.peito + 0.15 * escala))).Position
+		local emCima = ombros + cima * math.sqrt(math.max(L * L - lado * lado, 0.01)) - frente * 0.12 * escala
+		local soma = math.max(p.pendurada + p.ombro + p.cima, 1e-3)
+		local barra = (pendurada * p.pendurada + noOmbro * p.ombro + emCima * p.cima) / soma
+		-- dos ombros para cima da cabeça (e de volta): passa na frente do rosto, não por dentro dele
+		local passando = math.sqrt(4 * p.ombro * p.cima / (soma * soma))
+		if passando > 0 then
+			local cabeca = estado.personagem:FindFirstChild("Head") :: BasePart?
+			local naFrente = if cabeca then (cabeca.Position - barra):Dot(frente) + cabeca.Size.Z / 2 + 0.3 * escala else 0
+			barra += frente * math.max(naFrente, 0) * passando
+		end
+		return barra, tr
+	end
+	-- a barra fica em cima do meio do pé (onde ela estava no chão): o quadril vai para onde precisar
+	local fugiu = barraCom(tRaiz) - rack.Position
+	fugiu -= cima * fugiu:Dot(cima)
+	tRaiz = CFrame.new(cfRaiz:VectorToObjectSpace(-fugiu)) * tRaiz
+	por(juntas, "LowerTorso", tRaiz)
+	por(juntas, "UpperTorso", CFrame.identity)
+	girar(juntas, "Head", p.a * 0.5, 0) -- olha para a frente, não para o chão
+	local barra, tronco = barraCom(tRaiz)
+
+	-- pernas: os pés ficam onde estavam em pé (só saem na tesoura do arremesso), joelhos para a frente e um
+	-- pouco para fora; na ponta dos pés o calcanhar sobe
+	local quadrilEmPe = filho(cfRaiz, jRaiz, CFrame.identity)
+	local quadril = filho(cfRaiz, jRaiz, tRaiz)
+	for _, lado in { "Right", "Left" } do
+		local s = if lado == "Right" then 1 else -1
+		local jc, jj, jp = juntas[lado .. "UpperLeg"], juntas[lado .. "LowerLeg"], juntas[lado .. "Foot"]
+		if jc and jj and jp then
+			local canelaEmPe = filho(filho(quadrilEmPe, jc, CFrame.identity), jj, CFrame.identity)
+			local tornozeloEmPe = (canelaEmPe * jp.c0).Position
+			local tesoura = if lado == "Right" then -0.95 * p.sD else 1.15 * p.sE
+			local sobe = if lado == "Right" then p.sobeD else p.sobeE
+			local naPonta = math.max(p.ponta, if lado == "Left" then 0.8 * p.sE else 0)
+			local ang = math.rad(35) * naPonta
+			local tornozelo = tornozeloEmPe + cfRaiz:VectorToWorldSpace(Vector3.new(0, sobe * 0.3, tesoura) * escala)
+				+ cima * (0.45 * escala * math.sin(ang))
+			local peAlvo = CFrame.new(tornozelo) * CFrame.fromAxisAngle(direita, -ang) * (CFrame.new(-tornozeloEmPe) * filho(canelaEmPe, jp, CFrame.identity))
+			plantarPe(juntas, quadril, lado, tornozelo, peAlvo, frente + direita * s * 0.3)
+		end
+	end
+	return tronco, CFrame.new(barra) * rack.Rotation
+end
+
+-- quanto o quadril desce para as mãos chegarem na barra no chão (uma vez por corpo)
+local function resolverChao(estado: Estado, raiz: BasePart, pegada: number)
+	local m = medidas(estado)
+	local rack = estado.rack
+	if estado.chaoD0 or not m or not rack then
+		return
+	end
+	local baixo, alto = 0, m.perna * 0.8
+	for _ = 1, 14 do
+		local meio = (baixo + alto) / 2
+		estado.chaoD0 = meio
+		local _, barra = corpoChao(estado, raiz, FUNDO, pegada)
+		if barra and barra.Position.Y > rack.Position.Y then
+			baixo = meio
+		else
+			alto = meio
+		end
+	end
+	estado.chaoD0 = (baixo + alto) / 2
+end
+
+local function posarChao(estado: Estado, agora: number, raiz: BasePart)
+	local juntas = estado.juntas
+	local tempos = estado.tempos
+	local ex = estado.exercicio
+	for _, j in juntas do
+		j.obj.Transform = CFrame.identity
+	end
+	local m = medidas(estado)
+	local rack = estado.rack
+	if not m or not rack then
+		return
+	end
+	local escala = m.escala
+	-- terra: mãos logo por fora das pernas; remada e arremesso: um pouco mais abertas que os ombros
+	local pegada = if ex == "Arremesso" then m.largura + 0.45 * escala
+		elseif ex == "RemadaCurvada" then m.largura + 0.35 * escala
+		else math.max(m.largura + 0.05 * escala, m.foraCoxa + 0.2 * escala)
+	resolverChao(estado, raiz, pegada)
+	local t = agora - estado.inicio
+	local p = FUNDO
+	local pesoBraco = 1
+	local noChao = false
+	local puxar = 0
+	local falha = estado.falhaInicio
+	local pouco = 0 -- falhou: a barra mal sai do chão
+	if falha then
+		local tf = agora - falha
+		pouco = math.clamp(0.12 * (0.5 - 0.5 * math.cos(math.max(tf - 0.3, 0) * 3.4)) + 0.03 * math.noise(agora * 13, 0.3), 0, 1)
+	end
+	if t < tempos.PEGAR + tempos.SEGURAR then
+		-- abaixa até a barra (parada no chão) e segura
+		pesoBraco = suave(t / tempos.PEGAR)
+		p = poseTerra(1 - suave(t / tempos.PEGAR))
+		noChao = true
+	elseif falha then
+		p = poseTerra(pouco)
+	elseif ex == "RemadaCurvada" then
+		if t < tempos.PRONTO then
+			local u = (t - tempos.PEGAR - tempos.SEGURAR) / tempos.TIRAR
+			p = if u < 0.55 then poseTerra(suave(u / 0.55)) else poseRemada(suave((u - 0.55) / 0.45))
+		else
+			p = poseRemada(1)
+			puxar = profundidade(estado, agora)
+		end
+	elseif ex == "Arremesso" then
+		local lento = ritmo(estado.personagem)
+		local u = (agora - estado.repInicio) / (tempos.REPETICAO * lento)
+		if t >= tempos.PRONTO and u >= 0 and u < 1 then
+			p = poseArremesso(u)
+		end
+	elseif t >= tempos.PRONTO then
+		p = poseTerra(profundidade(estado, agora))
+	end
+	local tronco, barra = corpoChao(estado, raiz, p, pegada)
+	if not tronco or not barra then
+		return
+	end
+	if noChao then
+		barra = rack
+	end
+	local cfRaiz = raiz.CFrame
+	local cima, frente, direita = cfRaiz.UpVector, cfRaiz.LookVector, cfRaiz.RightVector
+	if puxar > 0 then
+		-- remada: a barra sobe até a parte de baixo do peito
+		local alvo = (tronco * CFrame.new(0, -0.45 * escala, -(m.peito + 0.2 * escala))).Position
+		barra = CFrame.new(barra.Position:Lerp(alvo, puxar)) * barra.Rotation
+	end
+	local abaixo = rack.Position.Y - barra.Position.Y
+	if abaixo > 0 then
+		barra += Vector3.yAxis * abaixo -- não entra no chão
+	end
+	estado.alvoBarra = barra
+	-- braços: cotovelos para os lados (pendurada), para a frente e para cima (nos ombros), para os lados (em
+	-- cima da cabeça), para trás e para cima (puxando na remada)
+	local eixo = barra.RightVector
+	if eixo:Dot(direita) < 0 then
+		eixo = -eixo
+	end
+	for _, lado in { "Right", "Left" } do
+		local s = if lado == "Right" then 1 else -1
+		local fora = direita * s
+		-- sempre com bastante "para fora": a mão passa por todas as direções na frente do corpo (de baixo até em cima)
+		-- e, se o polo ficar na direção do braço, o cotovelo troca de lado de uma vez (o braço gira)
+		local polo = (fora * 0.5 - frente * 0.3) * p.pendurada + (fora * 0.8 + frente * 0.5 - cima * 0.4) * p.ombro + (fora * 0.9 - frente * 0.1) * p.cima
+		if puxar > 0 then
+			polo = polo:Lerp(cima * 0.6 - frente * 0.5 + fora * 0.4, puxar)
+		end
+		braco(juntas, tronco, lado, barra.Position + eixo * pegada * s, polo, pesoBraco, eixo)
+	end
+end
+
+-- ------------------------------------------------------------------------------- abdominal no tatame
+-- Deitado de costas no tatame, joelhos dobrados e os pés no chão (presos no rolo). Pega as anilhas do chão,
+-- põe em cima da barriga segurando com as duas mãos, e cada repetição sobe o tronco (primeiro enrola a parte de
+-- cima, depois o quadril dobra) até quase sentar, e deita devagar.
+local ABDOMINAL_SOBE = 68 -- graus que o tronco sobe
+local ABDOMINAL_ENROLA = 22 -- graus que a parte de cima do tronco enrola
+local function posarAbdominalSolo(estado: Estado, agora: number, raiz: BasePart)
+	local juntas = estado.juntas
+	local tempos = estado.tempos
+	for _, j in juntas do
+		j.obj.Transform = CFrame.identity
+	end
+	local m = medidas(estado)
+	local rack = estado.rack
+	local jRaiz, jCintura, jd, je = juntas.LowerTorso, juntas.UpperTorso, juntas.RightUpperLeg, juntas.LeftUpperLeg
+	if not m or not rack or not jRaiz or not jCintura or not jd or not je then
+		return
+	end
+	local escala = m.escala
+	local cfRaiz = raiz.CFrame
+	local cabeca, rosto, direita = cfRaiz.UpVector, cfRaiz.LookVector, cfRaiz.RightVector
+	local t = agora - estado.inicio
+	local pesoBraco = if t < tempos.PEGAR + tempos.SEGURAR then suave(t / tempos.PEGAR) else 1
+	local p = if t < tempos.PRONTO then 0 else profundidade(estado, agora)
+	if estado.falhaInicio then
+		p = math.clamp(0.15 * (0.5 - 0.5 * math.cos(math.max(agora - estado.falhaInicio - 0.3, 0) * 3.4)), 0, 1)
+	end
+	-- o tronco gira em volta do quadril (a junta das coxas); a parte de cima enrola primeiro
+	local meio = (jd.c0.Position + je.c0.Position) / 2
+	local v = jRaiz.c1:Inverse() * meio
+	local sobe = math.rad(ABDOMINAL_SOBE) * suave((p - 0.2) / 0.8)
+	local tRaiz = CFrame.new(v) * CFrame.Angles(-sobe, 0, 0) * CFrame.new(-v)
+	local tCintura = CFrame.Angles(-math.rad(ABDOMINAL_ENROLA) * suave(p / 0.4), 0, 0)
+	por(juntas, "LowerTorso", tRaiz)
+	por(juntas, "UpperTorso", tCintura)
+	girar(juntas, "Head", -12, 0) -- queixo para o peito, olhando para os joelhos
+	local quadrilEmPe = filho(cfRaiz, jRaiz, CFrame.identity)
+	local quadril = filho(cfRaiz, jRaiz, tRaiz)
+	local tronco = filho(quadril, jCintura, tCintura)
+	-- pernas: pés no tatame (para o lado dos pés), joelhos para cima
+	local tatame = cfRaiz.Position.Y - 0.42 * escala
+	local f = Vector3.new(-cabeca.X, 0, -cabeca.Z).Unit
+	local giro = CFrame.lookAlong(Vector3.zero, f) * cfRaiz.Rotation:Inverse()
+	for _, lado in { "Right", "Left" } do
+		local s = if lado == "Right" then 1 else -1
+		local jc, jj, jp = juntas[lado .. "UpperLeg"], juntas[lado .. "LowerLeg"], juntas[lado .. "Foot"]
+		if jc and jj and jp then
+			local canelaEmPe = filho(filho(quadrilEmPe, jc, CFrame.identity), jj, CFrame.identity)
+			local tornozeloEmPe = (canelaEmPe * jp.c0).Position
+			local junta = (quadrilEmPe * jc.c0).Position
+			local tornozelo = Vector3.new(junta.X, tatame + TORNOZELO * escala, junta.Z) + f * 0.6 * m.perna
+			local peAlvo = CFrame.new(tornozelo) * giro * (CFrame.new(-tornozeloEmPe) * filho(canelaEmPe, jp, CFrame.identity))
+			plantarPe(juntas, quadril, lado, tornozelo, peAlvo, rosto + direita * s * 0.15)
+		end
+	end
+	-- as anilhas em cima da barriga (empilhadas para fora), seguras pelas bordas
+	-- (por fora da barriga: o músculo do abdômen sai da frente do tronco)
+	local naBarriga = CFrame.fromMatrix((tronco * CFrame.new(0, -0.35 * escala, -(m.peito + 0.22 * escala))).Position, tronco.LookVector, tronco.UpVector)
+	-- já começa com elas na barriga (não precisa pegar do lado)
+	local anilhas = naBarriga
+	estado.alvoBarra = anilhas
+	for _, lado in { "Right", "Left" } do
+		local s = if lado == "Right" then 1 else -1
+		local mao = anilhas.Position + anilhas.RightVector * 0.15 * escala + tronco.RightVector * s * 0.6 * escala
+		braco(juntas, tronco, lado, mao, tronco.RightVector * s - tronco.UpVector * 0.4, pesoBraco)
+	end
+end
 
 -- ------------------------------------------------------------------------------------------------ esteira
 -- Em pé na lona olhando para o painel. Técnica (corrida na esteira): tronco reto com uma leve inclinação para
@@ -1405,13 +1891,35 @@ tremerCorpo = function(estado: Estado, agora: number)
 	elseif treme <= 0 or estado.exercicio == "Corrida" or agora - estado.repInicio > estado.tempos.REPETICAO * lento then
 		return
 	end
-	local forca = 0.06 * treme
+	local forca = 0.035 * treme
+	-- halteres na mão: o antebraço antes e depois do tremor (o halter vai junto com ele)
+	local juntas = estado.juntas
+	local raiz = estado.personagem:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local function antebraco(lado: string): CFrame?
+		local jq, jt, ju, ja = juntas.LowerTorso, juntas.UpperTorso, juntas[lado .. "UpperArm"], juntas[lado .. "LowerArm"]
+		if not raiz or not jq or not jt or not ju or not ja then
+			return nil
+		end
+		local q = filho(raiz.CFrame, jq, jq.obj.Transform)
+		local t = filho(q, jt, jt.obj.Transform)
+		return filho(filho(t, ju, ju.obj.Transform), ja, ja.obj.Transform)
+	end
+	local antes = if estado.halterNaMao then { Right = antebraco("Right"), Left = antebraco("Left") } else nil
 	for i, nome in PARTES_TREMEM do
-		local j = estado.juntas[nome]
+		local j = juntas[nome]
 		if j then
 			local a = math.noise(agora * 17, i * 1.7) * forca
 			local b = math.noise(agora * 19, i * 2.3 + 5) * forca
 			j.obj.Transform = j.obj.Transform * CFrame.Angles(a, 0, b)
+		end
+	end
+	if antes then
+		local d, e = antebraco("Right"), antebraco("Left")
+		if antes.Right and d and estado.alvoBarra then
+			estado.alvoBarra = d * antes.Right:Inverse() * estado.alvoBarra
+		end
+		if antes.Left and e and estado.alvoEsquerdo then
+			estado.alvoEsquerdo = e * antes.Left:Inverse() * estado.alvoEsquerdo
 		end
 	end
 end
@@ -1427,6 +1935,7 @@ RunService.PreSimulation:Connect(function()
 				estado.repInicio = estado.proximaRep :: number
 				estado.proximaRep = nil
 			end
+			estado.halterNaMao = false
 			if estado.exercicio == "Supino" then
 				posarSupino(estado, agora, raiz)
 			elseif estado.exercicio == "SupinoHalteres" or estado.exercicio == "SupinoInclinado" then
@@ -1435,6 +1944,10 @@ RunService.PreSimulation:Connect(function()
 				posarRosca(estado, agora, raiz)
 			elseif MAQUINAS[estado.exercicio] then
 				posarMaquina(estado, agora, raiz)
+			elseif BARRA_CHAO[estado.exercicio] then
+				posarChao(estado, agora, raiz)
+			elseif estado.exercicio == "AbdominalSolo" then
+				posarAbdominalSolo(estado, agora, raiz)
 			elseif estado.exercicio == "Corrida" then
 				posarCorrida(estado, agora, raiz)
 			else
@@ -1662,19 +2175,6 @@ local function devolverAoRack(par: Model)
 			h.CFrame = cf
 		end
 	end
-end
-
--- o halter dentro da mão fechada: no centro da pegada, com o eixo na direção do polegar
-local function naMao(mao: BasePart): CFrame
-	local centro, polegar = mao:GetAttribute("PegadaCentro"), mao:GetAttribute("PegadaPolegar")
-	if typeof(centro) == "Vector3" and typeof(polegar) == "Vector3" then
-		local eixo = mao.CFrame:VectorToWorldSpace(polegar).Unit
-		local outro = mao.CFrame.UpVector
-		outro = (outro - eixo * outro:Dot(eixo)).Unit
-		return CFrame.fromMatrix(mao.CFrame:PointToWorldSpace(centro), eixo, outro)
-	end
-	-- mão sem pontos de pegada: pegada neutra, o halter reto para a frente (o eixo dele é o X da peça)
-	return mao.CFrame * CFrame.new(0, -mao.Size.Y * 0.3, 0) * CFrame.Angles(0, math.pi / 2, 0)
 end
 
 RunService.PreRender:Connect(function()

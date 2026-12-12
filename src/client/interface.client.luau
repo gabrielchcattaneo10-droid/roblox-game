@@ -19,6 +19,8 @@ local MusculosConfig = require(Shared:WaitForChild("MusculosConfig"))
 local acaoLoja = ReplicatedStorage:WaitForChild("AcaoLoja") :: RemoteFunction
 local notificar = ReplicatedStorage:WaitForChild("Notificar") :: RemoteEvent
 local abrirLojaEvento = ReplicatedStorage:WaitForChild("AbrirLoja") :: RemoteEvent
+local abrirMarquinhoEvento = ReplicatedStorage:WaitForChild("AbrirMarquinho") :: RemoteEvent
+local abrirRecepcaoEvento = ReplicatedStorage:WaitForChild("AbrirRecepcao") :: RemoteEvent
 local acaoEvento = ReplicatedStorage:WaitForChild("EventoAcao") :: RemoteEvent
 
 local player = Players.LocalPlayer
@@ -309,6 +311,21 @@ local function conjunto(atributo: string): { [string]: boolean }
 	return resultado
 end
 
+-- "id=3,..." (atributo Niveis): nível de cada acessório que o jogador tem
+local function niveis(): { [string]: number }
+	local resultado = {}
+	local valor = player:GetAttribute("Niveis")
+	if typeof(valor) == "string" then
+		for _, parte in string.split(valor, ",") do
+			local id, n = string.match(parte, "^(.-)=(%d+)$")
+			if id and n then
+				resultado[id] = tonumber(n) :: number
+			end
+		end
+	end
+	return resultado
+end
+
 local montarLoja: () -> ()
 
 local function pedir(acao: string, id: string)
@@ -350,6 +367,11 @@ montarLoja = function()
 					if usando then COR.laranja else COR.azul, function()
 						pedir(if usando then "tirar" else "equipar", item.id)
 					end)
+			elseif item.id == "ClasseZeus" and player:GetAttribute("Classe") ~= "Zeus" then
+				-- comprada e trocada num reroll: volta a ser Zeus quando quiser
+				botao({ Text = "🌩️ Virar Zeus", Size = UDim2.new(1, -20, 0, 46), Position = base, TextSize = 20, Parent = cartao }, COR.azul, function()
+					pedir("usar", item.id)
+				end)
 			else
 				rotulo({ Text = "✔ Já é seu", Size = UDim2.new(1, -20, 0, 46), Position = base, TextColor3 = COR.verde, TextSize = 24, Parent = cartao })
 			end
@@ -383,7 +405,7 @@ for ordem, categoria in Loja.CATEGORIAS do
 end
 botoesAbas[categoriaAtual].BackgroundColor3 = COR.ouro
 player:GetAttributeChangedSignal("Itens"):Connect(montarLoja)
-player:GetAttributeChangedSignal("Equipados"):Connect(montarLoja)
+player:GetAttributeChangedSignal("Classe"):Connect(montarLoja)
 montarLoja()
 
 abrirLojaEvento.OnClientEvent:Connect(function(categoria: unknown)
@@ -399,6 +421,75 @@ abrirLojaEvento.OnClientEvent:Connect(function(categoria: unknown)
 	end
 end)
 
+-- ------------------------------------------------------------------ loja do Marquinho
+-- Só os acessórios, e só abre perto do balcão dele (o servidor confere a distância em toda compra). Cada um
+-- tem 5 níveis: comprar = nível 1, evoluir = o próximo (cada vez bem mais caro, src/shared/Loja.luau).
+local corpoMarq = janela("Marquinho", "EQUIPAMENTOS DO MARQUINHO", "🏋️", Color3.fromRGB(176, 120, 40), Vector2.new(760, 540))
+rotulo({ Text = "\"Fala, monstro! Equipamento bom e treino pesado. Quanto mais nível, mais bônus!\"", Size = UDim2.new(1, 0, 0, 24),
+	TextColor3 = COR.ouro, Font = Enum.Font.GothamBold, TextSize = 17, Parent = corpoMarq })
+local gradeMarq = novo("ScrollingFrame", { Position = UDim2.fromOffset(0, 32), Size = UDim2.new(1, 0, 1, -32), BackgroundTransparency = 1, BorderSizePixel = 0,
+	ScrollBarThickness = 6, ScrollBarImageColor3 = COR.ouro, AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(), Parent = corpoMarq }, {
+	novo("UIGridLayout", { CellSize = UDim2.fromOffset(230, 236), CellPadding = UDim2.fromOffset(10, 10), SortOrder = Enum.SortOrder.LayoutOrder }),
+})
+
+local function montarMarquinho()
+	for _, filho in gradeMarq:GetChildren() do
+		if filho:IsA("Frame") then
+			filho:Destroy()
+		end
+	end
+	local nivelDe = niveis()
+	local itens = conjunto("Itens")
+	for ordem, item in Loja.ITENS do
+		if item.categoria ~= "Acessórios" then
+			continue
+		end
+		local nivel = if itens[item.id] then nivelDe[item.id] or 1 else 0
+		local cartao = novo("Frame", { BackgroundColor3 = COR.fundoClaro, LayoutOrder = ordem, Parent = gradeMarq }, {
+			canto(12),
+			borda(if nivel >= Loja.NIVEL_MAXIMO then COR.ouro else item.cor, 2),
+		})
+		local fundoIcone = novo("Frame", { Position = UDim2.fromOffset(10, 10), Size = UDim2.fromOffset(56, 56), BackgroundColor3 = item.cor, Parent = cartao }, { canto(12) })
+		rotulo({ Text = item.icone, Size = UDim2.fromScale(1, 1), TextSize = 36, Parent = fundoIcone })
+		rotulo({ Text = item.nome, Size = UDim2.new(1, -84, 0, 34), Position = UDim2.fromOffset(76, 8), TextXAlignment = Enum.TextXAlignment.Left, TextSize = 19, Parent = cartao }).TextWrapped = true
+		rotulo({ Text = Loja.estrelas(nivel), Size = UDim2.new(1, -84, 0, 20), Position = UDim2.fromOffset(76, 44), TextXAlignment = Enum.TextXAlignment.Left,
+			TextColor3 = COR.ouro, TextSize = 18, Parent = cartao })
+		-- bônus de agora (ou do nível 1, se ainda não tem) e o do próximo nível
+		local agora = Loja.textoBonus(item, math.max(nivel, 1)) or ""
+		novo("Frame", { Position = UDim2.fromOffset(10, 74), Size = UDim2.new(1, -20, 0, 76), BackgroundColor3 = Color3.fromRGB(30, 60, 34), Parent = cartao }, { canto(6) })
+		local textoAgora = rotulo({ Text = (if nivel == 0 then "Nível 1: " else `Nível {nivel}: `) .. agora, Position = UDim2.fromOffset(16, 76), Size = UDim2.new(1, -32, 0, 38),
+			TextColor3 = Color3.fromRGB(150, 240, 140), TextSize = 14, TextXAlignment = Enum.TextXAlignment.Left, Parent = cartao })
+		textoAgora.TextWrapped = true
+		if nivel > 0 and nivel < Loja.NIVEL_MAXIMO then
+			local proximo = rotulo({ Text = `➜ Nível {nivel + 1}: ` .. (Loja.textoBonus(item, nivel + 1) or ""), Position = UDim2.fromOffset(16, 112), Size = UDim2.new(1, -32, 0, 36),
+				TextColor3 = Color3.fromRGB(255, 220, 120), TextSize = 14, TextXAlignment = Enum.TextXAlignment.Left, Parent = cartao })
+			proximo.TextWrapped = true
+		else
+			local d = rotulo({ Text = item.descricao, Position = UDim2.fromOffset(16, 112), Size = UDim2.new(1, -32, 0, 36), TextColor3 = COR.apagado,
+				Font = Enum.Font.GothamMedium, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left, Parent = cartao })
+			d.TextWrapped = true
+		end
+		local base = UDim2.new(0, 10, 1, -70)
+		if nivel >= Loja.NIVEL_MAXIMO then
+			rotulo({ Text = "★ NÍVEL MÁXIMO ★", Size = UDim2.new(1, -20, 0, 56), Position = base, TextColor3 = COR.ouro, TextSize = 22, Parent = cartao })
+		else
+			local preco = Loja.precoNivel(item, nivel + 1)
+			botao({ Text = (if nivel == 0 then "Comprar\n$ " else "⬆ Evoluir\n$ ") .. Loja.formatar(preco), Size = UDim2.new(1, -20, 0, 56), Position = base, TextSize = 19,
+				Parent = cartao }, if nivel == 0 then COR.verde else COR.laranja, function()
+				pedir(if nivel == 0 then "comprar" else "evoluir", item.id)
+			end)
+		end
+	end
+end
+player:GetAttributeChangedSignal("Itens"):Connect(montarMarquinho)
+player:GetAttributeChangedSignal("Niveis"):Connect(montarMarquinho)
+montarMarquinho()
+abrirMarquinhoEvento.OnClientEvent:Connect(function()
+	if not janelas.Marquinho.aberta then
+		abrir("Marquinho")
+	end
+end)
+
 -- ------------------------------------------------------------------ inventário
 -- O que é seu: equipar/tirar e mostrar/esconder (escondido continua equipado e dando o bônus, só não aparece no
 -- corpo: src/server/Economia.luau).
@@ -407,7 +498,7 @@ local gradeInv = novo("ScrollingFrame", { Size = UDim2.fromScale(1, 1), Backgrou
 	ScrollBarImageColor3 = COR.ouro, AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(), Parent = corpoInv }, {
 	novo("UIGridLayout", { CellSize = UDim2.fromOffset(218, 210), CellPadding = UDim2.fromOffset(10, 10), SortOrder = Enum.SortOrder.LayoutOrder }),
 })
-local vazioInv = rotulo({ Text = "Nada aqui ainda.\nCompre acessórios e aparelhos na 🛒 Loja!", Size = UDim2.new(1, 0, 0, 80), Position = UDim2.new(0, 0, 0.4, 0),
+local vazioInv = rotulo({ Text = "Nada aqui ainda.\nAcessórios: loja do Marquinho, embaixo do mezanino.\nBuffs: 🛒 Loja.", Size = UDim2.new(1, 0, 0, 80), Position = UDim2.new(0, 0, 0.4, 0),
 	TextColor3 = COR.apagado, TextSize = 24, Parent = corpoInv })
 
 local function montarInventario()
@@ -442,7 +533,12 @@ local function montarInventario()
 		end
 		rotulo({ Text = situacao, Size = UDim2.new(1, -84, 0, 18), Position = UDim2.fromOffset(76, 48), TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = corSituacao,
 			Font = Enum.Font.GothamBold, TextSize = 14, Parent = cartao })
-		local bonus = Loja.textoBonus(item)
+		local nivel = niveis()[item.id] or 1
+		local bonus = Loja.textoBonus(item, nivel)
+		if item.categoria == "Acessórios" then
+			rotulo({ Text = Loja.estrelas(nivel), Size = UDim2.fromOffset(90, 18), Position = UDim2.new(1, -96, 0, 48), TextXAlignment = Enum.TextXAlignment.Right,
+				TextColor3 = COR.ouro, TextSize = 15, Parent = cartao })
+		end
 		novo("Frame", { Position = UDim2.fromOffset(10, 74), Size = UDim2.new(1, -20, 0, 36), BackgroundColor3 = if bonus then Color3.fromRGB(30, 60, 34) else COR.fundo,
 			Parent = cartao }, { canto(6) })
 		local l = rotulo({ Text = bonus or item.descricao, Position = UDim2.fromOffset(14, 76), Size = UDim2.new(1, -28, 0, 32),
@@ -461,10 +557,125 @@ local function montarInventario()
 	end
 	vazioInv.Visible = quantos == 0
 end
-for _, atributo in { "Itens", "Equipados", "Ocultos" } do
+for _, atributo in { "Itens", "Equipados", "Ocultos", "Niveis" } do
 	player:GetAttributeChangedSignal(atributo):Connect(montarInventario)
 end
 montarInventario()
+
+-- ------------------------------------------------------------------ recepção: tutorial e missões
+-- A recepcionista (src/server/Economia.luau) só abre isto: o tutorial em páginas e o painel de missões.
+local PAGINAS_TUTORIAL = {
+	{ "🏛️ Bem-vindo ao Ginásio Espartano!", "Aqui você treina, fica forte e o seu corpo cresce de verdade: cada músculo aparece conforme você treina ele." },
+	{ "🏋️ Treinando", "Chegue perto de um aparelho e aperte E. No aparelho, clique (ou toque na tela) para cada repetição e aperte Espaço para sair. Peso pesado, sem passar do seu limite, dá mais força." },
+	{ "❤️ Estamina", "Cada repetição gasta estamina. Pare um pouco para recuperar, ou corra na esteira: correr também aumenta a sua estamina máxima." },
+	{ "📜 Missões", "O painel da direita tem as missões rápidas: trocam a cada 10 minutos. Aqui na recepção ficam as missões diárias: só suas, bem mais difíceis e com prêmios enormes. Trocam todo dia." },
+	{ "🛒 Lojas", "Na 🛒 Loja do menu ficam os buffs para sempre: força em dobro, estamina em dobro e a classe Zeus. Os acessórios ficam na loja do Marquinho, embaixo do mezanino perto da escada: cada um tem 5 níveis." },
+	{ "🎲 Classes e ⚔️ Evento", "No menu Classe você sorteia classes com bônus de força e estamina. E no coliseu acontece o evento Espada na Areia, com prêmios em dinheiro." },
+}
+local corpoRec = janela("Recepcao", "RECEPÇÃO", "🛎️", Color3.fromRGB(200, 120, 160), Vector2.new(620, 440))
+local inicioRec = novo("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = corpoRec })
+rotulo({ Text = "\"Oi! Bem-vindo à academia. Quer aprender como tudo funciona ou ver as missões de hoje?\"", Size = UDim2.new(1, 0, 0, 70),
+	TextColor3 = COR.texto, Font = Enum.Font.GothamBold, TextSize = 22, Parent = inicioRec }).TextWrapped = true
+local tutorialRec = novo("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false, Parent = corpoRec })
+local tituloPagina = rotulo({ Size = UDim2.new(1, 0, 0, 40), TextColor3 = COR.ouro, TextSize = 30, Parent = tutorialRec })
+local textoPagina = rotulo({ Size = UDim2.new(1, -20, 0, 170), Position = UDim2.fromOffset(10, 52), TextColor3 = COR.texto, Font = Enum.Font.GothamMedium, TextSize = 21,
+	TextYAlignment = Enum.TextYAlignment.Top, Parent = tutorialRec })
+textoPagina.TextWrapped = true
+local contaPagina = rotulo({ Size = UDim2.new(1, 0, 0, 24), Position = UDim2.new(0, 0, 1, -94), TextColor3 = COR.apagado, TextSize = 18, Parent = tutorialRec })
+local pagina = 1
+local proximaPagina: TextButton
+local function mostrarPagina(n: number)
+	pagina = math.clamp(n, 1, #PAGINAS_TUTORIAL)
+	tituloPagina.Text = PAGINAS_TUTORIAL[pagina][1]
+	textoPagina.Text = PAGINAS_TUTORIAL[pagina][2]
+	contaPagina.Text = `{pagina} / {#PAGINAS_TUTORIAL}`
+	proximaPagina.Text = if pagina == #PAGINAS_TUTORIAL then "Entendi! ✔" else "Próximo ▶"
+end
+botao({ Text = "◀ Voltar", Size = UDim2.new(0.5, -6, 0, 56), Position = UDim2.new(0, 0, 1, -60), TextSize = 22, Parent = tutorialRec }, COR.fundoClaro, function()
+	if pagina == 1 then
+		tutorialRec.Visible, inicioRec.Visible = false, true
+	else
+		mostrarPagina(pagina - 1)
+	end
+end)
+proximaPagina = botao({ Text = "Próximo ▶", Size = UDim2.new(0.5, -6, 0, 56), Position = UDim2.new(0.5, 6, 1, -60), TextSize = 22, Parent = tutorialRec }, COR.verde, function()
+	if pagina == #PAGINAS_TUTORIAL then
+		fecharTodas()
+	else
+		mostrarPagina(pagina + 1)
+	end
+end)
+botao({ Text = "📖  Tutorial", Size = UDim2.new(1, -40, 0, 90), Position = UDim2.fromOffset(20, 96), TextSize = 32, Parent = inicioRec }, COR.azul, function()
+	inicioRec.Visible, tutorialRec.Visible = false, true
+	mostrarPagina(1)
+end)
+-- missões diárias: a lista sai de Missoes.diarias(dia, UserId) (a mesma conta do servidor) e o progresso do
+-- atributo "Diarias" ("dia;3,120,0,7"). Só aparecem aqui.
+local diariasRec = novo("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false, Parent = corpoRec })
+rotulo({ Text = "📜 MISSÕES DIÁRIAS", Size = UDim2.new(0.6, 0, 0, 30), TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = COR.ouro, TextSize = 26, Parent = diariasRec })
+local relogioDiarias = rotulo({ Size = UDim2.new(0.4, 0, 0, 30), Position = UDim2.fromScale(0.6, 0), TextXAlignment = Enum.TextXAlignment.Right,
+	TextColor3 = COR.apagado, TextSize = 17, Parent = diariasRec })
+type LinhaDiaria = { texto: TextLabel, barra: Frame, conta: TextLabel, premio: TextLabel, caixa: Frame }
+local linhasDiarias: { LinhaDiaria } = {}
+for i = 1, Missoes.DIARIAS_POR_DIA do
+	local caixa = novo("Frame", { Position = UDim2.fromOffset(0, 38 + (i - 1) * 64), Size = UDim2.new(1, 0, 0, 58), BackgroundColor3 = COR.fundoClaro, Parent = diariasRec }, { canto(10) })
+	local texto = rotulo({ Size = UDim2.new(1, -150, 0, 26), Position = UDim2.fromOffset(10, 4), TextXAlignment = Enum.TextXAlignment.Left, TextSize = 17, Parent = caixa })
+	texto.TextWrapped = true
+	local trilho = novo("Frame", { Position = UDim2.fromOffset(10, 36), Size = UDim2.new(1, -150, 0, 12), BackgroundColor3 = Color3.fromRGB(24, 18, 14), Parent = caixa }, { canto(6) })
+	local barra = novo("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = COR.roxo, Parent = trilho }, { canto(6) })
+	local premio = rotulo({ Size = UDim2.fromOffset(130, 26), Position = UDim2.new(1, -136, 0, 4), TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = COR.verde, TextSize = 20, Parent = caixa })
+	local conta = rotulo({ Size = UDim2.fromOffset(130, 20), Position = UDim2.new(1, -136, 0, 32), TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = COR.apagado, TextSize = 16, Parent = caixa })
+	linhasDiarias[i] = { texto = texto, barra = barra, conta = conta, premio = premio, caixa = caixa }
+end
+botao({ Text = "◀ Voltar", Size = UDim2.new(1, 0, 0, 40), Position = UDim2.new(0, 0, 1, -40), TextSize = 20, Parent = diariasRec }, COR.fundoClaro, function()
+	diariasRec.Visible, inicioRec.Visible = false, true
+end)
+local function atualizarDiarias()
+	local valor = player:GetAttribute("Diarias")
+	local dia, resto = if typeof(valor) == "string" then string.match(valor, "^(%-?%d+);(.*)$") else nil, nil
+	local hoje = Missoes.dia(Workspace:GetServerTimeNow())
+	local feitas = {}
+	if dia and tonumber(dia) == hoje then
+		for _, v in string.split(resto or "", ",") do
+			table.insert(feitas, tonumber(v) or 0)
+		end
+	end
+	for i, missao in Missoes.diarias(hoje, player.UserId) do
+		local l = linhasDiarias[i]
+		local feito = math.min(feitas[i] or 0, missao.alvo)
+		local pronta = feito >= missao.alvo
+		l.texto.Text = (if pronta then "✔ " else "") .. missao.texto
+		l.texto.TextColor3 = if pronta then COR.verde else COR.texto
+		l.barra.Size = UDim2.fromScale(feito / missao.alvo, 1)
+		l.barra.BackgroundColor3 = if pronta then COR.verde else COR.roxo
+		l.conta.Text = `{Loja.formatar(feito)} / {Loja.formatar(missao.alvo)}`
+		l.premio.Text = "$ " .. Loja.formatar(missao.recompensa)
+	end
+end
+player:GetAttributeChangedSignal("Diarias"):Connect(atualizarDiarias)
+task.spawn(function()
+	local ultimoDia = -1
+	while true do
+		local agora = Workspace:GetServerTimeNow()
+		local falta = math.max(0, Missoes.fimDoDia(Missoes.dia(agora)) - agora)
+		relogioDiarias.Text = string.format("novas em %02d:%02d:%02d", falta // 3600, falta % 3600 // 60, falta % 60)
+		if Missoes.dia(agora) ~= ultimoDia then -- virou o dia: lista nova
+			ultimoDia = Missoes.dia(agora)
+			atualizarDiarias()
+		end
+		task.wait(1)
+	end
+end)
+botao({ Text = "📜  Missões diárias", Size = UDim2.new(1, -40, 0, 90), Position = UDim2.fromOffset(20, 204), TextSize = 32, Parent = inicioRec }, COR.roxo, function()
+	inicioRec.Visible, diariasRec.Visible = false, true
+	atualizarDiarias()
+end)
+abrirRecepcaoEvento.OnClientEvent:Connect(function()
+	inicioRec.Visible, tutorialRec.Visible, diariasRec.Visible = true, false, false
+	if not janelas.Recepcao.aberta then
+		abrir("Recepcao")
+	end
+end)
 
 -- ------------------------------------------------------------------ estatísticas
 local corpoEstat = janela("Estatisticas", "ESTATÍSTICAS", "📊", COR.laranja, Vector2.new(560, 520))

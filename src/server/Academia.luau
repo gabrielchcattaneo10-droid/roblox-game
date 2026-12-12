@@ -26,6 +26,7 @@ export type Estacao = {
 	pe: Vector3?, -- máquinas em pé: onde ele fica
 	deitado: boolean?, -- de bruços no apoio (mesa flexora)
 	continuo: boolean?, -- esteira: conta sozinho enquanto ele corre (sem clique); o peso é a velocidade
+	costas: boolean?, -- deitado de costas no apoio (tatame), com a cabeça para "olhar"
 }
 
 local Pecas = require(script.Parent:WaitForChild("Pecas"))
@@ -100,7 +101,9 @@ local function anilhas(barra: BasePart, lista: { number })
 				continue
 			end
 			local g = a.grossura * aperto
-			local d = raio * 2 * a.raio
+			-- barra do chão (Bumper): anilhas de borracha, todas do tamanho da de 20 kg (a barra fica sempre na
+			-- mesma altura do chão, como na academia de verdade)
+			local d = raio * 2 * (if barra:GetAttribute("Bumper") then math.max(a.raio, 1) else a.raio)
 			local onde = CFrame.new(lado * (x + g / 2), 0, 0)
 			presa(barra, { Name = "Anilha", Shape = Enum.PartType.Cylinder, Size = Vector3.new(g, d, d), Color = if dourada then CORES.dourado else a.cor,
 				Material = if a.brilho or dourada then Enum.Material.Metal else Enum.Material.SmoothPlastic, Reflectance = if a.brilho or dourada then 0.3 else 0.05 }, onde)
@@ -223,7 +226,7 @@ local function tocha(pai: Instance, posicao: Vector3)
 		return enfeite({ Name = nome, Shape = Enum.PartType.Cylinder, Size = Vector3.new(altura, diametro, diametro), CFrame = em(y) * VERTICAL, Color = cor, Material = material }, m)
 	end
 	parte({ Name = "Base", Size = Vector3.new(1.7, 0.3, 1.7), CFrame = em(0.15), Color = CORES.coluna, Material = Enum.Material.Marble }, m)
-	enfeite({ Name = "FrisoBase", Size = Vector3.new(1.74, 0.06, 1.74), CFrame = em(0.27), Color = CORES.ouro, Material = Enum.Material.Metal }, m)
+	enfeite({ Name = "FrisoBase", Size = Vector3.new(1.74, 0.06, 1.74), CFrame = em(0.24), Color = CORES.ouro, Material = Enum.Material.Metal }, m)
 	for k = 0, 2 do -- tripé: pernas abertas com um pé redondo de bronze
 		local giro = CFrame.Angles(0, k / 3 * math.pi * 2, 0)
 		local pe = (em(0.45) * giro * CFrame.new(0, 0, 0.62)).Position
@@ -301,7 +304,7 @@ local CHANFRO = 14 -- os dois cantos do fundo são cortados na diagonal
 local function construirSala(mapa: Model)
 	local altura = ALTURA
 	-- Chão de fora (areia clara) e a escadaria do templo
-	parte({ Name = "Terreno", Size = Vector3.new(2 * W + 240, 1, 2 * D + 240), CFrame = CFrame.new(0, CHAO - 1.5, 0), Color = Color3.fromRGB(196, 178, 140), Material = Enum.Material.Sand }, mapa)
+	parte({ Name = "Terreno", Size = Vector3.new(2 * W + 240, 1, 2 * D + 240), CFrame = CFrame.new(0, CHAO - 1.48, 0), Color = Color3.fromRGB(196, 178, 140), Material = Enum.Material.Sand }, mapa) -- (0,02 acima da Baseplate: topos iguais tremem)
 	for i = 0, 2 do
 		parte({ Name = "Degrau", Size = Vector3.new(2 * W + 14 - i * 4, 1, 2 * D + 22 - i * 4), CFrame = CFrame.new(0, CHAO - 1.5 + (i + 1) * 0.3, 3), Color = CORES.coluna, Material = Enum.Material.Marble }, mapa)
 	end
@@ -459,7 +462,7 @@ local function construirSala(mapa: Model)
 	tocha(mapa, Vector3.new(36, CHAO, 59))
 	tocha(mapa, Vector3.new(-100, CHAO, -30))
 	tocha(mapa, Vector3.new(-100, CHAO, 10))
-	for _, pos in { Vector3.new(-(ABSIDE + 9), CHAO, -(D - 3)), Vector3.new(ABSIDE + 9, CHAO, -(D - 3)), Vector3.new(-(W - 30), CHAO, D - 4), Vector3.new(W - 30, CHAO, D - 4) } do
+	for _, pos in { Vector3.new(-(ABSIDE + 9), CHAO, -(D - 3)), Vector3.new(ABSIDE + 9, CHAO, -(D - 3)), Vector3.new(-(W - 45), CHAO, D - 4), Vector3.new(W - 45, CHAO, D - 4) } do -- (x = -100 ficava dentro da loja do Marquinho)
 		anfora(mapa, pos)
 	end
 	-- oliveiras do lado de fora (as posições eram para a sala de 46 x 36: acompanham o tamanho)
@@ -803,6 +806,45 @@ local function construirMaquina(mapa: Model, nome: string, exercicio: string, ti
 		cabo(poliaLado + Vector3.new(0, 0.4, 0), poliaFrente + Vector3.new(0, 0.4, 0))
 		caboMovel(poliaMaca + Vector3.new(0, 0, 0.4), rolo, rolo.CFrame:PointToObjectSpace(came))
 		estacao = { exercicio = exercicio, prompt = nil :: any, barra = rolo, apoio = maca, rack = rolo.CFrame, deitado = true }
+	elseif exercicio == "RemadaMaquina" then
+		-- REMADA COM APOIO NO PEITO (como a da foto de referência): sentado, o peito encostado na almofada, os pés
+		-- no apoio. Os dois braços da alavanca SAEM DE BAIXO: giram num eixo baixo na frente (perto do chão) e
+		-- sobem dos lados da almofada até os pegadores em pé (pegada neutra), na altura do peito. Puxando, os
+		-- pegadores vêm para trás num arco e o came do eixo puxa o cabo, que passa numa polia baixa na torre e
+		-- sobe até a polia de cima, levantando as placas.
+		local banco = assento(2.5)
+		ferro("Trilho", Vector3.new(0.6, 0.3, 3.4), CFrame.new(P(0, 0.45, 1.5)))
+		-- almofada do peito em pé, presa numa haste no meio que vem da torre (os braços passam dos lados dela)
+		almofada("Almofada", Vector3.new(1.9, 0.35, 1.7), CFrame.new(P(0, 3.35, 1.45)) * CFrame.Angles(math.rad(90), 0, 0))
+		tubo("HasteAlmofada", P(0, 3.35, -0.8), P(0, 3.35, 1.27), 0.3)
+		ferro("PosteAlmofada", Vector3.new(0.3, 3.2, 0.3), CFrame.new(P(0, 1.9, -0.8)))
+		ferro("ApoioPes", Vector3.new(2.4, 0.2, 1.0), CFrame.new(P(0, 0.5, 0.9)) * CFrame.Angles(math.rad(-20), 0, 0))
+		-- eixo baixo, em dois mancais em pé presos na base
+		local pivo = P(0, 0.95, -0.15)
+		for _, s in { -1, 1 } do
+			ferro("ChapaEixo", Vector3.new(0.2, 0.9, 0.6), CFrame.new(Vector3.new(cx + s * 1.7, pivo.Y - 0.25, pivo.Z)))
+			mancal(Vector3.new(cx + s * 1.7, pivo.Y, pivo.Z))
+		end
+		local eixo = movel("Barra", Vector3.new(3.2, 0.3, 0.3), CFrame.new(pivo), CORES.cromado, Enum.Material.Metal, cilindro)
+		eixo:SetAttribute("Pivo", pivo)
+		local yPega = 3.05 -- na altura da barriga de quem senta (pegada de baixo)
+		for _, s in { -1, 1 } do
+			local x = s * 1.4
+			-- sobe do eixo, por fora da almofada, até embaixo do pegador; dali entra um pouco e o pegador fica em pé
+			tuboMovel(eixo, "Alavanca", Vector3.new(cx + x, pivo.Y, pivo.Z), P(x, yPega - 0.45, 0.7), 0.28)
+			tuboMovel(eixo, "Alavanca", P(x, yPega - 0.45, 0.7), P(s * 1.05, yPega - 0.45, 0.7), 0.22)
+			pegador(eixo, P(s * 1.05, yPega, 0.7), 0.8, CFrame.Angles(0, 0, math.pi / 2))
+		end
+		-- came para cima (de lado, fora da haste): puxando, a ponta vai para trás, longe da polia baixa
+		local xCame = 0.6
+		noMovel(eixo, { Name = "Came", Size = Vector3.new(0.3, 0.7, 0.3), Color = CORES.metal, Material = Enum.Material.Metal }, CFrame.new(P(xCame, 0.95 + 0.35, -0.15)))
+		local poliaBaixa = P(xCame, 1.65, -1.0)
+		polia(poliaBaixa, poliaBaixa - Vector3.new(0, 0, 0.45))
+		cabo(poliaFrente + Vector3.new(0, 0, 0.4), poliaBaixa + Vector3.new(0, 0, 0.4)) -- desce da polia de cima
+		caboMovel(poliaBaixa, eixo, Vector3.new(xCame, 0.7, 0))
+		-- quem senta olha para -Z: a direita dele é +X
+		pegas(eixo, P(1.05, yPega, 0.7), P(-1.05, yPega, 0.7))
+		estacao = { exercicio = exercicio, prompt = nil :: any, barra = eixo, apoio = banco, rack = eixo.CFrame, sentado = true }
 	else -- Panturrilha
 		-- em pé no degrau. O eixo fica num suporte na frente do cabeçote e a alavanca vem dele até a trave, que passa
 		-- acima da cabeça; dela descem duas hastes com as ombreiras em cima do trapézio e os pegadores por fora.
@@ -1198,7 +1240,7 @@ end
 
 -- Gaiola de agachamento: plataforma de madeira com borracha nos lados, barra fixa em cima, travas de
 -- segurança e pinos com anilhas guardadas. Os "Gancho" sobem com quem é alto (barra.client), só eles.
-local function construirAgachamento(mapa: Model, nome: string, cx: number, cz: number): Estacao
+local function construirAgachamento(mapa: Model, nome: string, cx: number, cz: number, exercicio: string?, titulo: string?): Estacao
 	local m = Instance.new("Model")
 	m.Name = nome
 	m.Parent = mapa
@@ -1233,8 +1275,103 @@ local function construirAgachamento(mapa: Model, nome: string, cx: number, cz: n
 		parte({ Name = "Gancho", Size = Vector3.new(0.4, 0.3, 1.1), CFrame = CFrame.new(cx + dx, yBarra - 0.27, cz - 1.95), Color = CORES.cromado, Material = Enum.Material.Metal }, m)
 		parte({ Name = "Gancho", Size = Vector3.new(0.4, 0.45, 0.15), CFrame = CFrame.new(cx + dx, yBarra - 0.05, cz - 1.42), Color = CORES.cromado, Material = Enum.Material.Metal }, m)
 	end
-	local prompt = criarPrompt(m, Vector3.new(cx, CHAO + 3, cz), "Agachamento")
-	return { exercicio = "Agachamento", prompt = prompt, barra = barra, apoio = plataforma, rack = barra.CFrame }
+	local prompt = criarPrompt(m, Vector3.new(cx, CHAO + 3, cz), titulo or "Agachamento")
+	return { exercicio = exercicio or "Agachamento", prompt = prompt, barra = barra, apoio = plataforma, rack = barra.CFrame }
+end
+
+-- Plataforma de levantamento (terra, arremesso, remada curvada): piso de madeira no meio e borracha dos lados, a
+-- barra deitada no chão em cima das anilhas de borracha (todas do mesmo tamanho) e quem treina fica atrás dela,
+-- olhando para -Z, com a barra em cima do meio do pé.
+local function construirPlataforma(mapa: Model, nome: string, exercicio: string, titulo: string, cx: number, cz: number): Estacao
+	local m = Instance.new("Model")
+	m.Name = nome
+	m.Parent = mapa
+	local topo = CHAO + 0.2
+	local plataforma = parte({ Name = "Plataforma", Size = Vector3.new(9, 0.2, 7), CFrame = CFrame.new(cx, CHAO + 0.1, cz), Color = CORES.madeira, Material = Enum.Material.Wood }, m)
+	for _, dx in { -3.2, 3.2 } do
+		enfeite({ Name = "Borracha", Size = Vector3.new(2.6, 0.04, 6.96), CFrame = CFrame.new(cx + dx, topo + 0.02, cz), Color = CORES.borracha, Material = Enum.Material.Rubber }, m)
+	end
+	-- moldura de bronze em volta
+	for _, dz in { -3.55, 3.55 } do
+		enfeite({ Name = "Moldura", Size = Vector3.new(9.2, 0.26, 0.1), CFrame = CFrame.new(cx, CHAO + 0.13, cz + dz), Color = CORES.cromado, Material = Enum.Material.Metal }, m)
+	end
+	for _, dx in { -4.55, 4.55 } do
+		enfeite({ Name = "Moldura", Size = Vector3.new(0.1, 0.26, 7.2), CFrame = CFrame.new(cx + dx, CHAO + 0.13, cz), Color = CORES.cromado, Material = Enum.Material.Metal }, m)
+	end
+	local raio = 0.95
+	local zBarra = cz - 0.4
+	local barra = barraComAnilhas(m, Vector3.new(cx, topo + 0.04 + raio, zBarra), 7.2, raio, 2.15, 20)
+	barra.CanCollide = false
+	barra:SetAttribute("Bumper", true)
+	-- suporte de anilhas guardadas no canto de trás e a placa com o nome
+	local xs = cx + 3.6
+	enfeite({ Name = "PeSuporte", Size = Vector3.new(0.9, 0.2, 1.4), CFrame = CFrame.new(xs, topo + 0.1, cz + 2.6), Color = CORES.metal, Material = Enum.Material.Metal }, m)
+	-- pino deitado no Z, com as anilhas de pé enfiadas nele
+	enfeite({ Name = "PinoSuporte", Shape = Enum.PartType.Cylinder, Size = Vector3.new(1.3, 0.2, 0.2), CFrame = CFrame.new(xs, topo + 1.05, cz + 2.6) * CFrame.Angles(0, math.pi / 2, 0), Color = CORES.cromado, Material = Enum.Material.Metal }, m)
+	enfeite({ Name = "PostePino", Size = Vector3.new(0.2, 0.95, 0.2), CFrame = CFrame.new(xs, topo + 0.55, cz + 3.2), Color = CORES.metal, Material = Enum.Material.Metal }, m)
+	for j, cor in { Color3.fromRGB(212, 40, 40), Color3.fromRGB(40, 120, 214), Color3.fromRGB(226, 200, 40) } do
+		enfeite({ Name = "AnilhaGuardada", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.22, 1.9, 1.9), CFrame = CFrame.new(xs, topo + 1.05, cz + 1.9 + j * 0.25) * CFrame.Angles(0, math.pi / 2, 0), Color = cor, Material = Enum.Material.SmoothPlastic }, m)
+	end
+	local poste = enfeite({ Name = "PostePlaca", Size = Vector3.new(0.2, 2.6, 0.2), CFrame = CFrame.new(cx - 3.8, topo + 1.3, cz + 3.0), Color = CORES.metal, Material = Enum.Material.Metal }, m)
+	local placa = enfeite({ Name = "Placa", Size = Vector3.new(2.6, 0.7, 0.08), CFrame = CFrame.new(cx - 3.8, poste.Position.Y + 1.6, cz + 3.0), Color = CORES.ouro, Material = Enum.Material.Metal }, m)
+	Pecas.texto(placa, Enum.NormalId.Back, titulo, Color3.fromRGB(60, 35, 20))
+	luminaria(m, Vector3.new(cx, CHAO + 11, cz))
+	local prompt = criarPrompt(m, Vector3.new(cx, CHAO + 3, cz + 1), titulo)
+	return {
+		exercicio = exercicio,
+		prompt = prompt,
+		barra = barra,
+		apoio = plataforma,
+		rack = barra.CFrame,
+		pe = Vector3.new(cx, topo, zBarra + 0.35), -- a barra fica em cima do meio do pé
+		olhar = Vector3.new(0, 0, -1),
+	}
+end
+
+-- Tatame do abdominal com anilha: deitado de costas (cabeça para -Z), joelhos dobrados e os pés presos embaixo do
+-- rolo; as anilhas ficam no chão do lado e vão para a barriga (seguras com as duas mãos) ao começar.
+local function construirTatame(mapa: Model, nome: string, cx: number, cz: number): Estacao
+	local m = Instance.new("Model")
+	m.Name = nome
+	m.Parent = mapa
+	local tatame = parte({ Name = "Tatame", Size = Vector3.new(3.2, 0.3, 7.4), CFrame = CFrame.new(cx, CHAO + 0.15, cz), Color = Color3.fromRGB(150, 40, 36), Material = Enum.Material.Fabric }, m)
+	for _, dx in { -1.62, 1.62 } do
+		enfeite({ Name = "Debrum", Size = Vector3.new(0.06, 0.32, 7.42), CFrame = CFrame.new(cx + dx, CHAO + 0.15, cz), Color = CORES.ouro, Material = Enum.Material.Fabric }, m)
+	end
+	enfeite({ Name = "Faixa", Size = Vector3.new(3.18, 0.02, 0.3), CFrame = CFrame.new(cx, CHAO + 0.31, cz - 2.6), Color = CORES.ouro, Material = Enum.Material.Fabric }, m)
+	-- rolo dos pés na ponta de baixo (+Z)
+	local zRolo = cz + 3.0
+	for _, dx in { -1.2, 1.2 } do
+		enfeite({ Name = "PeRolo", Size = Vector3.new(0.2, 0.7, 0.3), CFrame = CFrame.new(cx + dx, CHAO + 0.65, zRolo), Color = CORES.metal, Material = Enum.Material.Metal }, m)
+	end
+	enfeite({ Name = "RoloPes", Shape = Enum.PartType.Cylinder, Size = Vector3.new(2.2, 0.45, 0.45), CFrame = CFrame.new(cx, CHAO + 0.85, zRolo), Color = CORES.estofado, Material = Enum.Material.Fabric }, m)
+	-- as anilhas: uma peça invisível que a animação leva até a barriga, com as anilhas presas nela
+	local repouso = CFrame.new(cx + 2.3, CHAO + 0.02, cz - 0.6) * CFrame.Angles(0, 0, math.pi / 2) -- deitadas no chão
+	local nucleo = parte({ Name = "Barra", Size = Vector3.new(0.1, 0.4, 0.4), CFrame = repouso, Transparency = 1, CanCollide = false, CanQuery = false }, m)
+	nucleo:SetAttribute("PlacasPeito", true)
+	luminaria(m, Vector3.new(cx, CHAO + 11, cz))
+	local prompt = criarPrompt(m, Vector3.new(cx + 1.5, CHAO + 2.5, cz), "Abdominal com anilha")
+	return { exercicio = "AbdominalSolo", prompt = prompt, barra = nucleo, apoio = tatame, rack = repouso, costas = true, olhar = Vector3.new(0, 0, -1) }
+end
+
+-- anilhas empilhadas em cima da peça do abdominal (no eixo X dela), as mais pesadas embaixo
+local function placasPeito(nucleo: BasePart, kg: number)
+	for _, filho in nucleo:GetChildren() do
+		if filho.Name == "Anilha" then
+			filho:Destroy()
+		end
+	end
+	local x = 0
+	for _, quilos in Pesos.montar(kg) do
+		local a = Pesos.anilha(quilos)
+		if a then
+			local d = 1.6 * a.raio
+			local g = a.grossura * 0.9
+			presa(nucleo, { Name = "Anilha", Shape = Enum.PartType.Cylinder, Size = Vector3.new(g, d, d), Color = a.cor, Material = if a.brilho then Enum.Material.Metal else Enum.Material.SmoothPlastic }, CFrame.new(x + g / 2, 0, 0))
+			presa(nucleo, { Name = "Anilha", Shape = Enum.PartType.Cylinder, Size = Vector3.new(g + 0.02, 0.3, 0.3), Color = CORES.cromado, Material = Enum.Material.Metal, CastShadow = false }, CFrame.new(x + g / 2, 0, 0))
+			x += g
+		end
+	end
 end
 
 function Academia.construir(): { Estacao }
@@ -1270,7 +1407,23 @@ function Academia.construir(): { Estacao }
 		construirScott(mapa, "RoscaScott2", 84, zFundo),
 		construirAgachamento(mapa, "Agachamento3", 104, zFundo),
 		construirSupino(mapa, "SupinoDourado", 0, -(D + 2), Ambiente.pedestal(mapa, Vector3.new(0, CHAO, -(D + 2.5))), true),
+		-- desenvolvimento em pé com barra: racks iguais aos do agachamento, logo na frente deles
+		construirAgachamento(mapa, "DesenvolvimentoBarra", -104, zFundo + 16, "DesenvolvimentoBarra", "Desenvolvimento com barra"),
+		construirAgachamento(mapa, "DesenvolvimentoBarra2", -88, zFundo + 16, "DesenvolvimentoBarra", "Desenvolvimento com barra"),
+		-- atrás do Pensador: levantamento terra, arremesso e os tatames do abdominal
+		construirPlataforma(mapa, "LevantamentoTerra", "LevantamentoTerra", "Levantamento terra", -48, -20),
+		construirPlataforma(mapa, "LevantamentoTerra2", "LevantamentoTerra", "Levantamento terra", -62, -20),
+		construirPlataforma(mapa, "Arremesso", "Arremesso", "Arremesso", -48, 20),
+		construirPlataforma(mapa, "Arremesso2", "Arremesso", "Arremesso", -62, 20),
+		construirTatame(mapa, "AbdominalSolo", -50, 0),
+		construirTatame(mapa, "AbdominalSolo2", -60, 0),
+		-- área de costas (onde ficavam as cordas): remada curvada com barra
+		construirPlataforma(mapa, "RemadaCurvada", "RemadaCurvada", "Remada curvada", 80, 6),
+		construirPlataforma(mapa, "RemadaCurvada2", "RemadaCurvada", "Remada curvada", 93, 6),
 	}
+	-- remada na máquina (peito apoiado, alavanca com pilha), dos lados das remadas curvadas
+	table.insert(estacoes, construirMaquina(mapa, "RemadaMaquina", "RemadaMaquina", "Remada na máquina", 66, 6))
+	table.insert(estacoes, construirMaquina(mapa, "RemadaMaquina2", "RemadaMaquina", "Remada na máquina", 107, 6))
 	-- máquinas de pilha: duas fileiras iguais à direita, com luz entre elas
 	local maquinas = {
 		{ "Puxada", "Puxada alta" },
@@ -1332,7 +1485,9 @@ function Academia.mostrarPeso(estacao: Estacao, kg: number?, lista: { number }?)
 	local total = kg or config.padrao
 	local pilha = m:FindFirstChild("Pilha")
 	local pesoBarra = estacao.barra:GetAttribute("PesoBarra")
-	if typeof(pesoBarra) == "number" then
+	if estacao.barra:GetAttribute("PlacasPeito") then
+		placasPeito(estacao.barra, total)
+	elseif typeof(pesoBarra) == "number" then
 		anilhas(estacao.barra, lista or Pesos.montar((total - pesoBarra) / 2))
 	elseif pilha then
 		local placa = pilha:FindFirstChild("Placa" .. math.clamp(math.round(total / config.passo), 1, 15))

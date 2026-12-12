@@ -55,6 +55,17 @@ local Tempos: { [string]: Tempos } = {
 	MesaFlexora = tempos({ PEGAR = 0.6, SEGURAR = 0.2, TIRAR = 0.4, DESCER = 0.6, EMBAIXO = 0.15, SUBIR = 0.7 }),
 	Abdominal = tempos({ PEGAR = 0.6, SEGURAR = 0.2, TIRAR = 0.4, DESCER = 0.6, EMBAIXO = 0.2, SUBIR = 0.6 }),
 	Panturrilha = tempos({ PEGAR = 0.6, SEGURAR = 0.2, TIRAR = 0.4, DESCER = 0.5, EMBAIXO = 0.2, SUBIR = 0.5 }),
+	-- barra no chão: PEGAR = abaixa e segura a barra no chão. Terra: DESCER = sobe com a barra, EMBAIXO = em pé
+	-- travado, SUBIR = desce até o chão. Remada: TIRAR = levanta a barra e inclina o tronco; DESCER = puxa até a
+	-- barriga. Arremesso: a repetição inteira (chão -> ombros -> acima da cabeça -> chão) fica no DESCER.
+	LevantamentoTerra = tempos({ PEGAR = 1.0, SEGURAR = 0.4, TIRAR = 0.1, DESCER = 1.0, EMBAIXO = 0.3, SUBIR = 0.9 }),
+	RemadaCurvada = tempos({ PEGAR = 1.0, SEGURAR = 0.3, TIRAR = 1.8, DESCER = 0.5, EMBAIXO = 0.15, SUBIR = 0.7 }),
+	Arremesso = tempos({ PEGAR = 1.0, SEGURAR = 0.5, TIRAR = 0.1, DESCER = 6.5, EMBAIXO = 0, SUBIR = 0 }),
+	-- rack: como o agachamento, mas a barra fica na frente dos ombros; DESCER = empurra para cima da cabeça
+	DesenvolvimentoBarra = tempos({ PEGAR = 0.9, SEGURAR = 0.5, TIRAR = 2.4, DESCER = 0.7, EMBAIXO = 0.15, SUBIR = 0.8 }),
+	RemadaMaquina = tempos({ PEGAR = 0.7, SEGURAR = 0.2, TIRAR = 0.5, DESCER = 0.6, EMBAIXO = 0.15, SUBIR = 0.8 }),
+	-- tatame: deitado com as anilhas na barriga; DESCER = sobe o tronco até sentar, SUBIR = deita devagar
+	AbdominalSolo = tempos({ PEGAR = 0.6, SEGURAR = 0.2, TIRAR = 0.5, DESCER = 0.8, EMBAIXO = 0.15, SUBIR = 0.8 }),
 	-- esteira: TIRAR = a lona acelera e ele começa a andar/correr; depois conta sozinho (src/server/Barra.luau)
 	Corrida = tempos({ PEGAR = 0.3, SEGURAR = 0, TIRAR = 1.2, DESCER = 0.3, EMBAIXO = 0, SUBIR = 0.3 }),
 }

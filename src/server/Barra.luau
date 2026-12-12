@@ -32,6 +32,7 @@ Barra.aoRepetir = nil :: ((player: Player, estacao: any) -> ())?
 local TEMPO_PARADO = 25 -- segundos sem repetição: sai sozinho do aparelho
 local RAIZ_DEPOIS_DO_SUPORTE = 1.76 -- supino: da barra no suporte até a raiz, na direção dos pés (olhos embaixo da barra)
 local MEIA_ESPESSURA = 0.42 -- metade da grossura do tronco (costas até o meio), escala 1
+local BARRA_NA_FRENTE = 0.65 -- desenvolvimento com barra: a barra fica na frente do peito, em cima das clavículas
 local BARRA_ATRAS_DOS_OMBROS = 0.5 -- agachamento: a barra fica nas costas, atrás da linha dos ombros
 local LONGE_DA_PRATELEIRA = 1.8 -- rosca: dos halteres na prateleira até a raiz (alcança com o braço quase esticado)
 
@@ -164,7 +165,7 @@ local function sair(apoio: BasePart)
 		end
 		if raiz and humanoid then
 			local destino: CFrame
-			if estacao.exercicio == "Supino" or estacao.sentado or estacao.deitado or estacao.continuo then
+			if estacao.exercicio == "Supino" or estacao.sentado or estacao.deitado or estacao.continuo or estacao.costas then
 				-- de pé no chão, ao lado do banco, olhando para ele
 				local lado = (apoio.CFrame * CFrame.new(-(apoio.Size.X / 2 + 2), 0, 0)).Position
 				destino = dePe(personagem, humanoid, raiz, lado, apoio.Position - lado, { personagem })
@@ -215,6 +216,14 @@ local function lugar(estacao: any, personagem: Model, humanoid: Humanoid, raiz: 
 		local pos = Vector3.new(apoio.Position.X, topo + MEIA_ESPESSURA * escala, apoio.Position.Z + apoio.Size.Z / 2 - 2.0 * escala)
 		return CFrame.fromMatrix(pos, Vector3.xAxis, Vector3.new(0, 0, -1))
 	end
+	if estacao.costas then
+		-- deitado de costas no tatame, rosto para o teto e a cabeça para "olhar": o quadril fica um pouco para o
+		-- lado dos pés do meio do tatame (os joelhos dobrados ficam em cima da outra metade)
+		local topo = apoio.Position.Y + apoio.Size.Y / 2
+		local cabeca = estacao.olhar or Vector3.new(0, 0, -1)
+		local pos = Vector3.new(apoio.Position.X, topo + MEIA_ESPESSURA * escala, apoio.Position.Z) + cabeca * 0.4 * escala
+		return CFrame.fromMatrix(pos, cabeca:Cross(-Vector3.yAxis), cabeca)
+	end
 	if estacao.sentado then
 		-- sentado no assento, olhando para -Z (ou para "olhar"): a raiz fica na altura de quem está em pé em
 		-- cima do assento e a animação (barra.client) desce o quadril até encostar no assento
@@ -234,6 +243,9 @@ local function lugar(estacao: any, personagem: Model, humanoid: Humanoid, raiz: 
 	-- agachamento: em pé embaixo da barra, de frente para os ganchos, barra nas costas
 	local olhar = Vector3.new(0, 0, -1) -- os ganchos ficam nas colunas de trás (-Z)
 	local ponto = rack.Position + olhar * (BARRA_ATRAS_DOS_OMBROS * escala) -- o corpo fica na frente da barra
+	if estacao.exercicio == "DesenvolvimentoBarra" then
+		ponto = rack.Position - olhar * (BARRA_NA_FRENTE * escala) -- a barra fica na frente dos ombros
+	end
 	return dePe(personagem, humanoid, raiz, ponto, olhar, { personagem, estacao.barra })
 end
 

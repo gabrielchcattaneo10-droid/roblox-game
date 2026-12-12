@@ -20,6 +20,8 @@ export type Perfil = {
 	itens: { [string]: boolean }, -- o que comprou na loja (src/shared/Loja.luau)
 	equipados: { [string]: string }, -- acessório usado em cada lugar do corpo (lugar -> item)
 	ocultos: { [string]: boolean }, -- acessórios equipados mas escondidos (dão o bônus, não aparecem no corpo)
+	niveis: { [string]: number }, -- nível de cada acessório (1 a 5; sem entrada e comprado = 1)
+	diarias: { dia: number, feitas: { number } }, -- missões diárias: o dia (Missoes.dia) e o quanto fez de cada
 	folego: number, -- estamina máxima a mais, ganha correndo na esteira (main.server.luau)
 	classe: string?, -- id da classe (src/shared/Classes.luau); nil = ainda não rolou
 	rerolls: number,
@@ -70,7 +72,7 @@ local function perfilPadrao(): Perfil
 	for _, musculo in Musculos.LISTA do
 		xp[musculo] = 0
 	end
-	return { versao = VERSAO, xp = xp, dinheiro = 0, itens = {}, equipados = {}, ocultos = {}, folego = 0, rerolls = Classes.REROLLS_INICIAIS, recibos = {} }
+	return { versao = VERSAO, xp = xp, dinheiro = 0, itens = {}, equipados = {}, ocultos = {}, niveis = {}, diarias = { dia = -1, feitas = {} }, folego = 0, rerolls = Classes.REROLLS_INICIAIS, recibos = {} }
 end
 
 -- Converte o que veio do DataStore em um perfil válido (e migra versões antigas).
@@ -127,6 +129,21 @@ local function sanear(dado: any): Perfil
 				perfil.itens[id] = true
 			end
 		end
+	end
+	if type(dado.niveis) == "table" then
+		for id, nivel in dado.niveis do
+			if type(id) == "string" and perfil.itens[id] and valido(nivel) and nivel >= 1 then
+				perfil.niveis[id] = math.min(math.floor(nivel), 5)
+			end
+		end
+	end
+	if type(dado.diarias) == "table" and valido(dado.diarias.dia) and type(dado.diarias.feitas) == "table" then
+		local feitas = {}
+		for i = 1, 4 do
+			local v = dado.diarias.feitas[i]
+			feitas[i] = if valido(v) then math.floor(v) else 0
+		end
+		perfil.diarias = { dia = math.floor(dado.diarias.dia), feitas = feitas }
 	end
 	if type(dado.ocultos) == "table" then
 		for id, oculto in dado.ocultos do
@@ -200,6 +217,8 @@ local function salvar(player: Player, liberarTrava: boolean): boolean
 		itens = table.clone(perfil.itens),
 		equipados = table.clone(perfil.equipados),
 		ocultos = table.clone(perfil.ocultos),
+		niveis = table.clone(perfil.niveis),
+		diarias = { dia = perfil.diarias.dia, feitas = table.clone(perfil.diarias.feitas) },
 		folego = perfil.folego,
 		classe = perfil.classe,
 		rerolls = perfil.rerolls,

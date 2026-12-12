@@ -1,7 +1,8 @@
 --!strict
 -- DINHEIRO, MISSÕES, LOJA E ACESSÓRIOS (servidor: só aqui o dinheiro e os itens mudam).
--- A tela lê os atributos do jogador: Dinheiro, Itens ("a,b"), Equipados ("lugar=item,..."), Rodada e
--- Missoes ("3,10,0,0,25": o quanto já fez de cada missão da rodada).
+-- A tela lê os atributos do jogador: Dinheiro, Itens ("a,b"), Equipados ("lugar=item,..."), Ocultos, Niveis
+-- ("id=3,..."), Rodada e Missoes ("3,10,0,0,25": o quanto já fez de cada missão da rodada).
+-- Acessórios só se compram e evoluem perto do Marquinho (src/server/Marquinho.luau); os buffs na loja do menu.
 -- Missões: src/shared/Missoes.luau. Catálogo: src/shared/Loja.luau.
 
 local MarketplaceService = game:GetService("MarketplaceService")
@@ -28,10 +29,23 @@ local acaoLoja = Instance.new("RemoteFunction")
 acaoLoja.Name = "AcaoLoja"
 acaoLoja.Parent = ReplicatedStorage
 
--- abrir a loja na tela do jogador (a recepcionista e o supino de ouro trancado)
+-- abrir a loja na tela do jogador (o supino de ouro trancado)
 local abrirLoja = Instance.new("RemoteEvent")
 abrirLoja.Name = "AbrirLoja"
 abrirLoja.Parent = ReplicatedStorage
+
+-- abrir a loja do Marquinho e a conversa da recepcionista (tutorial e missões)
+local abrirMarquinho = Instance.new("RemoteEvent")
+abrirMarquinho.Name = "AbrirMarquinho"
+abrirMarquinho.Parent = ReplicatedStorage
+local abrirRecepcao = Instance.new("RemoteEvent")
+abrirRecepcao.Name = "AbrirRecepcao"
+abrirRecepcao.Parent = ReplicatedStorage
+
+local DISTANCIA_MARQUINHO = 22 -- do balcão do Marquinho: só aqui se compram e evoluem acessórios
+
+-- Classes (src/server/Classes.luau) liga isto: muda a classe do jogador (comprar/usar a classe Zeus)
+Economia.mudarClasse = nil :: ((Player, string) -> ())?
 
 type Progresso = { rodada: number, feitas: { number } }
 local progresso: { [Player]: Progresso } = {}
@@ -42,6 +56,41 @@ end
 
 function Economia.abrirLoja(player: Player, categoria: string?)
 	abrirLoja:FireClient(player, categoria)
+end
+
+function Economia.abrirMarquinho(player: Player)
+	abrirMarquinho:FireClient(player)
+end
+
+function Economia.abrirRecepcao(player: Player)
+	abrirRecepcao:FireClient(player)
+end
+
+-- perto do balcão do Marquinho? ("LugarMarquinho", src/server/Ambiente.luau)
+local lugarMarquinho: BasePart? = nil
+local function pertoDoMarquinho(player: Player): boolean
+	if not lugarMarquinho or not lugarMarquinho.Parent then
+		local achado = Workspace:FindFirstChild("LugarMarquinho", true)
+		lugarMarquinho = if achado and achado:IsA("BasePart") then achado else nil
+	end
+	local personagem = player.Character
+	local raiz = personagem and personagem:FindFirstChild("HumanoidRootPart")
+	return lugarMarquinho ~= nil and raiz ~= nil and raiz:IsA("BasePart")
+		and (raiz.Position - (lugarMarquinho :: BasePart).Position).Magnitude <= DISTANCIA_MARQUINHO
+end
+
+-- nível de um acessório (0 = não tem)
+local function nivelDe(perfil: Dados.Perfil, id: string): number
+	return if perfil.itens[id] then perfil.niveis[id] or 1 else 0
+end
+
+-- o progresso das diárias de hoje (dia novo: zera)
+local function diariasDoDia(perfil: Dados.Perfil): { dia: number, feitas: { number } }
+	local hoje = Missoes.dia(Workspace:GetServerTimeNow())
+	if perfil.diarias.dia ~= hoje then
+		perfil.diarias = { dia = hoje, feitas = table.create(Missoes.DIARIAS_POR_DIA, 0) }
+	end
+	return perfil.diarias
 end
 
 local function publicar(player: Player)
@@ -65,6 +114,17 @@ local function publicar(player: Player)
 		table.insert(ocultos, id)
 	end
 	player:SetAttribute("Ocultos", table.concat(ocultos, ","))
+	local niveis = {}
+	for id in perfil.itens do
+		local item = Loja.POR_ID[id]
+		if item and item.categoria == "Acessórios" then
+			table.insert(niveis, `{id}={nivelDe(perfil, id)}`)
+		end
+	end
+	player:SetAttribute("Niveis", table.concat(niveis, ","))
+	-- diárias: "dia;3,120,0,7" (a lista sai de Missoes.diarias(dia, UserId), igual na tela)
+	local diarias = diariasDoDia(perfil)
+	player:SetAttribute("Diarias", `{diarias.dia};{table.concat(diarias.feitas, ",")}`)
 	local p = progresso[player]
 	if p then
 		player:SetAttribute("Rodada", p.rodada)
@@ -72,26 +132,35 @@ local function publicar(player: Player)
 	end
 end
 
--- pontos de regen de estamina dos acessórios equipados (soma dos "regen" do catálogo)
-function Economia.regen(player: Player): number
+-- soma dos bônus dos acessórios equipados, cada um no nível dele: regen/s, estamina máxima, % de força
+local function bonusEquipados(player: Player): (number, number, number)
 	local perfil = Dados.obter(player)
-	local total = 0
-	for _, id in (if perfil then perfil.equipados else {}) do
-		local item = Loja.POR_ID[id]
-		total += if item and item.regen then item.regen else 0
+	local regen, estamina, forca = 0, 0, 0
+	if perfil then
+		for _, id in perfil.equipados do
+			local item = Loja.POR_ID[id]
+			if item then
+				local r, e, f = Loja.bonus(item, nivelDe(perfil, id))
+				regen, estamina, forca = regen + r, estamina + e, forca + f
+			end
+		end
 	end
-	return total
+	return regen, estamina, forca
+end
+
+function Economia.regen(player: Player): number
+	return (bonusEquipados(player))
 end
 
 -- estamina máxima a mais dos acessórios equipados
 function Economia.estamina(player: Player): number
-	local perfil = Dados.obter(player)
-	local total = 0
-	for _, id in (if perfil then perfil.equipados else {}) do
-		local item = Loja.POR_ID[id]
-		total += if item and item.estamina then item.estamina else 0
-	end
-	return total
+	return (select(2, bonusEquipados(player)))
+end
+
+-- quanto a força ganha por repetição é multiplicada: acessórios (% somados) e o buff "Força em dobro"
+function Economia.multiplicadorForca(player: Player): number
+	local _, _, forca = bonusEquipados(player)
+	return (1 + forca / 100) * (if Economia.tem(player, "ForcaDobro") then 2 else 1)
 end
 
 function Economia.tem(player: Player, id: string): boolean
@@ -117,8 +186,41 @@ local function novaRodada(player: Player)
 	publicar(player)
 end
 
+-- MISSÕES DIÁRIAS: soma "quantidade" nas diárias de hoje desse tipo (e desse aparelho, se a missão pede um) e
+-- paga as que terminam. Tipos em src/shared/Missoes.luau; quem chama: aoRepetir (treino, esteira, missões
+-- normais) e src/server/Evento.luau (resultado do evento).
+function Economia.contarDiaria(player: Player, tipo: string, exercicio: string?, quantidade: number?)
+	local perfil = Dados.obter(player)
+	if not perfil then
+		return
+	end
+	local diarias = diariasDoDia(perfil)
+	local mudou = false
+	for i, missao in Missoes.diarias(diarias.dia, player.UserId) do
+		local feito = diarias.feitas[i] or 0
+		if missao.tipo == tipo and (missao.exercicio == nil or missao.exercicio == exercicio) and feito < missao.alvo then
+			diarias.feitas[i] = math.min(missao.alvo, feito + (quantidade or 1))
+			mudou = true
+			if diarias.feitas[i] >= missao.alvo then
+				Economia.darDinheiro(player, missao.recompensa)
+				Economia.notificar(player, `Missão diária completa! +$ {Loja.formatar(missao.recompensa)}`, Color3.fromRGB(255, 200, 80))
+			end
+		end
+	end
+	if mudou then
+		publicar(player)
+		Dados.salvarEmBreve(player)
+	end
+end
+
 -- cada repetição que conta (main.server): avança as missões desse aparelho e paga as que terminam
 function Economia.aoRepetir(player: Player, exercicio: string)
+	if exercicio == "Corrida" then
+		Economia.contarDiaria(player, "corrida")
+	else
+		Economia.contarDiaria(player, "repsTotal")
+		Economia.contarDiaria(player, "repsAparelho", exercicio)
+	end
 	local p = progresso[player]
 	if not p then
 		return
@@ -133,6 +235,7 @@ function Economia.aoRepetir(player: Player, exercicio: string)
 			if p.feitas[i] == missao.alvo then
 				Economia.darDinheiro(player, missao.recompensa)
 				Economia.notificar(player, `Missão completa! +$ {Loja.formatar(missao.recompensa)}`, Color3.fromRGB(110, 210, 110))
+				Economia.contarDiaria(player, "missoes")
 			end
 		end
 	end
@@ -192,26 +295,55 @@ acaoLoja.OnServerInvoke = function(player: Player, acao: unknown, id: unknown): 
 	if not perfil or not item or typeof(acao) ~= "string" then
 		return false, "Item inválido"
 	end
-	if acao == "comprar" then
-		if perfil.itens[item.id] then
+	local acessorio = item.categoria == "Acessórios"
+	if acessorio and (acao == "comprar" or acao == "evoluir") and not pertoDoMarquinho(player) then
+		return false, "Acessórios só na loja do Marquinho"
+	end
+	if acao == "comprar" or acao == "evoluir" then
+		local nivel = nivelDe(perfil, item.id)
+		if acao == "comprar" and nivel > 0 then
 			return false, "Você já tem"
+		elseif acao == "evoluir" and (not acessorio or nivel == 0) then
+			return false, "Compre primeiro"
+		elseif nivel >= Loja.NIVEL_MAXIMO then
+			return false, "Já está no nível máximo"
 		end
-		local preco = item.preco
-		if not preco then
+		if not item.preco then
 			return false, "Só com Robux"
 		end
+		local preco = Loja.precoNivel(item, nivel + 1)
 		if perfil.dinheiro < preco then
 			return false, `Faltam $ {Loja.formatar(preco - perfil.dinheiro)}`
 		end
 		perfil.dinheiro -= preco
 		perfil.itens[item.id] = true
-		if item.lugar then
+		if acessorio then
+			perfil.niveis[item.id] = nivel + 1
+		end
+		if acao == "comprar" and item.lugar then
 			perfil.equipados[item.lugar] = item.id
 			Economia.vestir(player)
 		end
+		if item.id == "ClasseZeus" and Economia.mudarClasse then
+			Economia.mudarClasse(player, "Zeus")
+		end
 		publicar(player)
 		Dados.salvarEmBreve(player)
+		if acao == "evoluir" then
+			return true, `{item.nome} subiu para o nível {nivel + 1}!`
+		end
 		return true, `Comprou: {item.nome}`
+	elseif acao == "usar" then
+		-- a classe Zeus comprada: volta a ela quando quiser (depois de um reroll, por exemplo)
+		if item.id ~= "ClasseZeus" or not perfil.itens[item.id] or not Economia.mudarClasse then
+			return false, "Ação inválida"
+		end
+		if perfil.classe == "Zeus" then
+			return false, "Você já é Zeus"
+		end
+		Economia.mudarClasse(player, "Zeus")
+		Dados.salvarEmBreve(player)
+		return true, "Você é Zeus de novo!"
 	elseif acao == "robux" then
 		if perfil.itens[item.id] then
 			return false, "Você já tem"
@@ -278,7 +410,7 @@ end)
 
 -- RECEPCIONISTA: atrás do balcão (ponto "LugarRecepcionista", src/server/Ambiente.luau). Visual de Roblox
 -- clássico, só com itens gratuitos do próprio Roblox: corpo de blocos, cabeça "Woman Face" (cílios e batom),
--- cabelo loiro liso, blusa pastel com casaquinho e jeans. O prompt dela abre a loja.
+-- cabelo loiro liso, blusa pastel com casaquinho e jeans. O prompt dela abre o tutorial e as missões diárias.
 local VISUAL_RECEPCIONISTA = {
 	Head = 10725626210, -- Woman Face - Head
 	HairAccessory = "376526888", -- Cabelo Loiro Liso
@@ -334,15 +466,40 @@ task.spawn(function()
 		faixa:Play()
 	end
 	local prompt = Instance.new("ProximityPrompt")
-	prompt.ActionText = "Abrir loja"
+	prompt.ActionText = "Conversar"
 	prompt.ObjectText = "Recepcionista"
 	prompt.KeyboardKeyCode = Enum.KeyCode.F -- o E é dos aparelhos
 	prompt.MaxActivationDistance = 12
 	prompt.RequiresLineOfSight = false
 	prompt.Parent = raiz
 	prompt.Triggered:Connect(function(player: Player)
-		Economia.notificar(player, "Bem-vindo! Dê uma olhada na loja.", Color3.fromRGB(226, 182, 74))
-		Economia.abrirLoja(player)
+		Economia.abrirRecepcao(player) -- tutorial e missões diárias (a loja de acessórios é a do Marquinho)
+	end)
+end)
+
+-- o balcão do Marquinho (src/server/Ambiente.luau, lojaMarquinho): o prompt abre a loja de acessórios
+task.spawn(function()
+	local lugar: Instance? = nil
+	for _ = 1, 60 do
+		lugar = Workspace:FindFirstChild("LugarMarquinho", true)
+		if lugar then
+			break
+		end
+		task.wait(0.5)
+	end
+	if not lugar or not lugar:IsA("BasePart") then
+		warn("[Economia] sem o balcão do Marquinho")
+		return
+	end
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.ActionText = "Ver equipamentos"
+	prompt.ObjectText = "Marquinho"
+	prompt.KeyboardKeyCode = Enum.KeyCode.F -- o E é dos aparelhos
+	prompt.MaxActivationDistance = 12
+	prompt.RequiresLineOfSight = false
+	prompt.Parent = lugar
+	prompt.Triggered:Connect(function(player: Player)
+		Economia.abrirMarquinho(player)
 	end)
 end)
 

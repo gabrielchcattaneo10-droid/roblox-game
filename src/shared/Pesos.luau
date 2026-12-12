@@ -36,6 +36,14 @@ Pesos.EXERCICIOS = {
 	MesaFlexora = { minimo = 5, passo = 5, padrao = 20, inicio = 15 },
 	Abdominal = { minimo = 5, passo = 5, padrao = 20, inicio = 15 },
 	Panturrilha = { minimo = 10, passo = 10, padrao = 40, inicio = 40 },
+	-- barra no chão (anilhas de borracha, todas do mesmo tamanho) e rack de desenvolvimento
+	LevantamentoTerra = { minimo = 20, passo = 10, padrao = 60, inicio = 60 },
+	Arremesso = { minimo = 20, passo = 10, padrao = 40, inicio = 35 },
+	RemadaCurvada = { minimo = 20, passo = 10, padrao = 40, inicio = 40 },
+	DesenvolvimentoBarra = { minimo = 20, passo = 10, padrao = 40, inicio = 30 },
+	RemadaMaquina = { minimo = 10, passo = 10, padrao = 40, inicio = 35 },
+	-- tatame: anilhas em cima da barriga (- e +)
+	AbdominalSolo = { minimo = 5, passo = 5, padrao = 10, inicio = 10 },
 	-- esteira: o "peso" é a velocidade (até 7 km/h caminha, depois corre)
 	Corrida = { minimo = 4, passo = 1, padrao = 8, inicio = 8, unidade = "km/h" },
 } :: { [string]: Config }

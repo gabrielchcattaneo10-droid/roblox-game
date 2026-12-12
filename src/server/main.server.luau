@@ -145,7 +145,8 @@ local falhando: { [Player]: boolean } = {}
 local function estaminaMax(player: Player): number
 	local perfil = Dados.obter(player)
 	local daClasse = ClassesConfig.bonusEstamina(if perfil then perfil.classe else nil)
-	return ESTAMINA_BASE + math.floor(if perfil then perfil.folego else 0) + Economia.estamina(player) + daClasse
+	local total = ESTAMINA_BASE + math.floor(if perfil then perfil.folego else 0) + Economia.estamina(player) + daClasse
+	return if Economia.tem(player, "EstaminaDobro") then total * 2 else total
 end
 
 local function mudarEstamina(player: Player, valor: number)
@@ -215,8 +216,9 @@ local function contarRepeticao(player: Player, perfil: Dados.Perfil, personagem:
 		mudarEstamina(player, folego - custoEstamina(relacao))
 	end
 	local ganhou = 0
+	local multiplicador = Economia.multiplicadorForca(player) -- acessórios com força e o buff "Força em dobro"
 	for musculo, peso in exercicio.pesos do
-		local g = peso * Musculos.ganho(Musculos.forca(perfil.xp[musculo] or 0), relacao) * (if dourado then 2 else 1)
+		local g = peso * Musculos.ganho(Musculos.forca(perfil.xp[musculo] or 0), relacao) * (if dourado then 2 else 1) * multiplicador
 		perfil.xp[musculo] = (perfil.xp[musculo] or 0) + g
 		ganhou += g
 	end
@@ -255,7 +257,7 @@ local function treinar(player: Player, estacao: Academia.Estacao)
 	local dourado = ancora.Parent ~= nil and ancora.Parent.Name == "SupinoDourado"
 	if dourado and not Economia.tem(player, "SupinoOuro") then
 		Economia.notificar(player, "O supino de ouro é da loja", Color3.fromRGB(240, 196, 70))
-		Economia.abrirLoja(player, "Aparelhos")
+		Economia.abrirLoja(player, "Buffs")
 		return
 	end
 	-- supino, agachamento e rosca: a primeira vez se posiciona e tira a barra; depois cada E/clique é uma repetição

@@ -267,6 +267,16 @@ local function premiar()
 		if premio > 0 then
 			Economia.darDinheiro(item.player, premio)
 		end
+		-- missões diárias do evento (src/shared/Missoes.luau): só conta quem pontuou
+		if item.p.pontos > 0 then
+			Economia.contarDiaria(item.player, "participarEvento")
+			if k <= 3 then
+				Economia.contarDiaria(item.player, "podioEvento")
+			end
+			if k == 1 then
+				Economia.contarDiaria(item.player, "vencerEvento")
+			end
+		end
 		table.insert(podio, { nome = item.player.DisplayName, pontos = item.p.pontos, premio = premio, id = item.player.UserId })
 		soltar(item.player)
 	end

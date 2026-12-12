@@ -63,6 +63,30 @@ Musculos.EXERCICIOS = {
 	Abdominal = { nome = "Abdominal", pesos = {
 		Abdomen = 1, Obliquos = 0.7,
 	} },
+	-- atrás do Pensador e na área de costas (barra no chão, tatame, rack de desenvolvimento, remadas)
+	LevantamentoTerra = { nome = "Levantamento terra", pesos = {
+		Gluteo = 1, BicepsFemoral = 0.9, Semitendinoso = 0.9, Trapezio = 0.6, TrapezioSuperior = 0.5, Dorsal = 0.5,
+		VastoLateral = 0.5, VastoMedial = 0.4, FlexoresAntebraco = 0.7, Abdomen = 0.3,
+	} },
+	Arremesso = { nome = "Arremesso", pesos = {
+		Gluteo = 0.9, VastoLateral = 0.8, VastoMedial = 0.7, RetoFemoral = 0.6, BicepsFemoral = 0.5, TrapezioSuperior = 0.9,
+		Trapezio = 0.6, DeltoideAnterior = 0.8, DeltoideLateral = 0.6, TricepsLongo = 0.4, TricepsLateral = 0.4,
+		GastrocnemioMedial = 0.3, GastrocnemioLateral = 0.3, Abdomen = 0.3,
+	} },
+	AbdominalSolo = { nome = "Abdominal com anilha", pesos = {
+		Abdomen = 1, Obliquos = 0.6, RetoFemoral = 0.3,
+	} },
+	DesenvolvimentoBarra = { nome = "Desenvolvimento com barra", pesos = {
+		DeltoideAnterior = 1, DeltoideLateral = 0.8, TrapezioSuperior = 0.6, TricepsLateral = 0.5, TricepsLongo = 0.4,
+		TricepsMedial = 0.4, PeitoralClavicular = 0.3,
+	} },
+	RemadaMaquina = { nome = "Remada na máquina", pesos = {
+		Dorsal = 1, Trapezio = 0.9, DeltoidePosterior = 0.7, BicepsLongo = 0.4, BicepsCurto = 0.4, Braquiorradial = 0.3,
+	} },
+	RemadaCurvada = { nome = "Remada curvada", pesos = {
+		Dorsal = 1, Trapezio = 0.9, DeltoidePosterior = 0.6, BicepsLongo = 0.4, BicepsCurto = 0.4, Braquiorradial = 0.4,
+		FlexoresAntebraco = 0.4, BicepsFemoral = 0.3, Gluteo = 0.2,
+	} },
 	Panturrilha = { nome = "Panturrilha em pé", pesos = {
 		GastrocnemioMedial = 1, GastrocnemioLateral = 1, Soleo = 0.8, TibialAnterior = 0.3,
 	} },
