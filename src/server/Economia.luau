@@ -15,6 +15,7 @@ local Loja = require(Shared:WaitForChild("Loja"))
 local Missoes = require(Shared:WaitForChild("Missoes"))
 local Dados = require(script.Parent:WaitForChild("Dados"))
 local Acessorios = require(script.Parent:WaitForChild("Acessorios"))
+local Roupa = require(script.Parent:WaitForChild("Roupa"))
 local MusculosConfig = require(Shared:WaitForChild("MusculosConfig"))
 
 local Economia = {}
@@ -248,9 +249,16 @@ for _, item in Loja.ITENS do
 	CORES[item.id] = item.cor
 end
 
--- veste os acessórios equipados (de novo, do zero) no personagem de agora
+-- veste a tanga (ajustada ao corpo de agora) e os acessórios equipados (de novo, do zero) no personagem de agora
 function Economia.vestir(player: Player)
 	local personagem = player.Character
+	if personagem then
+		local estilo = player:GetAttribute("Roupa")
+		local ok, erro = pcall(Roupa.vestir, personagem, if typeof(estilo) == "string" then estilo else nil)
+		if not ok then
+			warn("[Roupa]", erro)
+		end
+	end
 	local perfil = Dados.obter(player)
 	if not personagem or not perfil then
 		return

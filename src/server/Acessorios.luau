@@ -156,6 +156,9 @@ local function superficie(personagem: Model, parte: BasePart, origem: Vector3, d
 	return d
 end
 
+-- (a tanga, src/server/Roupa.luau, mede o quadril e as coxas com ela)
+Acessorios.superficie = superficie
+
 -- ------------------------------------------------------------------ peças
 local function nova(pasta: Instance, presa: BasePart, cf: CFrame, tamanho: Vector3, cor: Color3, material: Enum.Material, forma: string?): Part
 	local p = Instance.new("Part")
