@@ -10,7 +10,9 @@ local Evento = {}
 Evento.NOME = "Espada na Areia"
 Evento.CICLO = 10 * 60 -- um evento a cada 10 minutos
 Evento.INSCRICAO = 60 -- segundos para entrar
-Evento.PREPARAR = 4 -- contagem 3, 2, 1 antes do GO
+-- a cutscene de abertura (src/client/Cutscene.luau, 16,8 s: luz divina, chegada, contato, céu fechando, trovões,
+-- câmera na frente) e depois a contagem 3, 2, 1 antes do GO
+Evento.PREPARAR = 20.5
 Evento.DURACAO = 60 -- segundos puxando
 Evento.RESULTADO = 10 -- segundos mostrando o pódio antes de voltar para a academia
 

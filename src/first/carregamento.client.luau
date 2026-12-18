@@ -14,6 +14,7 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local LIMITE = 120
+local ESPERA_LUZ = 4 -- segundos desenhando a academia por trás da tela antes de abrir (a luz se acomoda)
 local FONTE = Enum.Font.FredokaOne
 local OURO = Color3.fromRGB(226, 182, 74)
 local TERRACOTA = Color3.fromRGB(196, 104, 54)
@@ -249,8 +250,12 @@ end)
 if not ok then
 	warn("Carregamento: PreloadAsync falhou, seguindo assim mesmo")
 end
--- deixa a placa de vídeo desenhar alguns quadros (luzes, sombras e músculos já na tela) antes de abrir
-for _ = 1, 30 do
+-- deixa o motor calcular a iluminação em volta do personagem antes de abrir: a luz das tochas e lâmpadas e o
+-- ambiente quente aparecem aos poucos (no Studio, uns segundos) e, sem esperar, a academia surge cinza.
+-- shortcut: o motor não avisa quando a luz terminou; tempo fixo medido no Studio, aumentar se ainda aparecer cinza
+frase.Text = "Acendendo as tochas..."
+local inicioLuz = os.clock()
+while os.clock() - inicioLuz < ESPERA_LUZ and not fechado do
 	RunService.RenderStepped:Wait()
 end
 avancar(1)

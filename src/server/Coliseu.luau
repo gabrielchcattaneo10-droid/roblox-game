@@ -64,8 +64,12 @@ local function modelo(pai: Instance, nome: string): Model
 	return m
 end
 
--- bloco do segmento i entre d1 e d2, de y1 a y2 (alturas acima da areia)
+-- bloco do segmento i entre d1 e d2, de y1 a y2 (alturas acima da areia). Os segmentos vizinhos se sobrepõem
+-- nas pontas (para fechar a curva); nos ímpares o bloco é 0,03 maior em volta, senão as faces de cima, da frente
+-- e de trás dos dois ficam no mesmo plano na sobreposição e tremem quando a câmera mexe (z-fighting)
 local function bloco(pai: Instance, nome: string, i: number, d1: number, d2: number, y1: number, y2: number, cor: Color3, material: Enum.Material?, solida: boolean?): Part
+	local e = (i % 2) * 0.03
+	d1, d2, y1, y2 = d1 - e, d2 + e, y1 - e, y2 + e
 	local ref, comprimento = Forma.referencia(i, d1, d2)
 	return peca(pai, nome, Vector3.new(comprimento, y2 - y1, d2 - d1), ref * CFrame.new(0, (y1 + y2) / 2, 0), cor, material, solida)
 end
@@ -244,7 +248,7 @@ local function fachada(pai: Instance)
 			-- meia-coluna na ponta do segmento (mais grossa embaixo)
 			local grossura = 1.3 - andar * 0.2
 			cilindro(m, "Coluna", ANDAR - 1.4, grossura, ref * CFrame.new(comprimento / 2, y0 + (ANDAR - 1.4) / 2 + 0.2, fora + 0.1) * Pecas.VERTICAL, TRAVERTINO[3], M.Limestone)
-			bloco(m, "Cornija", i, d1 - 0.1, d2 + 0.6, y0 + ANDAR - 0.9, y0 + ANDAR, TRAVERTINO[3], M.Limestone)
+			bloco(m, "Cornija", i, d1 - 0.1, d2 + 0.6, y0 + ANDAR - 0.9, y0 + ANDAR + 0.07, TRAVERTINO[3], M.Limestone) -- (acima do topo do muro)
 		end
 		if andares == Forma.ANDARES then
 			local y0 = Forma.ANDARES * ANDAR
@@ -259,7 +263,7 @@ local function fachada(pai: Instance)
 		if Forma.desabados(i) == 0 then
 			local yG = Forma.TOPO_ARQUIBANCADA
 			local refG, compG = Forma.referencia(i, Forma.FACHADA - 1.6, Forma.FACHADA - 1)
-			bloco(m, "PisoGaleria", i, Forma.FACHADA - 2.3, Forma.FACHADA, yG - 0.4, yG, TRAVERTINO[2], M.Pavement)
+			bloco(m, "PisoGaleria", i, Forma.FACHADA - 2.3, Forma.FACHADA, yG - 0.4, yG + 0.07, TRAVERTINO[2], M.Pavement) -- (acima do último degrau)
 			coluna(m, refG * CFrame.new(compG / 2, yG, 0), 6.5, 0.7, MARMORE, M.Marble)
 			bloco(m, "Arquitrave", i, Forma.FACHADA - 2.4, Forma.FACHADA + 0.1, yG + 6.5, yG + 7.2, TRAVERTINO[3], M.Limestone)
 			bloco(m, "Telhado", i, Forma.FACHADA - 3, Forma.FACHADA + 0.2, yG + 7.2, yG + 7.6, TELHA, M.Slate)

@@ -5,7 +5,9 @@
 -- Para ficar leve: enfeite não colide, não recebe clique nem toque, e peça pequena não faz sombra (Pecas.enfeite).
 
 local GeometryService = game:GetService("GeometryService")
+local ServerStorage = game:GetService("ServerStorage")
 local Pecas = require(script.Parent:WaitForChild("Pecas"))
+local ArmaduraMalhas = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("ArmaduraMalhas"))
 
 local CHAO, W, D, ALTURA = Pecas.CHAO, Pecas.W, Pecas.D, Pecas.ALTURA
 local CORES = Pecas.CORES
@@ -250,7 +252,7 @@ local function mezanino(pai: Instance)
 	for k = 1, ESCADA.degraus do
 		local zc = z0 + (k - 0.5) * ESCADA.piso
 		caixa(m, "Degrau", Vector3.new(ESCADA.largura, k, ESCADA.piso), CFrame.new(ESCADA.x, CHAO + k / 2, zc), CORES.coluna, M.Marble, true)
-		caixa(m, "Quina", Vector3.new(ESCADA.largura, 0.08, 0.18), CFrame.new(ESCADA.x, CHAO + k + 0.02, zc - ESCADA.piso / 2 + 0.09), CORES.ouro, M.Metal)
+		caixa(m, "Quina", Vector3.new(ESCADA.largura + 0.04, 0.08, 0.18), CFrame.new(ESCADA.x, CHAO + k + 0.02, zc - ESCADA.piso / 2 + 0.07), CORES.ouro, M.Metal) -- (saindo um pouco do degrau)
 	end
 	local comprimento = ESCADA.degraus * ESCADA.piso
 	for _, lado in LADOS do
@@ -302,7 +304,7 @@ local function trofeu(pai: Instance, cf: CFrame, t: number, pose: string)
 	-- pedestal: dois blocos de mármore preto, friso e placa de ouro
 	caixa(m, "BaseTrofeu", Vector3.new(0.7, 0.22, 0.6) * t, cf * CFrame.new(0, 0.11 * t, 0), ESCURO, M.Marble)
 	caixa(m, "BaseTrofeu", Vector3.new(0.56, 0.2, 0.46) * t, cf * CFrame.new(0, 0.32 * t, 0), Color3.fromRGB(52, 46, 42), M.Marble)
-	ouro("Friso", Vector3.new(0.72, 0.03, 0.62), cf * CFrame.new(0, 0.22 * t, 0))
+	ouro("Friso", Vector3.new(0.76, 0.03, 0.66), cf * CFrame.new(0, 0.22 * t, 0))
 	ouro("Placa", Vector3.new(0.34, 0.1, 0.02), cf * CFrame.new(0, 0.32 * t, -0.235 * t))
 	-- a figura (pontos em t, a partir do topo do pedestal)
 	local base = cf * CFrame.new(0, 0.42 * t, 0)
@@ -462,13 +464,13 @@ function Ambiente.esteira(pai: Instance, nome: string, cf: CFrame, k: number): (
 	faixas.Name = "Faixas"
 	faixas.Parent = m
 	for f = 1, 8 do
-		caixa(faixas, "Faixa" .. f, Vector3.new(2.2, 0.01, 0.1), cf * CFrame.new(0, 0.605, 0.1 - 3.2 + (f - 0.5) * 0.8), Color3.fromRGB(48, 48, 48), M.Fabric)
+		caixa(faixas, "Faixa" .. f, Vector3.new(2.2, 0.02, 0.1), cf * CFrame.new(0, 0.62, 0.1 - 3.2 + (f - 0.5) * 0.8), Color3.fromRGB(48, 48, 48), M.Fabric)
 	end
 	cilindro(m, "Rolo", 3.02, 0.45, cf * CFrame.new(0, 0.35, 3.45), CORES.metal, M.Metal)
-	caixa(m, "Motor", Vector3.new(3, 0.8, 1.1), cf * CFrame.new(0, 0.5, -3.9), CORES.metal, M.Metal, true)
-	caixa(m, "FrisoMotor", Vector3.new(3.04, 0.1, 1.14), cf * CFrame.new(0, 0.75, -3.9), CORES.ouro, M.Metal)
+	caixa(m, "Motor", Vector3.new(3.06, 0.8, 1.1), cf * CFrame.new(0, 0.5, -3.9), CORES.metal, M.Metal, true) -- (mais largo que a base)
+	caixa(m, "FrisoMotor", Vector3.new(3.12, 0.1, 1.16), cf * CFrame.new(0, 0.75, -3.9), CORES.ouro, M.Metal)
 	for _, s in LADOS do
-		caixa(m, "Trilho", Vector3.new(0.32, 0.1, 6.6), cf * CFrame.new(s * 1.33, 0.58, 0.1), CORES.cromado, M.Metal)
+		caixa(m, "Trilho", Vector3.new(0.32, 0.1, 6.6), cf * CFrame.new(s * 1.36, 0.58, 0.1), CORES.cromado, M.Metal) -- (passa da base)
 		caixa(m, "Haste", Vector3.new(0.25, 3.9, 0.35), cf * CFrame.new(s * 1.3, 2.6, -3.7) * CFrame.Angles(math.rad(-8), 0, 0), CORES.metal, M.Metal, true)
 		cilindro(m, "Corrimao", 2.4, 0.2, cf * CFrame.new(s * 1.38, 3.9, -2.4) * CFrame.Angles(0, math.pi / 2, 0), CORES.cromado, M.Metal)
 		cilindro(m, "Manopla", 0.9, 0.27, cf * CFrame.new(s * 1.38, 3.9, -1.7) * CFrame.Angles(0, math.pi / 2, 0), ESCURO, M.Fabric)
@@ -485,25 +487,26 @@ function Ambiente.esteira(pai: Instance, nome: string, cf: CFrame, k: number): (
 end
 
 -- Tatame de academia: placas de borracha preta de 4x4 studs, as emendas um pouco mais claras e algumas
--- placas num tom levemente diferente (como as de verdade, que desbotam desiguais)
+-- placas num tom levemente diferente (como as de verdade, que desbotam desiguais). Cada camada fica pelo menos 0,02
+-- acima da de baixo: com menos que isso, de longe as duas tremem (z-fighting)
 local PLACA = 4
 local function tatame(pai: Instance, centro: Vector3, lx: number, lz: number)
 	local m = modelo(pai, "Tatame")
 	caixa(m, "PisoBorracha", Vector3.new(lx, 0.04, lz), CFrame.new(centro + Vector3.new(0, 0.02, 0)), CORES.borracha, M.Rubber)
 	local emenda = Color3.fromRGB(58, 58, 62)
 	for x = -lx / 2 + PLACA, lx / 2 - 0.1, PLACA do
-		caixa(m, "Emenda", Vector3.new(0.08, 0.01, lz), CFrame.new(centro + Vector3.new(x, 0.045, 0)), emenda, M.Rubber)
+		caixa(m, "Emenda", Vector3.new(0.08, 0.02, lz), CFrame.new(centro + Vector3.new(x, 0.09, 0)), emenda, M.Rubber)
 	end
 	for z = -lz / 2 + PLACA, lz / 2 - 0.1, PLACA do
-		caixa(m, "Emenda", Vector3.new(lx, 0.01, 0.08), CFrame.new(centro + Vector3.new(0, 0.045, z)), emenda, M.Rubber)
+		caixa(m, "Emenda", Vector3.new(lx, 0.02, 0.08), CFrame.new(centro + Vector3.new(0, 0.12, z)), emenda, M.Rubber)
 	end
 	-- umas placas mais gastas, espalhadas sem padrão
 	local aleatorio = Random.new(math.floor(centro.X * 7 + centro.Z))
 	local nx, nz = math.floor(lx / PLACA), math.floor(lz / PLACA)
 	for _ = 1, math.floor(nx * nz / 9) do
 		local i, k = aleatorio:NextInteger(0, nx - 1), aleatorio:NextInteger(0, nz - 1)
-		local p = centro + Vector3.new(-lx / 2 + (i + 0.5) * PLACA, 0.043, -lz / 2 + (k + 0.5) * PLACA)
-		caixa(m, "PlacaGasta", Vector3.new(PLACA - 0.1, 0.005, PLACA - 0.1), CFrame.new(p), Color3.fromRGB(40, 40, 44), M.Rubber)
+		local p = centro + Vector3.new(-lx / 2 + (i + 0.5) * PLACA, 0.06, -lz / 2 + (k + 0.5) * PLACA)
+		caixa(m, "PlacaGasta", Vector3.new(PLACA - 0.1, 0.02, PLACA - 0.1), CFrame.new(p), Color3.fromRGB(40, 40, 44), M.Rubber)
 	end
 end
 
@@ -765,7 +768,7 @@ local function caixasSalto(pai: Instance, cf: CFrame)
 		caixa(m, "Caixa", Vector3.new(2.5, altura, 2.2), cfCaixa, CORES.madeira, M.WoodPlanks, true)
 		for _, ex in LADOS do
 			for _, ez in LADOS do
-				caixa(m, "Canto", Vector3.new(0.14, altura + 0.02, 0.14), cfCaixa * CFrame.new(ex * 1.2, 0, ez * 1.05), CORES.madeiraEscura, M.Wood)
+				caixa(m, "Canto", Vector3.new(0.14, altura + 0.12, 0.14), cfCaixa * CFrame.new(ex * 1.2, 0, ez * 1.05), CORES.madeiraEscura, M.Wood)
 			end
 		end
 		caixa(m, "Topo", Vector3.new(2.3, 0.05, 2.0), cfCaixa * CFrame.new(0, altura / 2, 0), ESCURO, M.Rubber)
@@ -790,7 +793,7 @@ local COURO = Color3.fromRGB(92, 56, 32)
 local function espada(pai: Instance, cf: CFrame, comprimento: number)
 	local m = modelo(pai, "Espada")
 	caixa(m, "Lamina", Vector3.new(0.34, comprimento, 0.06), cf, ACO, M.Metal)
-	caixa(m, "Fio", Vector3.new(0.08, comprimento - 0.04, 0.08), cf, Color3.fromRGB(150, 152, 160), M.Metal) -- (mais curto: pontas iguais tremem)
+	caixa(m, "Fio", Vector3.new(0.08, comprimento - 0.04, 0.1), cf, Color3.fromRGB(150, 152, 160), M.Metal) -- (mais curto e mais grosso que a lâmina: faces iguais tremem)
 	caixa(m, "Ponta", Vector3.new(0.24, 0.24, 0.06), cf * CFrame.new(0, comprimento / 2, 0) * CFrame.Angles(0, 0, math.pi / 4), ACO, M.Metal)
 	caixa(m, "Guarda", Vector3.new(1, 0.16, 0.16), cf * CFrame.new(0, -comprimento / 2 - 0.08, 0), CORES.ouro, M.Metal)
 	caixa(m, "Cabo", Vector3.new(0.16, 0.8, 0.16), cf * CFrame.new(0, -comprimento / 2 - 0.56, 0), COURO, M.Leather)
@@ -819,14 +822,68 @@ local function lanca(pai: Instance, cf: CFrame, comprimento: number)
 	caixa(m, "Conteira", Vector3.new(0.2, 0.5, 0.2), cf * CFrame.new(0, 0.25, 0), BRONZE_ARMA, M.Metal)
 end
 
+-- Malhas esculpidas da armadura (tools/armadura/armadura.py -> assets/armadura.glb, importado em ServerStorage >
+-- ModelosArmadura): malha do .glb, nome da peça no jogo (armaduraDeus repinta pelo nome), cor e material.
+local MALHAS_ARMADURA: { { any } } = {
+	{ "Elmo", "Casco", BRONZE_ARMA, M.Metal },
+	{ "ElmoOuro", "Ornamento", CORES.ouro, M.Metal },
+	{ "Crista", "Crista", CRISTA, M.Fabric },
+	{ "Couraca", "Couraca", BRONZE_ARMA, M.Metal },
+	{ "CouracaOuro", "Ornamento", CORES.ouro, M.Metal },
+	{ "Ombreiras", "Ombreira", BRONZE_ARMA, M.Metal },
+	{ "OmbreirasOuro", "Ornamento", CORES.ouro, M.Metal },
+	{ "TiraVermelha", "Tira", CRISTA, M.Fabric },
+	{ "TiraCouro", "Tira", COURO, M.Leather },
+	{ "TiraOuro", "Ornamento", CORES.ouro, M.Metal },
+	{ "Grevas", "Greva", BRONZE_ARMA, M.Metal },
+	{ "GrevasOuro", "Ornamento", CORES.ouro, M.Metal },
+}
+
+-- a armadura esculpida no suporte (cf no chão); false se as malhas não foram importadas
+local avisouArmadura = false
+local function armaduraEsculpida(m: Model, cf: CFrame): boolean
+	local pasta = ServerStorage:FindFirstChild("ModelosArmadura")
+	local malhas: { MeshPart } = {}
+	for _, info in MALHAS_ARMADURA do
+		local malha = pasta and pasta:FindFirstChild(info[1], true)
+		if not (malha and malha:IsA("MeshPart")) then
+			if not avisouArmadura then
+				avisouArmadura = true
+				warn("[Ambiente] armadura esculpida: importe assets/armadura.glb em ServerStorage.ModelosArmadura (usando a de blocos)")
+			end
+			return false
+		end
+		table.insert(malhas, malha)
+	end
+	for i, info in MALHAS_ARMADURA do
+		local p = malhas[i]:Clone()
+		p.Name, p.Color, p.Material = info[2], info[3], info[4]
+		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch = true, false, false, false
+		-- o Import 3D gira as malhas 180° no Y: desfaz
+		p.CFrame = cf * CFrame.new(ArmaduraMalhas[info[1]].centro) * CFrame.Angles(0, math.pi, 0)
+		p.Parent = m
+	end
+	-- escuro por dentro do elmo, atrás dos olhos e da fenda (na armadura de deus, acende)
+	local elmo = cf * CFrame.new(0, 6.45, 0)
+	caixa(m, "Olhos", Vector3.new(0.6, 0.26, 0.05), elmo * CFrame.new(0, -0.14, -0.46), ESCURO)
+	caixa(m, "Boca", Vector3.new(0.24, 0.62, 0.05), elmo * CFrame.new(0, -0.6, -0.42), ESCURO)
+	return true
+end
+
 -- Armadura de hoplita num suporte de madeira: couraça de bronze com os músculos, saiote de tiras de couro,
--- elmo coríntio com crista vermelha, grevas, o escudo encostado de um lado e a lança do outro.
+-- elmo coríntio com crista vermelha, grevas, o escudo encostado de um lado e a lança do outro. Com as malhas
+-- importadas, a versão esculpida (referências do usuário: elmo com volutas, ombreiras em lâminas); sem, a de blocos.
 local function armadura(pai: Instance, cf: CFrame): Model
 	local m = modelo(pai, "Armadura")
 	caixa(m, "Base", Vector3.new(3.4, 0.6, 3), cf * CFrame.new(0, 0.3, 0), CORES.coluna, M.Marble, true)
 	caixa(m, "FrisoBase", Vector3.new(3.44, 0.1, 3.04), cf * CFrame.new(0, 0.62, 0), CORES.ouro, M.Metal)
 	caixa(m, "Poste", Vector3.new(0.35, 5.4, 0.35), cf * CFrame.new(0, 3.3, 0.2), CORES.madeiraEscura, M.Wood)
 	caixa(m, "Ombros", Vector3.new(2.6, 0.25, 0.3), cf * CFrame.new(0, 5.3, 0.2), CORES.madeiraEscura, M.Wood)
+	if armaduraEsculpida(m, cf) then
+		escudo(m, cf * CFrame.new(1.75, 1.9, -0.4) * CFrame.Angles(math.rad(-10), math.rad(-70), 0), 3.2)
+		lanca(m, cf * CFrame.new(-1.3, 0.62, 0.6) * CFrame.Angles(math.rad(-6), 0, math.rad(4)), 8.5)
+		return m
+	end
 	-- couraça: o peito, os peitorais, o abdômen em gomos e o umbigo
 	local peito = cf * CFrame.new(0, 4.35, 0)
 	caixa(m, "Couraca", Vector3.new(2.1, 2.1, 1.1), peito, BRONZE_ARMA, M.Metal)
@@ -1142,7 +1199,7 @@ local MINIATURAS: { (Instance, CFrame) -> () } = {
 	function(pai, cf) -- par de luvas
 		for _, l in LADOS do
 			caixa(pai, "Luva", Vector3.new(0.34, 0.42, 0.22), cf * CFrame.new(l * 0.22, 0.21, 0) * CFrame.Angles(0, 0, l * 0.12), Color3.fromRGB(170, 30, 34), M.Leather)
-			caixa(pai, "Punho", Vector3.new(0.36, 0.1, 0.24), cf * CFrame.new(l * 0.23, 0.06, 0), Color3.fromRGB(240, 236, 226), M.Fabric)
+			caixa(pai, "Punho", Vector3.new(0.38, 0.1, 0.27), cf * CFrame.new(l * 0.23, 0.06, 0), Color3.fromRGB(240, 236, 226), M.Fabric)
 		end
 	end,
 	function(pai, cf) -- pilha de toalhas

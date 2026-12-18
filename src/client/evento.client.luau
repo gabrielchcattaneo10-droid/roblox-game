@@ -23,6 +23,7 @@ local Forma = require(Shared:WaitForChild("ColiseuForma"))
 local Loja = require(Shared:WaitForChild("Loja"))
 local Estilo = require(script.Parent:WaitForChild("Estilo"))
 local Plateia = require(script.Parent:WaitForChild("Plateia"))
+local Cutscene = require(script.Parent:WaitForChild("Cutscene"))
 local COR = Estilo.COR
 local novo, canto, borda, rotulo, botao = Estilo.novo, Estilo.canto, Estilo.borda, Estilo.rotulo, Estilo.botao
 
@@ -38,7 +39,7 @@ local SOM_LAMINA = "rbxassetid://9113453966" -- lâmina raspando (a espada saind
 -- s = quanto a espada já subiu (0 a 1): agachado e inclinado no começo, quase em pé quando ela está saindo
 local AGACHA = { de = 44, ate = 20 } -- meia-dobra do joelho
 local INCLINA = { de = -30, ate = -10 } -- tronco para a frente
-local BRACO = { de = 26, ate = 58 } -- braços para a frente (as mãos sobem com a espada)
+local BRACO = { de = 50, ate = 64 } -- braços para a frente (as mãos sobem com a espada)
 local DENTRO = 42 -- mãos juntas na guarda
 local COTOVELO = 14
 local ABRE_PERNAS = 9
@@ -96,6 +97,11 @@ local barra = novo("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = C
 	canto(13),
 	novo("UIGradient", { Color = ColorSequence.new(Color3.fromRGB(255, 220, 120), Color3.fromRGB(230, 120, 40)) }),
 })
+-- depois da cutscene, com a câmera fixa: o chamado grande até o primeiro clique
+local chamado = rotulo({ Text = "CLIQUE PARA ERGUER A ESPADA", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -185), Size = UDim2.fromOffset(900, 70),
+	TextColor3 = COR.ouro, TextSize = 56, Visible = false, Parent = raiz })
+local escalaChamado = novo("UIScale", { Parent = chamado })
+local clicouNaPartida = false
 local dica = rotulo({ Text = "Clique ou toque rápido para puxar! (E)  Parou, ela afunda!", Position = UDim2.fromOffset(-40, 106), Size = UDim2.new(1, 80, 0, 30), TextSize = 22, Parent = baixo })
 
 -- placar da partida (direita)
@@ -200,6 +206,7 @@ local function pedirPuxar()
 		return
 	end
 	ultimoEnvio = agora
+	clicouNaPartida = true
 	acao:FireServer("puxar")
 end
 areaClique.Activated:Connect(pedirPuxar)
@@ -258,7 +265,11 @@ local function carregarColiseu()
 	end)
 	-- 3) os sons prontos e um tempinho para a tela desenhar tudo
 	pcall(function()
-		ContentProvider:PreloadAsync({ bipe, grito, lamina })
+		local lista: { Instance } = { bipe, grito, lamina }
+		for _, a in Cutscene.audios() do
+			table.insert(lista, a)
+		end
+		ContentProvider:PreloadAsync(lista)
 	end)
 	mostrar(1)
 	while os.clock() - inicio < 2.5 do
@@ -357,8 +368,10 @@ local function juntasDe(personagem: Model): { [string]: Junta }
 	return juntas
 end
 
+-- todas as juntas: as que a pose não mexe (cabeça, mãos) também ficam presas, senão a animação do Roblox (andar,
+-- pular, cair de quando ele entrou) continua mexendo nelas e a cabeça e as mãos tremem
 local JUNTAS_POSE = { "LowerTorso", "UpperTorso", "RightUpperArm", "LeftUpperArm", "RightLowerArm", "LeftLowerArm", "RightUpperLeg", "LeftUpperLeg",
-	"RightLowerLeg", "LeftLowerLeg", "RightFoot", "LeftFoot" }
+	"RightLowerLeg", "LeftLowerLeg", "RightFoot", "LeftFoot", "Head", "RightHand", "LeftHand" }
 
 local function por(e: Estado, parte: string, cf: CFrame)
 	local j = e.juntas[parte]
@@ -487,6 +500,10 @@ local function erguida(v: number): number
 end
 
 local function tremerCamera(forca: number)
+	if Cutscene.ativa() then
+		Cutscene.tremer(forca * 0.6)
+		return
+	end
 	local personagem = player.Character
 	local humanoid = personagem and personagem:FindFirstChildOfClass("Humanoid")
 	if not humanoid then
@@ -501,16 +518,55 @@ local function tremerCamera(forca: number)
 	end)
 end
 
+-- segundos desde o começo da fase "preparar" (a cutscene); fora dela, infinito (cutscene acabada)
+local function tempoCena(): number
+	local ate = Workspace:GetAttribute("EventoAte")
+	if Workspace:GetAttribute("EventoFase") ~= "preparar" or typeof(ate) ~= "number" then
+		return math.huge
+	end
+	return Config.PREPARAR - (ate - Workspace:GetServerTimeNow())
+end
+
+-- a pose da cutscene (andando, agachando, as mãos): mesmas juntas e sinais da pose de puxar
+local function porCena(e: Estado, p: Cutscene.Pose)
+	local humanoid = e.personagem:FindFirstChildOfClass("Humanoid")
+	local pernas = if humanoid then humanoid.HipHeight + 0.2 else 2
+	local a = math.rad(p.agacha)
+	-- a raiz fica no lugar (servidor); o corpo é que vem de trás pela junta da raiz (atrás = +Z da raiz)
+	por(e, "LowerTorso", CFrame.new(0, -pernas * (1 - math.cos(a)) + p.balanco, p.atras))
+	por(e, "UpperTorso", CFrame.Angles(math.rad(p.inclina), 0, 0))
+	por(e, "Head", CFrame.Angles(math.rad(p.cabeca), 0, 0))
+	por(e, "RightHand", CFrame.identity)
+	por(e, "LeftHand", CFrame.identity)
+	for i, lado in { "Right", "Left" } do
+		local sinal = if lado == "Right" then 1 else -1
+		por(e, lado .. "UpperLeg", CFrame.Angles(a + math.rad(p.coxa[i]), 0, math.rad(sinal * p.abre)))
+		por(e, lado .. "LowerLeg", CFrame.Angles(-2 * a - math.rad(p.joelho[i]), 0, 0))
+		por(e, lado .. "Foot", CFrame.Angles(a + math.rad(p.joelho[i] * 0.5 - p.coxa[i] * 0.3), 0, 0))
+		por(e, lado .. "UpperArm", CFrame.Angles(math.rad(p.braco[i]), 0, math.rad(-sinal * p.dentro[i])))
+		por(e, lado .. "LowerArm", CFrame.Angles(math.rad(p.cotovelo[i]), 0, 0))
+	end
+end
+
 -- juntas: depois da animação do Roblox (que roda antes) e antes da física
 RunService.PreSimulation:Connect(function(dt: number)
 	local fase = Workspace:GetAttribute("EventoFase")
 	local agora = os.clock()
+	local poseCena = Cutscene.pose(tempoCena())
 	for _, outro in Players:GetPlayers() do
 		local ativo = outro:GetAttribute("EventoLugar") ~= nil and (fase == "preparar" or fase == "jogo")
 		local e = if ativo then estadoDe(outro) else nil
 		if not e then
 			if estados[outro] then
 				soltarEstado(outro)
+			end
+			continue
+		end
+		if poseCena then
+			porCena(e, poseCena)
+			local poeira = e.poeira
+			if poeira then
+				poeira.Rate = 0
 			end
 			continue
 		end
@@ -578,8 +634,12 @@ RunService.PreSimulation:Connect(function(dt: number)
 		local humanoid = e.personagem:FindFirstChildOfClass("Humanoid")
 		local pernas = if humanoid then humanoid.HipHeight + 0.2 else 2
 		local a = math.rad(agacha)
-		por(e, "LowerTorso", CFrame.new(0, -pernas * (1 - math.cos(a)), 0))
+		-- inclinado para a frente: o corpo vai junto (some quando ele fica em pé com a espada no alto)
+		por(e, "LowerTorso", CFrame.new(0, -pernas * (1 - math.cos(a)), -Cutscene.AVANCA * (1 - w)))
 		por(e, "UpperTorso", CFrame.Angles(math.rad(inclina), 0, 0))
+		por(e, "Head", CFrame.identity)
+		por(e, "RightHand", CFrame.identity)
+		por(e, "LeftHand", CFrame.identity)
 		for _, lado in { "Right", "Left" } do
 			local sinal = if lado == "Right" then 1 else -1
 			por(e, lado .. "UpperLeg", CFrame.Angles(a, 0, math.rad(sinal * ABRE_PERNAS)))
@@ -594,7 +654,12 @@ end)
 -- a espada vai para as mãos (depois da física, com as mãos já no lugar)
 RunService.PreRender:Connect(function()
 	local agora = os.clock()
+	-- na cutscene a espada fica cravada até a segunda mão encostar, e então vai junto com as mãos (sem pulo)
+	local nasMaos = Cutscene.espadaNasMaos(tempoCena())
 	for _, e in estados do
+		if nasMaos <= 0 then
+			continue
+		end
 		local direita = e.personagem:FindFirstChild("RightHand")
 		local esquerda = e.personagem:FindFirstChild("LeftHand")
 		local raizParte = e.personagem:FindFirstChild("HumanoidRootPart")
@@ -609,7 +674,7 @@ RunService.PreRender:Connect(function()
 		local balanca = e.treme * math.sin(agora * 40) * 0.05
 		local cf = CFrame.new(mao) * giro * CFrame.Angles(vira, 0, balanca) * CFrame.new(0, -0.25, 0)
 		for _, item in e.pecas do
-			item.parte.CFrame = cf * item.offset
+			item.parte.CFrame = if nasMaos < 1 then item.original:Lerp(cf * item.offset, nasMaos) else cf * item.offset
 		end
 	end
 end)
@@ -640,7 +705,7 @@ local numeroAnterior = -1
 local goAte = 0
 local noEventoAntes = false
 
-RunService.PreRender:Connect(function()
+RunService.PreRender:Connect(function(dt: number)
 	local noEvento = player:GetAttribute("NoEvento") == true
 	local fase = Workspace:GetAttribute("EventoFase") :: string?
 	local ate = Workspace:GetAttribute("EventoAte")
@@ -660,6 +725,36 @@ RunService.PreRender:Connect(function()
 	end
 	noEventoAntes = noEvento
 
+	-- cutscene: liga no começo do "preparar" (só para quem tem lugar) e a câmera fica fixa na frente até o fim da partida
+	local tCena = tempoCena()
+	local lugar = player:GetAttribute("EventoLugar")
+	if noEvento and fase == "preparar" and typeof(lugar) == "Vector3" and not Cutscene.ativa() then
+		-- o lugar do jogador: 2,4 studs da espada, para fora da arena, olhando para ela (como Coliseu.lugar)
+		local fora = ((lugar - Forma.CENTRO) * Vector3.new(1, 0, 1)).Unit
+		local onde = lugar + fora * 2.4
+		Cutscene.iniciar(CFrame.lookAt(onde, onde - fora), lugar, {
+			contato = function()
+				Plateia.animo(0.2)
+			end,
+			trovao = function()
+				Plateia.explosao("vibra", 1.2)
+			end,
+			desafio = function()
+				Plateia.animo(0.9)
+			end,
+		})
+	elseif Cutscene.ativa() and (not noEvento or (fase ~= "preparar" and fase ~= "jogo") or typeof(lugar) ~= "Vector3") then
+		Cutscene.parar()
+	end
+	if Cutscene.ativa() then
+		local eu = estados[player]
+		-- abre já no ponto (a espada passa pelo alto em ~0,25 s) e fecha depois de cravar
+		local v = if eu then (os.clock() - eu.puxou) / Config.TEMPO_VITORIA else -1
+		Cutscene.abrir(if v >= 0 and v < CRAVA_ATE + 0.05 then 1 else 0)
+		Cutscene.quadro(if tCena == math.huge then Config.PREPARAR else tCena, dt)
+	end
+	local naCena = Cutscene.ativa() and tCena < Cutscene.T.FIM
+
 	-- ânimo da plateia por fase
 	if fase == "inscricao" then
 		Plateia.animo(0.35)
@@ -672,7 +767,7 @@ RunService.PreRender:Connect(function()
 	-- contagem: 3, 2, 1 com bipe; GO! com a plateia explodindo e o grito de guerra
 	if noEvento and fase == "preparar" then
 		local n = math.clamp(math.ceil(resta), 1, 3)
-		if resta > 3.2 then
+		if resta > 3.2 or naCena then
 			n = 0
 		end
 		if n ~= numeroAnterior and n > 0 then
@@ -685,6 +780,8 @@ RunService.PreRender:Connect(function()
 		end
 	end
 	if noEvento and fase == "jogo" and faseAnterior == "preparar" then
+		clicouNaPartida = false
+		Cutscene.comecouPartida()
 		goAte = os.clock() + 1.3
 		pulsar("GO!", Color3.fromRGB(120, 255, 120))
 		tocar(grito)
@@ -696,7 +793,7 @@ RunService.PreRender:Connect(function()
 	end
 	faseAnterior = fase
 	local mostrandoGo = os.clock() < goAte
-	contagem.Visible = noEvento and (fase == "preparar" or mostrandoGo)
+	contagem.Visible = noEvento and ((fase == "preparar" and not naCena) or mostrandoGo)
 	if mostrandoGo and goAte - os.clock() < 0.4 then
 		contagem.TextTransparency = 1 - (goAte - os.clock()) / 0.4
 	end
@@ -706,7 +803,7 @@ RunService.PreRender:Connect(function()
 		return
 	end
 	tituloFase.Text = NOMES_FASE[fase or ""] or ""
-	topo.Visible = noEvento
+	topo.Visible = noEvento and not naCena
 	if fase == "inscricao" then
 		textoTempo.Text = "Começa em " .. formatarTempo(resta)
 		textoTempo.TextColor3 = COR.texto
@@ -720,7 +817,11 @@ RunService.PreRender:Connect(function()
 	local jogando = noEvento and fase == "jogo"
 	areaClique.Visible = jogando
 	baixo.Visible = jogando
-	placar.Visible = noEvento and (fase == "jogo" or fase == "preparar")
+	placar.Visible = noEvento and (fase == "jogo" or (fase == "preparar" and not naCena))
+	chamado.Visible = jogando and not clicouNaPartida
+	if chamado.Visible then
+		escalaChamado.Scale = 1 + 0.06 * math.sin(os.clock() * 6)
+	end
 	local pontos = player:GetAttribute("EventoPontos")
 	pontos = if typeof(pontos) == "number" then pontos else 0
 	if pontos ~= pontosMostrados then
