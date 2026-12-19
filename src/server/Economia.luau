@@ -244,11 +244,6 @@ function Economia.aoRepetir(player: Player, exercicio: string)
 end
 
 -- ACESSÓRIOS: montados e medidos no corpo de agora por src/server/Acessorios.luau
-local CORES: { [string]: Color3 } = {}
-for _, item in Loja.ITENS do
-	CORES[item.id] = item.cor
-end
-
 -- veste a tanga (ajustada ao corpo de agora) e os acessórios equipados (de novo, do zero) no personagem de agora
 function Economia.vestir(player: Player)
 	local personagem = player.Character
@@ -269,7 +264,7 @@ function Economia.vestir(player: Player)
 			table.insert(ids, id)
 		end
 	end
-	Acessorios.vestir(personagem, ids, CORES)
+	Acessorios.vestir(personagem, ids)
 end
 
 -- os músculos mudaram de tamanho: veste de novo quando o crescimento (animado) terminar, no máximo um por vez

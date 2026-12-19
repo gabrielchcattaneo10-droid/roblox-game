@@ -43,25 +43,37 @@ Loja.ITENS = {
 	{ id = "SupinoOuro", nome = "Supino de ouro", categoria = "Buffs", preco = 1000000, robux = 500, passe = 2117486646, icone = "🏆",
 		cor = Color3.fromRGB(240, 196, 70), descricao = "Libera o supino do pedestal: a força que você ganha nele é dobrada." },
 	-- acessórios (loja do Marquinho)
-	{ id = "FaixaCabeca", nome = "Faixa de cabeça", categoria = "Acessórios", lugar = "Cabeca", preco = 8000, regen = 0.5, estamina = 10, icone = "🎽",
-		cor = Color3.fromRGB(200, 36, 40), descricao = "Faixa de atleta com listras brancas, amarrada atrás." },
-	{ id = "Munhequeiras", nome = "Munhequeiras", categoria = "Acessórios", lugar = "Pulsos", preco = 20000, regen = 0.5, estamina = 10, forca = 2, icone = "🤜",
-		cor = Color3.fromRGB(28, 28, 32), descricao = "Firmam o pulso nos supinos e desenvolvimentos." },
-	{ id = "Bandagens", nome = "Bandagens nas mãos", categoria = "Acessórios", lugar = "Maos", preco = 35000, regen = 1, estamina = 15, forca = 3, icone = "🩹",
-		cor = Color3.fromRGB(240, 236, 226), descricao = "Fita de lutador enrolada nos nós dos dedos." },
-	{ id = "Toalha", nome = "Toalha no ombro", categoria = "Acessórios", lugar = "Ombro", preco = 50000, regen = 1.5, estamina = 20, icone = "🧺",
-		cor = Color3.fromRGB(240, 236, 226), descricao = "A toalha de linho da academia, com as listras da casa." },
-	{ id = "Joelheiras", nome = "Joelheiras", categoria = "Acessórios", lugar = "Joelhos", preco = 80000, regen = 1, estamina = 25, forca = 4, icone = "🦵",
-		cor = Color3.fromRGB(30, 30, 36), descricao = "Joelheiras de neoprene para agachar pesado." },
-	{ id = "CintoCouro", nome = "Cinto de levantamento", categoria = "Acessórios", lugar = "Cintura", preco = 150000, regen = 2, estamina = 35, forca = 6, icone = "🥋",
-		cor = Color3.fromRGB(110, 62, 34), descricao = "Cinto largo de couro com fivela de ouro." },
-	{ id = "CoroaLouros", nome = "Coroa de louros", categoria = "Acessórios", lugar = "Cabeca", preco = 400000, regen = 3, estamina = 60, forca = 8, icone = "🌿",
-		cor = Color3.fromRGB(214, 170, 60), descricao = "A coroa de ouro dos campeões de Olímpia." },
+	{ id = "SandaliasHermes", nome = "Sandálias de Hermes", categoria = "Acessórios", lugar = "Pes", preco = 20000, regen = 2, estamina = 25, forca = 3, icone = "👡",
+		cor = Color3.fromRGB(176, 122, 62), descricao = "Couro trançado até a canela, grega de ouro e as asas do mensageiro dos deuses." },
+	{ id = "ColarHercules", nome = "Colar de Hércules", categoria = "Acessórios", lugar = "Pescoco", preco = 60000, regen = 2, estamina = 35, forca = 5, icone = "📿",
+		cor = Color3.fromRGB(226, 182, 74), descricao = "Medalhão de ouro vazado com o busto do herói, na corrente de elos." },
+	{ id = "Elmo", nome = "Elmo espartano", categoria = "Acessórios", lugar = "Cabeca", preco = 200000, regen = 2, estamina = 45, forca = 7, icone = "⚔️",
+		cor = Color3.fromRGB(84, 90, 104), descricao = "Aço escuro de guerra com a crina preta. Cobre a cabeça toda." },
+	{ id = "MantoLeao", nome = "Manto do Leão de Nemeia", categoria = "Acessórios", lugar = "Costas", preco = 400000, regen = 3, estamina = 60, forca = 8, icone = "🦁",
+		cor = Color3.fromRGB(204, 142, 66), descricao = "A pele do leão que Hércules venceu: a cabeça de capuz e a capa de pelo." },
 } :: { Item }
 
 Loja.POR_ID = {} :: { [string]: Item }
 for _, item in Loja.ITENS do
 	Loja.POR_ID[item.id] = item
+end
+
+-- acessórios que saíram de linha (id = preço do nível 1): quem tinha recebe de volta tudo o que pagou, com os
+-- níveis (src/server/Dados.luau, ao carregar)
+Loja.ANTIGOS = { FaixaCabeca = 8000, Munhequeiras = 20000, Bandagens = 35000, Toalha = 50000, Joelheiras = 80000, CintoCouro = 150000, CoroaLouros = 400000 } :: { [string]: number }
+
+-- tira os antigos de "itens" e devolve quanto foi pago neles
+function Loja.reembolso(itens: { [string]: boolean }, niveis: { [string]: number }): number
+	local total = 0
+	for id, preco in Loja.ANTIGOS do
+		if itens[id] then
+			for n = 1, niveis[id] or 1 do
+				total += preco * Loja.MULTIPLICADOR_NIVEL[n]
+			end
+			itens[id], niveis[id] = nil, nil
+		end
+	end
+	return total
 end
 
 -- preço para chegar ao nível "nivel" (1 = comprar)
@@ -103,6 +115,10 @@ function Loja.formatar(valor: number): string
 end
 
 assert(Loja.formatar(1000000) == "1.000.000" and Loja.formatar(950) == "950", "Loja: formatar dinheiro")
-assert(Loja.precoNivel(Loja.POR_ID.FaixaCabeca, 3) == 96000 and select(3, Loja.bonus(Loja.POR_ID.CintoCouro, 5)) == 30, "Loja: níveis")
+assert(Loja.precoNivel(Loja.POR_ID.SandaliasHermes, 3) == 240000 and select(3, Loja.bonus(Loja.POR_ID.Elmo, 5)) == 35, "Loja: níveis")
+do
+	local itens, niveis = { Toalha = true, FaixaCabeca = true, Elmo = true }, { Toalha = 2 }
+	assert(Loja.reembolso(itens, niveis) == 258000 and itens.Elmo and not itens.Toalha and Loja.reembolso(itens, niveis) == 0, "Loja: reembolso")
+end
 
 return Loja

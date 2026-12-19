@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Musculos = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Musculos"))
+local Loja = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Loja"))
 local Classes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Classes"))
 
 local Dados = {}
@@ -137,6 +138,8 @@ local function sanear(dado: any): Perfil
 			end
 		end
 	end
+	-- acessórios que saíram da loja viram dinheiro (os equipados e ocultos deles caem logo abaixo)
+	perfil.dinheiro += Loja.reembolso(perfil.itens, perfil.niveis)
 	if type(dado.diarias) == "table" and valido(dado.diarias.dia) and type(dado.diarias.feitas) == "table" then
 		local feitas = {}
 		for i = 1, 4 do
