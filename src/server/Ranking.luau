@@ -1,6 +1,6 @@
 --!strict
 -- RANKING DE FORÇA: os jogadores mais fortes (força total = soma da força de todos os músculos, a mesma conta do
--- cartão "Força total" da tela) escritos no pergaminho do mezanino ("PergaminhoRanking", src/server/Ambiente.luau).
+-- cartão "Força total" da tela) escritos no pergaminho do vestíbulo ("PergaminhoRanking", src/server/Ambiente.luau).
 -- A força de cada jogador vai para um OrderedDataStore com a chave = UserId (só o servidor escreve). O pergaminho
 -- junta o que está salvo com quem está no servidor agora (o valor ao vivo vale mais) e se atualiza sozinho.
 -- Sem DataStore (Studio sem acesso à API) o ranking mostra só quem está no servidor.

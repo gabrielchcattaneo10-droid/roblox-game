@@ -498,7 +498,7 @@ local gradeInv = novo("ScrollingFrame", { Size = UDim2.fromScale(1, 1), Backgrou
 	ScrollBarImageColor3 = COR.ouro, AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(), Parent = corpoInv }, {
 	novo("UIGridLayout", { CellSize = UDim2.fromOffset(218, 210), CellPadding = UDim2.fromOffset(10, 10), SortOrder = Enum.SortOrder.LayoutOrder }),
 })
-local vazioInv = rotulo({ Text = "Nada aqui ainda.\nAcessórios: loja do Marquinho, embaixo do mezanino.\nBuffs: 🛒 Loja.", Size = UDim2.new(1, 0, 0, 80), Position = UDim2.new(0, 0, 0.4, 0),
+local vazioInv = rotulo({ Text = "Nada aqui ainda.\nAcessórios: loja do Marquinho, na Câmara das Relíquias.\nBuffs: 🛒 Loja.", Size = UDim2.new(1, 0, 0, 80), Position = UDim2.new(0, 0, 0.4, 0),
 	TextColor3 = COR.apagado, TextSize = 24, Parent = corpoInv })
 
 local function montarInventario()
@@ -569,7 +569,7 @@ local PAGINAS_TUTORIAL = {
 	{ "🏋️ Treinando", "Chegue perto de um aparelho e aperte E. No aparelho, clique (ou toque na tela) para cada repetição e aperte Espaço para sair. Peso pesado, sem passar do seu limite, dá mais força." },
 	{ "❤️ Estamina", "Cada repetição gasta estamina. Pare um pouco para recuperar, ou corra na esteira: correr também aumenta a sua estamina máxima." },
 	{ "📜 Missões", "O painel da direita tem as missões rápidas: trocam a cada 10 minutos. Aqui na recepção ficam as missões diárias: só suas, bem mais difíceis e com prêmios enormes. Trocam todo dia." },
-	{ "🛒 Lojas", "Na 🛒 Loja do menu ficam os buffs para sempre: força em dobro, estamina em dobro e a classe Zeus. Os acessórios ficam na loja do Marquinho, embaixo do mezanino perto da escada: cada um tem 5 níveis." },
+	{ "🛒 Lojas", "Na 🛒 Loja do menu ficam os buffs para sempre: força em dobro, estamina em dobro e a classe Zeus. Os acessórios ficam na loja do Marquinho, na Câmara das Relíquias (a cúpula dourada, a leste do salão): cada um tem 5 níveis." },
 	{ "🎲 Classes e ⚔️ Evento", "No menu Classe você sorteia classes com bônus de força e estamina. E no coliseu acontece o evento Espada na Areia, com prêmios em dinheiro." },
 }
 local corpoRec = janela("Recepcao", "RECEPÇÃO", "🛎️", Color3.fromRGB(200, 120, 160), Vector2.new(620, 440))

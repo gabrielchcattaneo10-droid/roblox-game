@@ -362,7 +362,7 @@ Dados.aoCarregar(function(player: Player, perfil: Dados.Perfil)
 end)
 
 Dados.iniciar()
-require(pasta:WaitForChild("Ranking")).iniciar() -- pergaminho dos mais fortes no mezanino
+require(pasta:WaitForChild("Ranking")).iniciar() -- pergaminho dos mais fortes no vestíbulo
 require(pasta:WaitForChild("Evento")).iniciar() -- evento "Espada na Areia" no coliseu
 require(pasta:WaitForChild("Classes")).iniciar() -- classes sorteadas no reroll (buff no tamanho dos músculos)
 

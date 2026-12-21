@@ -3,7 +3,7 @@
 -- Duas lojas:
 --   * Loja (menu e recepção): "Buffs" para sempre: força em dobro, estamina em dobro, classe Zeus e o supino de
 --     ouro. Caros, em dinheiro do jogo (o supino também tem Robux).
---   * Loja do Marquinho (embaixo do mezanino, só lá): os acessórios. Cada um tem 5 níveis; o bônus cresce com o
+--   * Loja do Marquinho (na Câmara das Relíquias, só lá): os acessórios. Cada um tem 5 níveis; o bônus cresce com o
 --     nível (nível x o bônus base) e evoluir fica bem mais caro a cada nível (Loja.precoNivel).
 -- Itens de Robux têm "robux" e o id do Game Pass ("passe"); a compra é sempre pelo MarketplaceService
 -- (src/server/Economia.luau).

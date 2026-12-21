@@ -28,10 +28,17 @@ Edite os arquivos em `src/` no seu editor: o Studio atualiza sozinho enquanto o 
 
 ## O jogo: Academia
 
-- `src/server/Academia.luau` → constrói a sala e os aparelhos (aparece quando você aperta **Play**)
-- `src/server/Ambiente.luau` → decoração: jardim com a oliveira, escada e mezanino, recepção, esteiras, pedestal do supino de ouro, enfeites
-- `src/server/Pecas.luau` → medidas da sala (`W`, `D`, `ALTURA`), cores e as funções que criam as peças
+- `src/server/Templo.luau` → a arquitetura do mapa: monte, esplanada, escadaria, salão, pátio, câmara, mirante, via sacra e a luz
+- `src/server/Decoracao.luau` → estátuas, relevo do frontão, fontes, canteiros, bandeiras e relíquias (só cenário). As esculturas
+  vêm de `assets/templo.glb` (gerado por `tools/templo/exportar.py`): Import 3D em `ServerStorage > ModelosTemplo`. Sem elas
+  aparecem urnas no lugar e um aviso no console
+- `src/server/Atmosfera.luau` → nuvens do céu, mar de nuvens no vale, água das fontes e brilhos no ar (efeitos sem laço)
+- `src/server/Academia.luau` → constrói os aparelhos e diz onde cada um fica (aparece quando você aperta **Play**)
+- `src/server/Ambiente.luau` → decoração: jardim com a oliveira, ranking, loja do Marquinho, recepção, esteiras, pedestal do supino de ouro, enfeites
+- `src/server/Pecas.luau` → medidas do salão (`W`, `D`, `ALTURA`) e as alturas do piso (`CHAO`, `BAIXO`), cores e as funções que criam as peças
 - `src/client/folhas.client.luau` → folhas caindo da oliveira (só na tela de cada jogador)
+- `src/client/ambiente.client.luau` → sons de vento, pássaros e água, bandeiras balançando e as pombas (só na tela de cada jogador)
+- `src/client/longe.client.luau` → esconde de longe o que não dá para ver (músculos miúdos, barra e cinto da tanga, enfeites): alivia servidor cheio e celular
 - `src/server/Corpo.luau` → todo jogador nasce com o avatar padrão do Roblox; cria, prende e faz crescer as peças de músculo
 - `src/shared/MusculosConfig.luau` → **configuração dos músculos**: grupos, peças, onde prendem, tamanho, escala mín/máx, MeshId/TextureID
 - `src/server/Dados.luau` → salva o progresso de cada jogador
@@ -105,19 +112,18 @@ da força, mais lenta e tremida fica a repetição (com metade da força é quas
 `src/shared/Pesos.luau`; o servidor confere tudo (`src/server/Barra.luau`).
 (`src/server/Barra.luau`, `src/client/barra.client.luau`; tempos em `src/shared/TemposBarra.luau`).
 
-A academia é um ginásio da Grécia antiga (`src/server/Academia.luau`; o tamanho da sala são `W`, `D` e `ALTURA` em
-`src/server/Pecas.luau`): mármore, colunas, pórtico, tochas e luz de fim de tarde, com os cantos do fundo
-chanfrados e um nicho redondo no meio do fundo. Como está montada (a entrada fica em +Z):
+O mapa é o **Templo do Olimpo**, um complexo grego no alto de um monte (`src/server/Templo.luau`; a planta com as
+medidas está no começo do arquivo). O norte é -Z e todos os aparelhos olham para lá:
 
-- **Fundo** (de frente para os espelhos): 3 agachamentos, 3 supinos, 2 roscas com barra e 2 Scott; no nicho, o
-  **supino de ouro** num pedestal (barra e anilhas douradas com brilhinhos, holofote, tapete vermelho)
-- **Direita**: duas fileiras com as 6 máquinas de pilha (puxada, desenvolvimento, tríceps, flexora, abdominal,
-  panturrilha); mais à frente, 14 esteiras e a recepção (vazia) perto da porta
-- **Esquerda**: rack de halteres, banco ajustável, árvores de anilhas, kettlebells; na frente, a escada para o
-  mezanino (livre), com armários e toalhas embaixo
-- **Meio**: jardim com a oliveira embaixo da abertura do teto (as folhas caem) e o cantinho do alongamento
-- **Espaços livres** para aparelhos novos: as molduras de terracota no chão (dois à esquerda do jardim e um à
-  direita) e o mezanino
+- **Esplanada** (sul, mais baixa): onde se nasce, de frente para a escadaria; atrás, a **via sacra** até o Coliseu
+- **Vestíbulo**: recepção de um lado, o pergaminho do ranking do outro
+- **Salão**: a nave com o tapete até o **supino de ouro** na abside; ala oeste com os pesos livres (agachamentos,
+  desenvolvimento, supinos, roscas, Scott, halteres e bancos) e ala leste com as máquinas de pilha e as remadas
+- **Pátio dos Deuses** (oeste, a céu aberto): oliveira, Pensador, levantamento terra, arremesso e abdominal
+- **Câmara das Relíquias** (leste, a cúpula dourada): a loja do Marquinho
+- **Mirante** (norte): as 14 esteiras
+
+O mapa antigo está guardado na tag `mapa-antigo` do git.
 
 **Máquinas de pilha** são montadas como as de verdade: a torre (colunas, cabeçote, guias e a pilha) é igual em
 todas; o cabo sai da placa de cima, passa pelas polias do cabeçote e vai até a peça que anda (o cabo da pilha

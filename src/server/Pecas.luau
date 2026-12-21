@@ -4,11 +4,12 @@
 
 local Pecas = {}
 
-Pecas.CHAO = 1 -- altura do piso
-Pecas.ALTURA = 26 -- do piso até o teto
--- Tamanho da sala (metade da largura em X e metade do fundo em Z, de parede a parede): tudo da sala segue daqui
-Pecas.W = 130
-Pecas.D = 95
+Pecas.CHAO = 1 -- altura do piso do templo
+Pecas.BAIXO = -15 -- altura do piso da esplanada, da via sacra e da arena do Coliseu
+Pecas.ALTURA = 28 -- do piso até o teto das alas do salão
+-- Tamanho do salão (metade da largura em X e metade do fundo em Z, de parede a parede): a planta toda está em Templo
+Pecas.W = 80
+Pecas.D = 115
 
 Pecas.CORES = {
 	piso = Color3.fromRGB(232, 224, 208), -- mármore claro
@@ -69,7 +70,11 @@ function Pecas.cunha(props: { [string]: any }, pai: Instance): WedgePart
 end
 
 -- Luminária de bronze pendurada no teto, com a luz para baixo. Sem sombra: são muitas e sombra de luz pesa.
+-- Só nas alas do salão: ao ar livre (pátio, mirante) não há teto onde pendurar.
 function Pecas.luminaria(pai: Instance, posicao: Vector3, alcance: number?)
+	if math.abs(posicao.X) > Pecas.W or math.abs(posicao.Z) > Pecas.D then
+		return
+	end
 	local yTeto = Pecas.CHAO + Pecas.ALTURA
 	local cores = Pecas.CORES
 	Pecas.enfeite({ Name = "Corrente", Size = Vector3.new(0.12, yTeto - posicao.Y, 0.12), CFrame = CFrame.new(posicao.X, (yTeto + posicao.Y) / 2, posicao.Z), Color = cores.metal, Material = Enum.Material.Metal }, pai)

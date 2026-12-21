@@ -1,0 +1,37 @@
+--!strict
+-- GERADO por tools/templo/exportar.py (não edite à mão: mude lá e gere de novo).
+-- Estátuas e relíquias do templo (Import 3D de assets/templo.glb em ServerStorage > ModelosTemplo): centro no
+-- espaço da peça (chão, meio da base; a frente é -Z) e tamanho de cada malha, em studs.
+return {
+	AnforaBarro = { centro = Vector3.new(0.000, 1.760, 0.000), tamanho = Vector3.new(2.374, 3.520, 2.200) },
+	AnforaEscuro = { centro = Vector3.new(0.002, 1.760, -0.002), tamanho = Vector3.new(2.251, 3.590, 2.253) },
+	Atena = { centro = Vector3.new(0.342, 5.337, -0.433), tamanho = Vector3.new(5.485, 10.674, 3.867) },
+	AtenaOuro = { centro = Vector3.new(-0.405, 7.611, -0.659), tamanho = Vector3.new(7.093, 14.645, 3.202) },
+	AtenaRosto = { centro = Vector3.new(0.072, 9.839, -0.171), tamanho = Vector3.new(1.613, 2.118, 1.671) },
+	Atlas = { centro = Vector3.new(0.001, 4.885, -0.589), tamanho = Vector3.new(5.180, 9.770, 6.431) },
+	AtlasOuro = { centro = Vector3.new(0.000, 8.846, -0.869), tamanho = Vector3.new(3.937, 3.782, 3.935) },
+	AtlasRosto = { centro = Vector3.new(0.092, 6.548, -2.158), tamanho = Vector3.new(1.527, 2.265, 1.726) },
+	BauMadeira = { centro = Vector3.new(-0.008, 1.982, 0.336), tamanho = Vector3.new(3.624, 3.763, 2.973) },
+	BauOuro = { centro = Vector3.new(-0.000, 1.957, 0.285), tamanho = Vector3.new(3.921, 3.815, 3.170) },
+	CornucopiaOuro = { centro = Vector3.new(0.316, 1.213, 0.001), tamanho = Vector3.new(4.537, 2.386, 2.101) },
+	CorujaOuro = { centro = Vector3.new(-0.001, 1.792, 0.174), tamanho = Vector3.new(2.737, 3.608, 2.394) },
+	Discobolo = { centro = Vector3.new(1.166, 4.459, -0.971), tamanho = Vector3.new(6.354, 9.194, 5.916) },
+	DiscoboloOuro = { centro = Vector3.new(3.093, 8.407, -0.595), tamanho = Vector3.new(3.900, 2.559, 6.165) },
+	DiscoboloRosto = { centro = Vector3.new(1.752, 7.536, -2.674), tamanho = Vector3.new(1.711, 1.493, 1.875) },
+	Hercules = { centro = Vector3.new(0.527, 4.782, -0.914), tamanho = Vector3.new(5.916, 9.643, 4.305) },
+	HerculesOuro = { centro = Vector3.new(0.333, 10.398, -1.046), tamanho = Vector3.new(1.523, 0.952, 1.554) },
+	HerculesRosto = { centro = Vector3.new(0.240, 9.839, -0.930), tamanho = Vector3.new(1.501, 2.168, 1.598) },
+	Hoplita = { centro = Vector3.new(0.427, 4.732, -0.694), tamanho = Vector3.new(5.296, 9.463, 4.631) },
+	HoplitaOuro = { centro = Vector3.new(0.092, 6.828, -1.242), tamanho = Vector3.new(6.047, 13.080, 4.640) },
+	HoplitaRosto = { centro = Vector3.new(-0.008, 10.087, -0.289), tamanho = Vector3.new(1.210, 1.574, 1.325) },
+	LiraOuro = { centro = Vector3.new(-0.000, 1.885, -0.001), tamanho = Vector3.new(3.039, 3.730, 0.909) },
+	MacasOuro = { centro = Vector3.new(-0.000, 1.159, 0.000), tamanho = Vector3.new(2.650, 2.319, 2.650) },
+	Poseidon = { centro = Vector3.new(-0.027, 5.431, -0.485), tamanho = Vector3.new(6.224, 10.940, 3.727) },
+	PoseidonOuro = { centro = Vector3.new(1.286, 8.229, -0.742), tamanho = Vector3.new(4.795, 15.917, 2.864) },
+	PoseidonRosto = { centro = Vector3.new(-0.294, 9.799, -0.216), tamanho = Vector3.new(1.358, 2.549, 1.784) },
+	RaioOuro = { centro = Vector3.new(0.006, 2.386, -0.119), tamanho = Vector3.new(1.107, 4.771, 1.001) },
+	TridenteOuro = { centro = Vector3.new(-0.000, 4.698, 0.000), tamanho = Vector3.new(2.861, 9.249, 0.474) },
+	Zeus = { centro = Vector3.new(-0.646, 6.166, -0.740), tamanho = Vector3.new(7.197, 12.394, 4.844) },
+	ZeusOuro = { centro = Vector3.new(1.941, 11.653, 0.447), tamanho = Vector3.new(4.651, 2.503, 2.945) },
+	ZeusRosto = { centro = Vector3.new(0.333, 10.029, -0.028), tamanho = Vector3.new(1.577, 2.183, 1.934) },
+}

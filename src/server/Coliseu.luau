@@ -1,8 +1,8 @@
 --!strict
 -- COLISEU do evento "Espada na Areia" (a lógica fica em src/server/Evento.luau; a forma, em
--- src/shared/ColiseuForma.luau). Fica longe da academia, ao ar livre. É a parte mais pesada do jogo:
+-- src/shared/ColiseuForma.luau). Fica no fim da via sacra, ao sul do templo. É a parte mais pesada do jogo:
 --   arena oval de areia com alçapões de madeira
---   muro da arena de mármore com pilastras, faixa vermelha, estandartes, balaustrada e tochas (as da academia)
+--   muro da arena de mármore com pilastras, faixa vermelha, estandartes, balaustrada e tochas (as do templo)
 --   dois portões grandes nas pontas, com frontão, colunas e porta de madeira
 --   arquibancada de arenito em 3 setores, com a borda de cada degrau, escadarias, corredores, muretas de
 --   mármore e as portas dos túneis (vomitórios)
@@ -10,12 +10,12 @@
 --   galeria de colunas com telhado no alto, ático com mastros e o toldo (velarium) cobrindo um lado
 --   fachada de fora: três andares de arcos com meias-colunas e cornijas
 --   um trecho em ruína (como o de Roma), com tijolos à mostra e entulho
---   em volta: praça de pedra, gramado, ciprestes e a estrada
+--   em volta: praça de pedra e ciprestes; a via sacra (src/server/Templo.luau) chega pelo norte
 -- Só a areia, o muro e uma parede invisível em cima dele colidem: o resto é cenário (leve para a física).
 
 local Forma = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("ColiseuForma"))
 local Pecas = require(script.Parent:WaitForChild("Pecas"))
-local Academia = require(script.Parent:WaitForChild("Academia"))
+local Templo = require(script.Parent:WaitForChild("Templo"))
 
 local M = Enum.Material
 local TAU = math.pi * 2
@@ -143,7 +143,7 @@ local function portao(pai: Instance, t: number)
 		end
 		-- colunas e tocha de cada lado
 		coluna(m, frente * CFrame.new(lado * (largura / 2 + 1.4), 0, -0.7), Forma.ALTURA_PODIO + 3, 1, MARMORE, M.Marble)
-		Academia.tocha(m, (frente * CFrame.new(lado * (largura / 2 + 4.5), 0, -3)).Position)
+		Templo.tocha(m, (frente * CFrame.new(lado * (largura / 2 + 4.5), 0, -3)).Position)
 	end
 	-- entablamento e frontão triangular por cima do portão
 	local topo = frente * CFrame.new(0, Forma.ALTURA_PODIO + 3, -0.7)
@@ -244,7 +244,7 @@ local function fachada(pai: Instance)
 			peca(m, "Vao", Vector3.new(largura, alturaVao, 0.14), ref * CFrame.new(0, y0 + 0.5 + alturaVao / 2, fora), ESCURO, M.SmoothPlastic)
 			local topoArco = ref * CFrame.new(0, y0 + 0.5 + alturaVao, fora) * CFrame.Angles(0, math.pi / 2, 0)
 			cilindro(m, "Arco", 0.14, largura, topoArco, ESCURO, M.SmoothPlastic)
-			cilindro(m, "Aduelas", 0.1, largura + 0.9, topoArco * CFrame.new(0.05, 0, 0), TRAVERTINO[3], M.Limestone)
+			cilindro(m, "Aduelas", 0.1, largura + 0.9, topoArco * CFrame.new(-0.05, 0, 0), TRAVERTINO[3], M.Limestone)
 			-- meia-coluna na ponta do segmento (mais grossa embaixo)
 			local grossura = 1.3 - andar * 0.2
 			cilindro(m, "Coluna", ANDAR - 1.4, grossura, ref * CFrame.new(comprimento / 2, y0 + (ANDAR - 1.4) / 2 + 0.2, fora + 0.1) * Pecas.VERTICAL, TRAVERTINO[3], M.Limestone)
@@ -346,34 +346,31 @@ local function velarium(pai: Instance)
 	end
 end
 
-local function cipreste(pai: Instance, pos: Vector3, altura: number)
-	local m = modelo(pai, "Cipreste")
-	cilindro(m, "Tronco", 2.4, 0.8, CFrame.new(pos + Vector3.new(0, 1.2, 0)) * Pecas.VERTICAL, Color3.fromRGB(80, 58, 40), M.Wood)
-	local verde = Color3.fromRGB(46, 70, 40)
-	local n = 7
-	for k = 0, n - 1 do
-		local f = k / (n - 1)
-		local largura = altura * 0.2 * (1 - f * 0.7)
-		local copa = peca(m, "Copa", Vector3.one * largura, CFrame.new(pos + Vector3.new(0, 2.4 + f * altura * 0.8, 0)), verde, M.Grass)
-		copa.Shape = Enum.PartType.Ball
-	end
-end
-
 local function campo(pai: Instance)
 	local m = modelo(pai, "Campo")
-	local chao = peca(m, "Gramado", Vector3.new(1100, 2, 1100), CFrame.new(C - Vector3.new(0, 1.05, 0)), Color3.fromRGB(122, 128, 74), M.Grass, true)
+	-- o chão embaixo de tudo (em volta é o terreno do monte: src/server/Templo.luau)
+	local chao = peca(m, "Largo", Vector3.new(370, 2, 312), CFrame.new(C - Vector3.new(0, 1.05, 0)), Color3.fromRGB(190, 176, 148), M.SmoothPlastic, true)
 	chao.CanQuery = true
+	-- paredes invisíveis na fachada: na arena só se entra pelo evento
+	for i = 1, N, 2 do
+		local ref, comprimento = Forma.referencia(i, Forma.FACHADA, Forma.FACHADA + Forma.GROSSURA)
+		local barreira = peca(m, "Barreira", Vector3.new(comprimento * 2, 40, 2), ref * CFrame.new(comprimento / 2, 20, 0), ESCURO, nil, true)
+		barreira.Transparency = 1
+		barreira.CanQuery = false
+	end
 	-- praça de pedra em volta do coliseu
 	for i = 1, N do
 		bloco(m, "Praca", i, Forma.FACHADA + Forma.GROSSURA, Forma.FACHADA + Forma.GROSSURA + 22, -0.05, 0.05,
 			if i % 2 == 0 then Color3.fromRGB(180, 170, 150) else Color3.fromRGB(170, 160, 142), M.Cobblestone)
 	end
-	peca(m, "Estrada", Vector3.new(200, 0.1, 14), CFrame.new(C + Vector3.new(-(A + Forma.FACHADA + 125), 0.02, 0)), Color3.fromRGB(150, 140, 122), M.Cobblestone)
 	local rng = Random.new(3)
-	for _ = 1, 34 do
-		local t = rng:NextNumber(0, TAU)
-		local r = rng:NextNumber(1.3, 2.4)
-		cipreste(m, C + Vector3.new((A + Forma.FACHADA) * r * math.cos(t), 0, (B + Forma.FACHADA) * r * math.sin(t) * 1.3), rng:NextNumber(18, 28))
+	for k = 0, 33 do
+		-- em volta do largo, menos na chegada da via sacra (ao norte)
+		local t = k / 34 * TAU
+		local x, z = 215 * math.cos(t), 192 * math.sin(t)
+		if not (z < 0 and math.abs(x) < 45) then
+			Templo.cipreste(m, C + Vector3.new(x + rng:NextNumber(-7, 7), -1, z + rng:NextNumber(-7, 7)), rng:NextNumber(36, 54))
+		end
 	end
 end
 
@@ -389,7 +386,7 @@ function Coliseu.construir(): Model
 	end
 	for i = 8, N, 8 do
 		if not Forma.portao(i) and not Forma.camarote(i) then
-			Academia.tocha(raiz, Forma.ponto(Forma.PODIO / 2, Forma.angulo(i) + math.pi / N) + Vector3.new(0, Forma.ALTURA_PODIO + 0.6, 0))
+			Templo.tocha(raiz, Forma.ponto(Forma.PODIO / 2, Forma.angulo(i) + math.pi / N) + Vector3.new(0, Forma.ALTURA_PODIO + 0.6, 0))
 		end
 	end
 	portao(raiz, 0)

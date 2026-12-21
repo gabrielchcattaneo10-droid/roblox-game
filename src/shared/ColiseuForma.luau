@@ -10,7 +10,7 @@
 
 local Forma = {}
 
-Forma.CENTRO = Vector3.new(0, 1, 1400) -- centro da arena, no nível da areia
+Forma.CENTRO = Vector3.new(0, -15, 595) -- centro da arena, no nível da areia (no fim da via sacra: Templo.luau)
 Forma.A = 78 -- meio comprimento da arena (X)
 Forma.B = 52 -- meia largura da arena (Z)
 Forma.N = 64 -- segmentos por volta

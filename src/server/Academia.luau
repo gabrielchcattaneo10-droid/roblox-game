@@ -1,15 +1,16 @@
 --!strict
--- Constrói a academia (mapa inicial) quando o servidor liga: um ginásio da Grécia antiga,
--- de mármore, com colunas, tochas de fogo e luz de fim de tarde entrando pelo teto aberto.
--- Tudo é feito com peças simples; dá para trocar por modelos melhores depois.
+-- Monta o mapa quando o servidor liga e constrói os aparelhos de treino. O prédio (o templo, o pátio, a câmara, a
+-- esplanada) fica em Templo.luau, os móveis em Ambiente.luau e as estátuas, fontes e jardins em Decoracao.luau e as nuvens, a água e os brilhos em Atmosfera.luau; a
+-- posição de cada aparelho, em Academia.construir.
 
-local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Pesos = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Pesos"))
 local Ambiente = require(script.Parent:WaitForChild("Ambiente"))
+local Atmosfera = require(script.Parent:WaitForChild("Atmosfera"))
+local Decoracao = require(script.Parent:WaitForChild("Decoracao"))
 
 local Academia = {}
 
@@ -30,8 +31,8 @@ export type Estacao = {
 }
 
 local Pecas = require(script.Parent:WaitForChild("Pecas"))
-local Mural = require(script.Parent:WaitForChild("Mural"))
-local CHAO, W, D, ALTURA = Pecas.CHAO, Pecas.W, Pecas.D, Pecas.ALTURA
+local Templo = require(script.Parent:WaitForChild("Templo"))
+local CHAO, W, D = Pecas.CHAO, Pecas.W, Pecas.D
 local CORES = Pecas.CORES
 local parte, enfeite = Pecas.parte, Pecas.enfeite
 
@@ -153,550 +154,6 @@ local function criarPrompt(pai: Instance, posicao: Vector3, aparelho: string): P
 	prompt.KeyboardKeyCode = Enum.KeyCode.E
 	prompt.Parent = ancora
 	return prompt
-end
-
-local VERTICAL = Pecas.VERTICAL
-
--- Coluna grega (dórica): base, fuste com caneluras e capitel.
-local function coluna(pai: Instance, x: number, z: number, altura: number)
-	local m = Instance.new("Model")
-	m.Name = "Coluna"
-	m.Parent = pai
-	local r = 1.05
-	parte({ Name = "Plinto", Size = Vector3.new(3, 0.5, 3), CFrame = CFrame.new(x, CHAO + 0.25, z), Color = CORES.coluna, Material = Enum.Material.Marble }, m)
-	parte({ Name = "Toro", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.45, 2.7, 2.7), CFrame = CFrame.new(x, CHAO + 0.72, z) * VERTICAL, Color = CORES.coluna, Material = Enum.Material.Marble }, m)
-	local fuste = altura - 2.2
-	local yf = CHAO + 0.95 + fuste / 2
-	parte({ Name = "Fuste", Shape = Enum.PartType.Cylinder, Size = Vector3.new(fuste, r * 2, r * 2), CFrame = CFrame.new(x, yf, z) * VERTICAL, Color = CORES.coluna, Material = Enum.Material.Marble }, m)
-	for k = 0, 15 do -- caneluras (os sulcos verticais)
-		local ang = k / 16 * math.pi * 2
-		enfeite({
-			Name = "Canelura",
-			Size = Vector3.new(0.14, fuste - 0.6, 0.06),
-			CFrame = CFrame.new(x, yf, z) * CFrame.Angles(0, ang, 0) * CFrame.new(0, 0, r - 0.01),
-			Color = CORES.sulco,
-			Material = Enum.Material.Marble,
-			CastShadow = false,
-		}, m)
-	end
-	local yc = CHAO + 0.95 + fuste
-	parte({ Name = "Colarinho", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.2, r * 2 + 0.15, r * 2 + 0.15), CFrame = CFrame.new(x, yc - 0.3, z) * VERTICAL, Color = CORES.ouro, Material = Enum.Material.Metal }, m)
-	parte({ Name = "Equino", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.55, 2.9, 2.9), CFrame = CFrame.new(x, yc + 0.27, z) * VERTICAL, Color = CORES.coluna, Material = Enum.Material.Marble }, m)
-	parte({ Name = "Abaco", Size = Vector3.new(3.2, 0.7, 3.2), CFrame = CFrame.new(x, yc + 0.9, z), Color = CORES.coluna, Material = Enum.Material.Marble }, m)
-end
-
--- Viga de cima das colunas: arquitrave, friso com tríglifos e cornija.
-local function entablamento(pai: Instance, centro: Vector3, comprimento: number, aoLongoDeX: boolean)
-	-- (extra: cada peça com um comprimento um pouco diferente, senão as pontas ficam no mesmo plano e tremem)
-	local function caixa(nome: string, dy: number, alto: number, largo: number, cor: Color3, material: Enum.Material, extra: number?)
-		local c = comprimento + (extra or 0)
-		local tamanho = if aoLongoDeX then Vector3.new(c, alto, largo) else Vector3.new(largo, alto, c)
-		parte({ Name = nome, Size = tamanho, CFrame = CFrame.new(centro + Vector3.new(0, dy, 0)), Color = cor, Material = material }, pai)
-	end
-	caixa("Arquitrave", 0, 1.4, 3.2, CORES.coluna, Enum.Material.Marble)
-	caixa("Friso", 1.45, 1.5, 3.0, CORES.parede, Enum.Material.Marble, -0.1)
-	caixa("FaixaDourada", 0.75, 0.15, 3.3, CORES.ouro, Enum.Material.Metal, 0.1)
-	caixa("Cornija", 2.45, 0.5, 3.8, CORES.coluna, Enum.Material.Marble, 0.3)
-	-- tríglifos (blocos com 3 sulcos) ao longo do friso
-	local n = math.floor(comprimento / 3)
-	for i = 0, n - 1 do
-		local d = -comprimento / 2 + (i + 0.5) * comprimento / n
-		for _, lado in { -1, 1 } do
-			local pos = centro + (if aoLongoDeX then Vector3.new(d, 1.45, lado * 1.52) else Vector3.new(lado * 1.52, 1.45, d))
-			enfeite({
-				Name = "Triglifo",
-				Size = if aoLongoDeX then Vector3.new(0.9, 1.3, 0.08) else Vector3.new(0.08, 1.3, 0.9),
-				CFrame = CFrame.new(pos),
-				Color = Color3.fromRGB(70, 80, 110),
-				Material = Enum.Material.Marble,
-				CanCollide = false,
-			}, pai)
-		end
-	end
-end
-
--- Tocha de bronze com fogo (a luz quente da sala vem delas): base de mármore, tripé com pés de garra, haste
--- com anéis de ouro e uma bacia em dois níveis com borda dourada; em cima, brasas, fogo e faíscas subindo.
-local function tocha(pai: Instance, posicao: Vector3)
-	local m = Instance.new("Model")
-	m.Name = "Tocha"
-	m.Parent = pai
-	local function em(y: number): CFrame
-		return CFrame.new(posicao + Vector3.new(0, y, 0))
-	end
-	local function disco(nome: string, y: number, altura: number, diametro: number, cor: Color3, material: Enum.Material)
-		return enfeite({ Name = nome, Shape = Enum.PartType.Cylinder, Size = Vector3.new(altura, diametro, diametro), CFrame = em(y) * VERTICAL, Color = cor, Material = material }, m)
-	end
-	parte({ Name = "Base", Size = Vector3.new(1.7, 0.3, 1.7), CFrame = em(0.15), Color = CORES.coluna, Material = Enum.Material.Marble }, m)
-	enfeite({ Name = "FrisoBase", Size = Vector3.new(1.74, 0.06, 1.74), CFrame = em(0.24), Color = CORES.ouro, Material = Enum.Material.Metal }, m)
-	for k = 0, 2 do -- tripé: pernas abertas com um pé redondo de bronze
-		local giro = CFrame.Angles(0, k / 3 * math.pi * 2, 0)
-		local pe = (em(0.45) * giro * CFrame.new(0, 0, 0.62)).Position
-		local topo = (em(2.0) * giro * CFrame.new(0, 0, 0.12)).Position
-		enfeite({ Name = "Perna", Size = Vector3.new(0.14, 0.14, (topo - pe).Magnitude), CFrame = CFrame.lookAt((pe + topo) / 2, topo), Color = CORES.metal, Material = Enum.Material.Metal }, m)
-		enfeite({ Name = "Pe", Shape = Enum.PartType.Ball, Size = Vector3.one * 0.3, CFrame = CFrame.new(pe), Color = CORES.cromado, Material = Enum.Material.Metal }, m)
-	end
-	disco("Haste", 1.9, 3.1, 0.3, CORES.metal, Enum.Material.Metal).CanCollide = true -- ninguém atravessa a tocha
-	for _, y in { 1.1, 2.0, 2.9 } do
-		disco("Anel", y, 0.12, 0.44, CORES.ouro, Enum.Material.Metal)
-	end
-	-- bacia: pé estreito, corpo largo e a borda de ouro (de lado parece uma taça)
-	disco("PeBacia", 3.3, 0.3, 0.9, CORES.cromado, Enum.Material.Metal)
-	disco("Bacia", 3.55, 0.25, 1.6, CORES.cromado, Enum.Material.Metal)
-	disco("Bacia", 3.8, 0.3, 2.1, CORES.cromado, Enum.Material.Metal)
-	disco("Borda", 3.98, 0.1, 2.3, CORES.ouro, Enum.Material.Metal)
-	disco("Brasas", 3.92, 0.14, 1.85, Color3.fromRGB(255, 110, 30), Enum.Material.Neon)
-	for k = 0, 4 do -- lenha queimando no meio das brasas
-		local giro = CFrame.Angles(0, k / 5 * math.pi * 2 + 0.3, 0)
-		enfeite({ Name = "Lenha", Size = Vector3.new(0.18, 0.18, 1.1), CFrame = em(4.05) * giro * CFrame.Angles(math.rad(18), 0, 0), Color = Color3.fromRGB(50, 30, 20), Material = Enum.Material.Wood }, m)
-	end
-	-- O fogo sobe pelo "para cima" da peça onde ele fica. A bacia é um cilindro deitado e virado
-	-- (VERTICAL), então o fogo ia de lado: ele fica numa peça invisível sem giro, em cima das brasas.
-	local chama = parte({ Name = "Chama", Size = Vector3.new(1.6, 0.2, 1.6), CFrame = em(4.1), Transparency = 1, CanCollide = false, CanQuery = false, CanTouch = false }, m)
-	local fogo = Instance.new("Fire")
-	fogo.Size = 4.5
-	fogo.Heat = 11
-	fogo.Color = Color3.fromRGB(255, 150, 40)
-	fogo.SecondaryColor = Color3.fromRGB(255, 60, 10)
-	fogo.Parent = chama
-	local faiscas = Instance.new("ParticleEmitter")
-	faiscas.Name = "Faiscas"
-	faiscas.Texture = "rbxasset://textures/particles/sparkles_main.dds"
-	faiscas.Color = ColorSequence.new(Color3.fromRGB(255, 200, 90), Color3.fromRGB(255, 80, 20))
-	faiscas.LightEmission = 1
-	faiscas.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.18), NumberSequenceKeypoint.new(1, 0) })
-	faiscas.Transparency = NumberSequence.new(0.1, 1)
-	faiscas.Lifetime = NumberRange.new(0.8, 1.6)
-	faiscas.Rate = 6
-	faiscas.Speed = NumberRange.new(3, 6)
-	faiscas.SpreadAngle = Vector2.new(20, 20)
-	faiscas.Acceleration = Vector3.new(0, 1.5, 0)
-	faiscas.Drag = 1
-	faiscas.Parent = chama
-	local luz = Instance.new("PointLight")
-	luz.Color = Color3.fromRGB(255, 170, 90)
-	luz.Range = 22
-	luz.Brightness = 1.6
-	luz.Shadows = false -- são muitas tochas: a sombra fica por conta do sol
-	luz.Parent = chama
-end
-
-Academia.tocha = tocha -- o coliseu (src/server/Coliseu.luau) usa a mesma tocha
-
--- Ânfora de bronze num pedestal de mármore (decoração).
-local function anfora(pai: Instance, posicao: Vector3)
-	parte({ Name = "Pedestal", Size = Vector3.new(2.2, 3, 2.2), CFrame = CFrame.new(posicao + Vector3.new(0, 1.5, 0)), Color = CORES.coluna, Material = Enum.Material.Marble }, pai)
-	parte({ Name = "AnforaCorpo", Shape = Enum.PartType.Ball, Size = Vector3.new(1.6, 1.6, 1.6), CFrame = CFrame.new(posicao + Vector3.new(0, 3.9, 0)), Color = Color3.fromRGB(170, 80, 40), Material = Enum.Material.Slate }, pai)
-	parte({ Name = "AnforaGargalo", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.9, 0.6, 0.6), CFrame = CFrame.new(posicao + Vector3.new(0, 4.9, 0)) * VERTICAL, Color = Color3.fromRGB(170, 80, 40), Material = Enum.Material.Slate }, pai)
-	parte({ Name = "AnforaBoca", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.15, 0.9, 0.9), CFrame = CFrame.new(posicao + Vector3.new(0, 5.35, 0)) * VERTICAL, Color = CORES.anilha, Material = Enum.Material.Slate }, pai)
-	parte({ Name = "AnforaFaixa", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.25, 1.62, 1.62), CFrame = CFrame.new(posicao + Vector3.new(0, 3.9, 0)) * VERTICAL, Color = CORES.anilha, Material = Enum.Material.Slate }, pai)
-end
-
--- Oliveira (lado de fora)
-local function oliveira(pai: Instance, posicao: Vector3, tamanho: number)
-	parte({ Name = "Tronco", Size = Vector3.new(0.9, 5, 0.9) * tamanho, CFrame = CFrame.new(posicao + Vector3.new(0, 2.5 * tamanho, 0)) * CFrame.Angles(0, 0, math.rad(6)), Color = Color3.fromRGB(95, 80, 62), Material = Enum.Material.Wood }, pai)
-	for _, d in { Vector3.new(0, 5.5, 0), Vector3.new(1.6, 4.8, 0.6), Vector3.new(-1.4, 5, -0.8), Vector3.new(0.3, 6.3, 1.2) } do
-		parte({ Name = "Copa", Shape = Enum.PartType.Ball, Size = Vector3.one * 3.6 * tamanho, CFrame = CFrame.new(posicao + d * tamanho), Color = CORES.oliva, Material = Enum.Material.Grass, CanCollide = false }, pai)
-	end
-end
-
-local ABSIDE = 16 -- raio do nicho redondo no meio da parede do fundo (onde fica o supino de ouro)
-local CHANFRO = 14 -- os dois cantos do fundo são cortados na diagonal
-
--- PORTA PRINCIPAL (fechada: por enquanto ninguém sai para a área de fora). Duas folhas de madeira escura em
--- almofadas entalhadas (rosetas, losangos), cravos e dobradiças de bronze, argolas; em volta, portal de mármore
--- com pilastras caneladas, lintel com friso grego, cornija com dentículos e uma luneta em leque por cima.
--- Feita nas duas faces (dentro e fora). "face": no plano da folha, no chão, no meio; -Z do cf aponta para quem olha.
-local MADEIRA_PORTA = Color3.fromRGB(104, 62, 34)
-local MADEIRA_ALMOFADA = Color3.fromRGB(84, 48, 26)
-local BRONZE_PORTA = Color3.fromRGB(168, 118, 56)
-
-local function facePorta(mapa: Model, face: CFrame, altura: number)
-	local m = Instance.new("Model")
-	m.Name = "PortaDetalhes"
-	m.Parent = mapa
-	local W_, M = Enum.Material.Wood, Enum.Material
-	local function bloco(nome: string, tam: Vector3, x: number, y: number, z: number, cor: Color3, mat: Enum.Material, giro: number?): Part
-		return enfeite({ Name = nome, Size = tam, CFrame = face * CFrame.new(x, y, z) * CFrame.Angles(0, 0, giro or 0), Color = cor, Material = mat }, m)
-	end
-	local function botao(nome: string, d: number, x: number, y: number, z: number, cor: Color3)
-		local b = enfeite({ Name = nome, Shape = Enum.PartType.Ball, Size = Vector3.one * d, CFrame = face * CFrame.new(x, y, z), Color = cor, Material = M.Metal }, m)
-		return b
-	end
-	local function disco(nome: string, d: number, esp: number, x: number, y: number, z: number, cor: Color3, mat: Enum.Material)
-		return enfeite({ Name = nome, Shape = Enum.PartType.Cylinder, Size = Vector3.new(esp, d, d), CFrame = face * CFrame.new(x, y, z) * CFrame.Angles(0, math.pi / 2, 0), Color = cor, Material = mat }, m)
-	end
-	-- arco de pedacinhos (centro cx, cy; raio r; de a0 até a1 radianos, 0 = direita)
-	local function arco(nome: string, cx: number, cy: number, r: number, a0: number, a1: number, n: number, larg: number, esp: number, z: number, cor: Color3, mat: Enum.Material)
-		local passo = (a1 - a0) / n
-		for k = 0, n - 1 do
-			local a = a0 + (k + 0.5) * passo
-			local comp = 2 * r * math.sin(math.abs(passo) / 2) + larg * 0.5
-			-- (vizinhos se sobrepõem: um sim, um não um pouco à frente, senão tremem)
-			bloco(nome, Vector3.new(comp, larg, esp), cx + r * math.cos(a), cy + r * math.sin(a), z - (k % 2) * 0.012, cor, mat, a + math.pi / 2)
-		end
-	end
-
-	-- folhas: molduras (montantes e travessas em relevo), almofadas rebaixadas e os enfeites de cada fileira
-	local travessas = { { 0, 1.3 }, { 6.3, 7.0 }, { 11.5, 12.2 }, { altura - 1.0, altura } }
-	local fileiras = { { 1.3, 6.3 }, { 7.0, 11.5 }, { 12.2, altura - 1.0 } }
-	local colunas = { { 1.0, 4.15 }, { 4.85, 8.0 } }
-	for _, s in { -1, 1 } do
-		bloco("Montante", Vector3.new(1.0, altura, 0.3), s * 0.5, altura / 2, -0.1, MADEIRA_PORTA, W_)
-		bloco("Montante", Vector3.new(1.0, altura, 0.3), s * 8.5, altura / 2, -0.1, MADEIRA_PORTA, W_)
-		bloco("Montante", Vector3.new(0.7, altura, 0.3), s * 4.5, altura / 2, -0.1, MADEIRA_PORTA, W_)
-		for _, t in travessas do
-			bloco("Travessa", Vector3.new(9, t[2] - t[1], 0.3), s * 4.5, (t[1] + t[2]) / 2, -0.115, MADEIRA_PORTA, W_) -- (à frente dos montantes)
-			-- cravos de bronze no meio de cada travessa (do lado de fora fica a dobradiça)
-			for k = 0, 4 do
-				botao("Cravo", 0.26, s * (0.5 + k), (t[1] + t[2]) / 2, -0.27, BRONZE_PORTA)
-			end
-		end
-		for f, fil in fileiras do
-			local y0, y1 = fil[1], fil[2]
-			local yc, h = (y0 + y1) / 2, y1 - y0
-			for _, col in colunas do
-				local x0, x1 = s * col[1], s * col[2]
-				local xc, w = (x0 + x1) / 2, math.abs(x1 - x0)
-				bloco("Almofada", Vector3.new(w, h, 0.1), xc, yc, -0.02, MADEIRA_ALMOFADA, W_)
-				-- moldura chanfrada por dentro da abertura, com um friso de bronze
-				for _, lado in { -1, 1 } do
-					bloco("Moldura", Vector3.new(w, 0.22, 0.2), xc, yc + lado * (h / 2 - 0.11), -0.08, MADEIRA_PORTA, W_)
-					bloco("Moldura", Vector3.new(0.22, h, 0.2), xc + lado * (w / 2 - 0.11), yc, -0.095, MADEIRA_PORTA, W_)
-					bloco("Friso", Vector3.new(w - 0.44, 0.08, 0.06), xc, yc + lado * (h / 2 - 0.25), -0.13, BRONZE_PORTA, M.Metal)
-					bloco("Friso", Vector3.new(0.08, h - 0.44, 0.06), xc + lado * (w / 2 - 0.25), yc, -0.145, BRONZE_PORTA, M.Metal)
-				end
-				if f == 3 then
-					-- de cima: arco entalhado (como as janelas da referência) e uma roseta de oito pétalas no meio
-					local r = w / 2 - 0.45
-					local cy = y1 - 0.45 - r
-					arco("Entalhe", xc, cy, r, 0, math.pi, 10, 0.16, 0.12, -0.09, MADEIRA_PORTA, W_)
-					bloco("Entalhe", Vector3.new(0.16, cy - y0 - 0.45, 0.12), xc - r, (cy + y0 + 0.45) / 2, -0.09, MADEIRA_PORTA, W_)
-					bloco("Entalhe", Vector3.new(0.16, cy - y0 - 0.45, 0.12), xc + r, (cy + y0 + 0.45) / 2, -0.09, MADEIRA_PORTA, W_)
-					local ry = cy - 0.3
-					for k = 0, 7 do
-						local a = k * math.pi / 4
-						bloco("Petala", Vector3.new(0.62, 0.26, 0.1), xc + 0.42 * math.cos(a), ry + 0.42 * math.sin(a), -0.1 - (k % 2) * 0.012, BRONZE_PORTA, M.Metal, a)
-					end
-					disco("Roseta", 0.5, 0.16, xc, ry, -0.12, CORES.ouro, M.Metal)
-					arco("Roseta", xc, ry, 0.88, 0, 2 * math.pi, 16, 0.08, 0.08, -0.1, BRONZE_PORTA, M.Metal)
-				elseif f == 2 then
-					-- do meio: losango em relevo com um botão de bronze
-					local lado = math.min(w, h) * 0.5
-					bloco("Losango", Vector3.new(lado, lado, 0.14), xc, yc, -0.09, MADEIRA_PORTA, W_, math.pi / 4)
-					bloco("Losango", Vector3.new(lado * 0.6, lado * 0.6, 0.16), xc, yc, -0.11, MADEIRA_ALMOFADA, W_, math.pi / 4)
-					botao("Botao", 0.42, xc, yc, -0.16, BRONZE_PORTA)
-				else
-					-- de baixo: almofada em relevo com cravos nos cantos
-					bloco("Relevo", Vector3.new(w - 1.1, h - 1.1, 0.12), xc, yc, -0.08, MADEIRA_PORTA, W_)
-					for _, cx in { -1, 1 } do
-						for _, cy in { -1, 1 } do
-							botao("Cravo", 0.24, xc + cx * (w / 2 - 0.75), yc + cy * (h / 2 - 0.75), -0.16, BRONZE_PORTA)
-						end
-					end
-				end
-			end
-		end
-		-- dobradiças: tiras de bronze saindo da borda de fora, com a ponta em losango e cravos
-		for _, t in travessas do
-			local y = (t[1] + t[2]) / 2
-			bloco("Dobradica", Vector3.new(3.2, 0.36, 0.08), s * 7.3, y, -0.28, BRONZE_PORTA, M.Metal)
-			bloco("Dobradica", Vector3.new(0.6, 0.6, 0.08), s * 5.7, y, -0.295, BRONZE_PORTA, M.Metal, math.pi / 4)
-			disco("Pino", 0.5, 0.5, s * 8.95, y, -0.2, BRONZE_PORTA, M.Metal)
-			for k = 0, 2 do
-				botao("Cravo", 0.2, s * (6.4 + k * 0.9), y, -0.32, CORES.ouro)
-			end
-		end
-		-- argola: espelho redondo, o botão e o aro pendurado
-		local ax, ay = s * 1.9, 8.6
-		disco("Espelho", 1.2, 0.1, ax, ay, -0.3, BRONZE_PORTA, M.Metal)
-		arco("Espelho", ax, ay, 0.6, 0, 2 * math.pi, 16, 0.1, 0.1, -0.34, CORES.ouro, M.Metal)
-		botao("Botao", 0.4, ax, ay, -0.38, CORES.ouro)
-		arco("Argola", ax, ay - 0.55, 0.5, 0, 2 * math.pi, 14, 0.12, 0.12, -0.44, CORES.cromado, M.Metal)
-	end
-	-- mata-junta dourada no encontro das folhas
-	bloco("MataJunta", Vector3.new(0.3, altura - 0.2, 0.12), 0, altura / 2, -0.3, CORES.ouro, M.Metal)
-
-	-- portal de mármore (no plano da parede, 0,4 à frente da folha)
-	local zp = -0.4
-	for _, s in { -1, 1 } do
-		bloco("Pilastra", Vector3.new(1.4, altura + 0.5, 0.5), s * 9.7, (altura + 0.5) / 2, zp - 0.25, CORES.coluna, M.Marble)
-		for k = -1, 1 do
-			bloco("Canelura", Vector3.new(0.18, altura - 2.2, 0.06), s * 9.7 + k * 0.38, altura / 2, zp - 0.5, CORES.sulco, M.Marble)
-		end
-		bloco("BasePilastra", Vector3.new(1.8, 0.9, 0.7), s * 9.7, 0.45, zp - 0.35, CORES.coluna, M.Marble)
-		bloco("Capitel", Vector3.new(1.8, 0.5, 0.7), s * 9.7, altura - 0.05, zp - 0.35, CORES.coluna, M.Marble)
-		bloco("Capitel", Vector3.new(1.85, 0.12, 0.74), s * 9.7, altura - 0.38, zp - 0.35, CORES.ouro, M.Metal)
-	end
-	local yl = altura + 0.5 -- base do lintel
-	bloco("Lintel", Vector3.new(21.4, 1.5, 0.7), 0, yl + 0.75, zp - 0.35, CORES.coluna, M.Marble)
-	-- friso grego (meandro) dourado na frente do lintel
-	local unidade, n = 1.0, 19
-	for k = 0, n - 1 do
-		local x = -n / 2 * unidade + (k + 0.5) * unidade
-		local yb, yt = yl + 0.35, yl + 1.15
-		-- (os traços em pé ficam um pouco à frente dos deitados: onde se cruzam, não tremem)
-		bloco("Meandro", Vector3.new(unidade, 0.13, 0.06), x, yb, zp - 0.72, CORES.ouro, M.Metal)
-		bloco("Meandro", Vector3.new(0.13, yt - yb, 0.06), x - unidade / 2 + 0.065, (yb + yt) / 2, zp - 0.735, CORES.ouro, M.Metal)
-		bloco("Meandro", Vector3.new(unidade * 0.7, 0.13, 0.06), x - unidade * 0.15 + 0.065, yt, zp - 0.72, CORES.ouro, M.Metal)
-		bloco("Meandro", Vector3.new(0.13, (yt - yb) * 0.6, 0.06), x + unidade * 0.2, yt - (yt - yb) * 0.3, zp - 0.735, CORES.ouro, M.Metal)
-		bloco("Meandro", Vector3.new(unidade * 0.35, 0.13, 0.06), x + unidade * 0.025, yt - (yt - yb) * 0.6, zp - 0.72, CORES.ouro, M.Metal)
-	end
-	-- cornija com dentículos
-	local yc = yl + 1.5
-	for k = 0, 27 do
-		bloco("Denticulo", Vector3.new(0.4, 0.3, 0.3), -10.8 + k * 0.8, yc + 0.15, zp - 0.85, CORES.coluna, M.Marble)
-	end
-	bloco("Cornija", Vector3.new(22.6, 0.55, 1.2), 0, yc + 0.55, zp - 0.6, CORES.coluna, M.Marble)
-	bloco("Cornija", Vector3.new(22.7, 0.1, 1.24), 0, yc + 0.32, zp - 0.6, CORES.ouro, M.Metal)
-	-- luneta em leque: madeira escura em meio-círculo, raios dourados, sol no meio e o arco de mármore
-	local cx, cy, r = 0, yc + 0.82, math.min(4.3, ALTURA - (yc + 0.82) - 0.9)
-	local fatias = 12
-	for k = 0, fatias - 1 do
-		local a = (k + 0.5) / fatias * math.pi
-		bloco("Luneta", Vector3.new(2 * r * math.tan(math.pi / fatias / 2) + 0.05, r, 0.1), cx + r / 2 * math.cos(a), cy + r / 2 * math.sin(a), zp - 0.1 - k * 0.006, MADEIRA_ALMOFADA, W_, a - math.pi / 2) -- (perto do meio todas se cruzam: cada uma num plano)
-	end
-	for k = 1, fatias - 1 do
-		local a = k / fatias * math.pi
-		bloco("Raio", Vector3.new(0.14, r - 0.9, 0.1), cx + (r + 0.9) / 2 * math.cos(a), cy + (r + 0.9) / 2 * math.sin(a), zp - 0.19, CORES.ouro, M.Metal, a - math.pi / 2)
-	end
-	arco("Sol", cx, cy, 0.85, 0, math.pi, 8, 0.22, 0.12, zp - 0.22, CORES.ouro, M.Metal)
-	arco("Sol", cx, cy, (r + 0.85) / 2 + 0.3, 0, math.pi, 14, 0.1, 0.08, zp - 0.23, CORES.ouro, M.Metal)
-	arco("Arquivolta", cx, cy, r + 0.3, 0, math.pi, 18, 0.6, 0.5, zp - 0.3, CORES.coluna, M.Marble)
-	arco("Arquivolta", cx, cy, r, 0, math.pi, 18, 0.1, 0.1, zp - 0.53, CORES.ouro, M.Metal) -- (à frente do mármore)
-end
-
-local function construirSala(mapa: Model)
-	local altura = ALTURA
-	-- Chão de fora (areia clara) e a escadaria do templo
-	parte({ Name = "Terreno", Size = Vector3.new(2 * W + 240, 1, 2 * D + 240), CFrame = CFrame.new(0, CHAO - 1.48, 0), Color = Color3.fromRGB(196, 178, 140), Material = Enum.Material.Sand }, mapa) -- (0,02 acima da Baseplate: topos iguais tremem)
-	for i = 0, 2 do
-		parte({ Name = "Degrau", Size = Vector3.new(2 * W + 14 - i * 4, 1, 2 * D + 22 - i * 4), CFrame = CFrame.new(0, CHAO - 1.5 + (i + 1) * 0.3, 3), Color = CORES.coluna, Material = Enum.Material.Marble }, mapa)
-	end
-	-- Piso de mármore com borda de terracota e um círculo no meio
-	parte({ Name = "Piso", Size = Vector3.new(2 * W + 2, 1, 2 * D + 2), CFrame = CFrame.new(0, CHAO - 0.5, 0), Color = CORES.piso, Material = Enum.Material.Marble }, mapa)
-	for _, z in { -(D - 2.5), D - 2.5 } do
-		parte({ Name = "BordaPiso", Size = Vector3.new(2 * W - 2, 0.06, 1), CFrame = CFrame.new(0, CHAO + 0.03, z), Color = CORES.pisoBorda, Material = Enum.Material.Slate, CanCollide = false }, mapa)
-	end
-	for _, x in { -(W - 2.5), W - 2.5 } do
-		parte({ Name = "BordaPiso", Size = Vector3.new(1, 0.06, 2 * D - 4), CFrame = CFrame.new(x, CHAO + 0.03, 0), Color = CORES.pisoBorda, Material = Enum.Material.Slate, CanCollide = false }, mapa)
-	end
-	-- Paredes de mármore
-	local yParede = CHAO + altura / 2
-	for _, lado in { -1, 1 } do
-		local largura = W + 1 - ABSIDE
-		parte({ Name = "ParedeFundo", Size = Vector3.new(largura, altura, 2), CFrame = CFrame.new(lado * (ABSIDE + largura / 2), yParede, -D), Color = CORES.parede, Material = Enum.Material.Marble }, mapa)
-	end
-	-- nicho (abside): meia-volta de paredes atrás do fundo, com piso e teto redondos
-	local n = 8
-	local r = ABSIDE + 1
-	for i = 0, n - 1 do
-		local a = math.pi + (i + 0.5) * math.pi / n
-		local cf = CFrame.lookAt(Vector3.new(r * math.cos(a), yParede, -D + r * math.sin(a)), Vector3.new(0, yParede, -D))
-		parte({ Name = "ParedeAbside", Size = Vector3.new(2 * r * math.sin(math.pi / (2 * n)) + 0.6, altura, 2), CFrame = cf, Color = CORES.parede, Material = Enum.Material.Marble }, mapa)
-		local largo = 2 * (r - 1.1) * math.sin(math.pi / (2 * n)) + 0.1
-		enfeite({ Name = "Rodape", Size = Vector3.new(largo, 1.2, 0.3), CFrame = cf * CFrame.new(0, CHAO + 0.6 - yParede, -1.1), Color = CORES.faixa, Material = Enum.Material.Slate }, mapa)
-		enfeite({ Name = "FaixaDourada", Size = Vector3.new(largo, 0.36, 0.3), CFrame = cf * CFrame.new(0, CHAO + altura - 5 - yParede, -1.1), Color = CORES.ouro, Material = Enum.Material.Metal }, mapa)
-	end
-	parte({ Name = "PisoAbside", Shape = Enum.PartType.Cylinder, Size = Vector3.new(1, 2 * r + 2, 2 * r + 2), CFrame = CFrame.new(0, CHAO - 0.55, -D) * VERTICAL, Color = CORES.piso, Material = Enum.Material.Marble }, mapa)
-	parte({ Name = "TetoAbside", Shape = Enum.PartType.Cylinder, Size = Vector3.new(1.4, 2 * r + 2, 2 * r + 2), CFrame = CFrame.new(0, CHAO + altura + 0.5, -D) * VERTICAL, Color = CORES.parede, Material = Enum.Material.Marble }, mapa)
-	-- cantos do fundo chanfrados
-	for _, lado in { -1, 1 } do
-		local cf = CFrame.new(lado * (W - CHANFRO / 2), yParede, -(D - CHANFRO / 2)) * CFrame.Angles(0, -lado * math.pi / 4, 0)
-		local largo = CHANFRO * math.sqrt(2)
-		parte({ Name = "ParedeChanfro", Size = Vector3.new(largo + 2, altura, 2), CFrame = cf, Color = CORES.parede, Material = Enum.Material.Marble }, mapa)
-		enfeite({ Name = "Rodape", Size = Vector3.new(largo, 1.2, 0.3), CFrame = cf * CFrame.new(0, CHAO + 0.6 - yParede, 1.1), Color = CORES.faixa, Material = Enum.Material.Slate }, mapa)
-		enfeite({ Name = "FaixaDourada", Size = Vector3.new(largo, 0.36, 0.3), CFrame = cf * CFrame.new(0, CHAO + altura - 5 - yParede, 1.1), Color = CORES.ouro, Material = Enum.Material.Metal }, mapa)
-	end
-	parte({ Name = "ParedeEsquerda", Size = Vector3.new(2, altura, 2 * D + 2), CFrame = CFrame.new(-W, yParede, 0), Color = CORES.parede, Material = Enum.Material.Marble }, mapa)
-	parte({ Name = "ParedeDireita", Size = Vector3.new(2, altura, 2 * D + 2), CFrame = CFrame.new(W, yParede, 0), Color = CORES.parede, Material = Enum.Material.Marble }, mapa)
-	parte({ Name = "ParedeFrenteEsq", Size = Vector3.new(W - 8, altura, 2), CFrame = CFrame.new(-(W + 10) / 2, yParede, D), Color = CORES.parede, Material = Enum.Material.Marble }, mapa)
-	parte({ Name = "ParedeFrenteDir", Size = Vector3.new(W - 8, altura, 2), CFrame = CFrame.new((W + 10) / 2, yParede, D), Color = CORES.parede, Material = Enum.Material.Marble }, mapa)
-	parte({ Name = "SobrePorta", Size = Vector3.new(18, 8, 2), CFrame = CFrame.new(0, CHAO + altura - 4, D), Color = CORES.parede, Material = Enum.Material.Marble }, mapa)
-	-- Porta principal fechada: as folhas (colidem) e os detalhes nas duas faces (facePorta)
-	local alturaPorta = altura - 8
-	for _, lado in { -1, 1 } do
-		parte({ Name = "Porta", Size = Vector3.new(9, alturaPorta, 1.2), CFrame = CFrame.new(lado * 4.5, CHAO + alturaPorta / 2, D), Color = MADEIRA_PORTA, Material = Enum.Material.Wood }, mapa)
-	end
-	for _, sentido in { -1, 1 } do -- -1: de dentro; 1: de fora
-		local p = Vector3.new(0, CHAO, D + sentido * 0.6)
-		facePorta(mapa, CFrame.lookAt(p, p + Vector3.new(0, 0, sentido)), alturaPorta)
-	end
-	parte({ Name = "Soleira", Size = Vector3.new(19, 0.2, 3.2), CFrame = CFrame.new(0, CHAO + 0.1, D), Color = CORES.coluna, Material = Enum.Material.Marble }, mapa)
-	-- rodapé e faixa dourada nas paredes
-	for _, info in {
-		{ Vector3.new(W - 1 - ABSIDE, 1.2, 0.3), Vector3.new(-(W - 1 + ABSIDE) / 2, 0, -(D - 1.1)) },
-		{ Vector3.new(W - 1 - ABSIDE, 1.2, 0.3), Vector3.new((W - 1 + ABSIDE) / 2, 0, -(D - 1.1)) },
-		{ Vector3.new(0.3, 1.2, 2 * D - 2), Vector3.new(-(W - 1.1), 0, 0) },
-		{ Vector3.new(0.3, 1.2, 2 * D - 2), Vector3.new(W - 1.1, 0, 0) },
-	} do
-		parte({ Name = "Rodape", Size = info[1], CFrame = CFrame.new(info[2] + Vector3.new(0, CHAO + 0.6, 0)), Color = CORES.faixa, Material = Enum.Material.Slate }, mapa)
-		parte({ Name = "FaixaDourada", Size = info[1] * Vector3.new(1, 0.3, 1), CFrame = CFrame.new(info[2] + Vector3.new(0, CHAO + altura - 5, 0)), Color = CORES.ouro, Material = Enum.Material.Metal }, mapa)
-	end
-
-	-- Murais gregos na parede do fundo (um de cada lado do nicho), com moldura dourada (src/server/Mural.luau)
-	for _, lado in { -1, 1 } do
-		local de, ate = ABSIDE + 6, W - CHANFRO - 4
-		local x = lado * (de + ate) / 2
-		parte({ Name = "MolduraMural", Size = Vector3.new(ate - de + 2, 11, 0.3), CFrame = CFrame.new(x, CHAO + 7, -(D - 1.2)), Color = CORES.ouro, Material = Enum.Material.Metal }, mapa)
-		local mural = parte({
-			Name = "Mural",
-			Size = Vector3.new(ate - de, 10, 0.2),
-			CFrame = CFrame.new(x, CHAO + 7, -(D - 1.4)),
-			Color = Color3.fromRGB(196, 104, 54),
-			Material = Enum.Material.SmoothPlastic,
-		}, mapa)
-		Mural.pintar(mural)
-	end
-
-	-- Colunatas: uma de cada lado por dentro e o pórtico na entrada
-	local alturaColuna = altura - 3.5
-	for _, x in { -(W - 6), W - 6 } do
-		for z = -(D - 14), D - 8, 12 do
-			coluna(mapa, x, z, alturaColuna)
-		end
-		entablamento(mapa, Vector3.new(x, CHAO + alturaColuna + 0.95, 3), 2 * D - 14, false)
-	end
-	for _, x in { -(ABSIDE + 2.5), ABSIDE + 2.5 } do
-		coluna(mapa, x, -(D - 3), alturaColuna)
-	end
-	entablamento(mapa, Vector3.new(0, CHAO + alturaColuna + 0.95, -(D - 3)), 2 * ABSIDE + 9, true)
-	for _, x in { -21, -13, -5, 5, 13, 21 } do
-		coluna(mapa, x, D + 6, alturaColuna)
-	end
-	entablamento(mapa, Vector3.new(0, CHAO + alturaColuna + 0.95, D + 6), 48, true)
-	-- frontão (triângulo em cima do pórtico)
-	local yFrontao = CHAO + alturaColuna + 3.7
-	for _, lado in { -1, 1 } do
-		-- a cunha sobe para o lado de trás dela (+Z local): o lado alto fica no meio do frontão
-		local cunha = Instance.new("WedgePart")
-		cunha.Name = "Frontao"
-		cunha.Anchored = true
-		cunha.Size = Vector3.new(3, 6, 25)
-		cunha.CFrame = CFrame.new(lado * 12.5, yFrontao + 3, D + 6) * CFrame.Angles(0, -lado * math.pi / 2, 0)
-		cunha.Color = CORES.coluna
-		cunha.Material = Enum.Material.Marble
-		cunha.TopSurface = Enum.SurfaceType.Smooth
-		cunha.BottomSurface = Enum.SurfaceType.Smooth
-		cunha.Parent = mapa
-	end
-	-- teto do pórtico
-	parte({ Name = "TetoPortico", Size = Vector3.new(50, 0.8, 8), CFrame = CFrame.new(0, yFrontao - 0.2, D + 3), Color = CORES.parede, Material = Enum.Material.Marble }, mapa)
-
-	-- Teto com abertura no meio (luz do sol entra) e caixotões; a abertura cresce junto com a sala
-	local yTeto = CHAO + altura + 0.5
-	local ax, az = math.floor(W * 0.37), math.floor(D * 0.3) -- metade da abertura em X e em Z
-	local fundoTeto = D + 1 - az
-	parte({ Name = "TetoFundo", Size = Vector3.new(2 * W + 2, 1, fundoTeto), CFrame = CFrame.new(0, yTeto, -(az + fundoTeto / 2)), Color = CORES.parede, Material = Enum.Material.Marble }, mapa)
-	parte({ Name = "TetoFrente", Size = Vector3.new(2 * W + 2, 1, fundoTeto), CFrame = CFrame.new(0, yTeto, az + fundoTeto / 2), Color = CORES.parede, Material = Enum.Material.Marble }, mapa)
-	parte({ Name = "TetoEsq", Size = Vector3.new(W + 1 - ax, 1, 2 * az), CFrame = CFrame.new(-(ax + W + 1) / 2, yTeto, 0), Color = CORES.parede, Material = Enum.Material.Marble }, mapa)
-	parte({ Name = "TetoDir", Size = Vector3.new(W + 1 - ax, 1, 2 * az), CFrame = CFrame.new((ax + W + 1) / 2, yTeto, 0), Color = CORES.parede, Material = Enum.Material.Marble }, mapa)
-	for x = -(W - 6), W - 6, 8 do
-		for _, z in { -(az + fundoTeto / 2), az + fundoTeto / 2 } do
-			parte({ Name = "Caixotao", Size = Vector3.new(0.6, 0.8, fundoTeto - 0.3), CFrame = CFrame.new(x, yTeto - 0.8, z), Color = CORES.coluna, Material = Enum.Material.Marble, CanCollide = false }, mapa)
-		end
-	end
-	-- borda dourada da abertura
-	for _, z in { -az, az } do
-		parte({ Name = "BordaAbertura", Size = Vector3.new(2 * ax, 0.6, 0.6), CFrame = CFrame.new(0, yTeto - 0.6, z), Color = CORES.ouro, Material = Enum.Material.Metal }, mapa)
-	end
-
-	-- Tochas de fogo (a luz quente da sala) e ânforas
-	-- tochas ao longo das duas paredes do lado (menos embaixo do mezanino) e duas na entrada
-	for _, x in { -(W - 12), W - 12 } do
-		for k = 0, 4 do
-			local z = -(D - 17) + k * (2 * D - 34) / 4
-			if not (x < 0 and z > 50) then
-				tocha(mapa, Vector3.new(x, CHAO, z))
-			end
-		end
-	end
-	tocha(mapa, Vector3.new(-8, CHAO, D + 10))
-	tocha(mapa, Vector3.new(8, CHAO, D + 10))
-	-- tochas perto dos exercícios, nos vãos entre os aparelhos (fora de onde se treina e de onde se passa):
-	-- atrás das fileiras de supino / agachamento / rosca (também iluminam os murais), entre as máquinas de pilha,
-	-- nas pontas das esteiras e na área dos halteres
-	for _, x in { -96, -80, -65, -51, 50, 63, 78, 94 } do
-		tocha(mapa, Vector3.new(x, CHAO, -87))
-	end
-	for _, z in { -52, -32 } do
-		for _, x in { 32, 47, 75, 103 } do
-			tocha(mapa, Vector3.new(x, CHAO, z))
-		end
-	end
-	tocha(mapa, Vector3.new(36, CHAO, 41))
-	tocha(mapa, Vector3.new(36, CHAO, 59))
-	tocha(mapa, Vector3.new(-100, CHAO, -30))
-	tocha(mapa, Vector3.new(-100, CHAO, 10))
-	for _, pos in { Vector3.new(-(ABSIDE + 9), CHAO, -(D - 3)), Vector3.new(ABSIDE + 9, CHAO, -(D - 3)), Vector3.new(-(W - 45), CHAO, D - 4), Vector3.new(W - 45, CHAO, D - 4) } do -- (x = -100 ficava dentro da loja do Marquinho)
-		anfora(mapa, pos)
-	end
-	-- oliveiras do lado de fora (as posições eram para a sala de 46 x 36: acompanham o tamanho)
-	for _, pos in { Vector3.new(-40, 0, 62), Vector3.new(38, 0, 58), Vector3.new(-64, 0, 20), Vector3.new(66, 0, -10), Vector3.new(-62, 0, -40), Vector3.new(60, 0, 40) } do
-		oliveira(mapa, Vector3.new(pos.X * W / 46, CHAO - 1, pos.Z * D / 36), 1.3)
-	end
-
-	-- Luz de fim de tarde (dourada), sem estourar
-	Lighting.ClockTime = 16.8
-	Lighting.GeographicLatitude = 38
-	Lighting.Brightness = 2.2
-	Lighting.Ambient = Color3.fromRGB(62, 54, 46)
-	Lighting.OutdoorAmbient = Color3.fromRGB(120, 105, 90)
-	Lighting.ExposureCompensation = 0
-	Lighting.EnvironmentDiffuseScale = 0.8
-	Lighting.EnvironmentSpecularScale = 0.6
-	Lighting.GlobalShadows = true
-	Lighting.ShadowSoftness = 0.25
-	local function efeito(classe: string, nome: string): Instance
-		local e = Lighting:FindFirstChild(nome) or Instance.new(classe)
-		e.Name = nome
-		e.Parent = Lighting
-		return e
-	end
-	local cor = efeito("ColorCorrectionEffect", "CorGrecia") :: ColorCorrectionEffect
-	cor.TintColor = Color3.fromRGB(255, 243, 228)
-	cor.Contrast = 0.08
-	cor.Saturation = 0.06
-	cor.Brightness = 0.02
-	local bloom = efeito("BloomEffect", "BrilhoGrecia") :: BloomEffect
-	bloom.Intensity = 0.35
-	bloom.Size = 24
-	bloom.Threshold = 1.3
-	local raios = efeito("SunRaysEffect", "RaiosGrecia") :: SunRaysEffect
-	raios.Intensity = 0.05
-	raios.Spread = 0.6
-	local ar = efeito("Atmosphere", "ArGrecia") :: Atmosphere
-	ar.Density = 0.28
-	ar.Offset = 0.2
-	ar.Color = Color3.fromRGB(230, 205, 170)
-	ar.Decay = Color3.fromRGB(150, 120, 95)
-	ar.Glare = 0.4
-	ar.Haze = 1.4
-	for _, e in Lighting:GetChildren() do
-		if (e:IsA("BloomEffect") and e ~= bloom) or (e:IsA("SunRaysEffect") and e ~= raios) then
-			e.Enabled = false
-		elseif e:IsA("Atmosphere") and e ~= ar then
-			e:Destroy() -- (Atmosphere não tem Enabled; com duas, o motor usa qualquer uma)
-		end
-	end
-
-	-- Placa na entrada, no friso do pórtico
-	local placa = parte({ Name = "Placa", Size = Vector3.new(22, 2.6, 0.4), CFrame = CFrame.new(0, yFrontao + 1.6, D + 7.8), Color = CORES.coluna, Material = Enum.Material.Marble }, mapa)
-	Pecas.texto(placa, Enum.NormalId.Back, "ACADEMIA", CORES.ouro) -- lado virado para fora (+Z)
-
-	-- Ponto de nascimento na entrada
-	local spawn = Instance.new("SpawnLocation")
-	spawn.Name = "Entrada"
-	spawn.Anchored = true
-	spawn.Size = Vector3.new(8, 0.2, 6)
-	spawn.CFrame = CFrame.new(0, CHAO + 0.1, D - 8)
-	-- o tapete inicial: vermelho com borda de ouro, como o tapete principal que sai dele (Ambiente)
-	spawn.Color = Color3.fromRGB(130, 30, 30)
-	spawn.Material = Enum.Material.Fabric
-	spawn.Duration = 0
-	spawn.TopSurface = Enum.SurfaceType.Smooth
-	spawn.Parent = mapa
-	parte({ Name = "BordaEntrada", Size = Vector3.new(8.6, 0.18, 6.6), CFrame = CFrame.new(0, CHAO + 0.09, D - 8), Color = CORES.ouro, Material = Enum.Material.Fabric, CanCollide = false }, mapa)
 end
 
 -- Máquina com pilha de pesos, montada como as de verdade (tudo preso em alguma coisa, o cabo passa por polias):
@@ -1549,7 +1006,7 @@ function Academia.construir(): { Estacao }
 		antigo:Destroy()
 	end
 	-- Tira os outros pontos de nascimento (o SpawnLocation padrão do Roblox fica no meio do piso e
-	-- mostra a estrela dele no chão); assim todo mundo começa na entrada da academia.
+	-- mostra a estrela dele no chão); assim todo mundo começa na esplanada, de frente para o templo.
 	for _, objeto in Workspace:GetDescendants() do
 		if objeto:IsA("SpawnLocation") then
 			objeto:Destroy()
@@ -1558,42 +1015,42 @@ function Academia.construir(): { Estacao }
 
 	local mapa = Instance.new("Model")
 	mapa.Name = "Academia"
-	construirSala(mapa)
+	Templo.construir(mapa)
 	Ambiente.construir(mapa)
-	-- Fileira do fundo (de frente para os espelhos): agachamentos e supinos à esquerda, roscas à direita e o
-	-- supino de ouro no pedestal do nicho. Aparelho repetido ganha um número no nome (o modelo tem que ser
-	-- único: a animação acha as peças pelo nome do modelo).
-	local zFundo = -(D - 17)
+	Decoracao.construir(mapa)
+	Atmosfera.construir(mapa)
+	-- ALA OESTE (pesos livres): fileiras olhando para o norte, com a passagem para o pátio livre no meio (z -20 a 20).
+	-- Aparelho repetido ganha um número no nome (o modelo tem que ser único: a animação acha as peças pelo nome).
 	local estacoes = {
-		construirAgachamento(mapa, "Agachamento", -104, zFundo),
-		construirAgachamento(mapa, "Agachamento2", -88, zFundo),
-		construirSupino(mapa, "Supino", -72, zFundo),
-		construirSupino(mapa, "Supino2", -58, zFundo),
-		construirSupino(mapa, "Supino3", -44, zFundo),
-		construirRoscaBarra(mapa, "RoscaBarra", 44, zFundo),
-		construirRoscaBarra(mapa, "RoscaBarra2", 56, zFundo),
-		construirScott(mapa, "RoscaScott", 70, zFundo),
-		construirScott(mapa, "RoscaScott2", 84, zFundo),
-		construirAgachamento(mapa, "Agachamento3", 104, zFundo),
+		construirAgachamento(mapa, "Agachamento", -71, -94),
+		construirAgachamento(mapa, "Agachamento2", -56.5, -94),
+		construirAgachamento(mapa, "Agachamento3", -42, -94),
+		-- desenvolvimento em pé com barra: racks iguais aos do agachamento, logo atrás deles
+		construirAgachamento(mapa, "DesenvolvimentoBarra", -71, -78, "DesenvolvimentoBarra", "Desenvolvimento com barra"),
+		construirAgachamento(mapa, "DesenvolvimentoBarra2", -56.5, -78, "DesenvolvimentoBarra", "Desenvolvimento com barra"),
+		construirSupino(mapa, "Supino", -71, -60),
+		construirSupino(mapa, "Supino2", -56.5, -60),
+		construirSupino(mapa, "Supino3", -42, -60),
+		construirRoscaBarra(mapa, "RoscaBarra", -72, -42),
+		construirRoscaBarra(mapa, "RoscaBarra2", -62.5, -42),
+		construirScott(mapa, "RoscaScott", -52.5, -42),
+		construirScott(mapa, "RoscaScott2", -42, -42),
+		-- o supino de ouro no pedestal da abside, no fim do tapete
 		construirSupino(mapa, "SupinoDourado", 0, -(D + 2), Ambiente.pedestal(mapa, Vector3.new(0, CHAO, -(D + 2.5))), true),
-		-- desenvolvimento em pé com barra: racks iguais aos do agachamento, logo na frente deles
-		construirAgachamento(mapa, "DesenvolvimentoBarra", -104, zFundo + 16, "DesenvolvimentoBarra", "Desenvolvimento com barra"),
-		construirAgachamento(mapa, "DesenvolvimentoBarra2", -88, zFundo + 16, "DesenvolvimentoBarra", "Desenvolvimento com barra"),
-		-- atrás do Pensador: levantamento terra, arremesso e os tatames do abdominal
-		construirPlataforma(mapa, "LevantamentoTerra", "LevantamentoTerra", "Levantamento terra", -48, -20),
-		construirPlataforma(mapa, "LevantamentoTerra2", "LevantamentoTerra", "Levantamento terra", -62, -20),
-		construirPlataforma(mapa, "Arremesso", "Arremesso", "Arremesso", -48, 20),
-		construirPlataforma(mapa, "Arremesso2", "Arremesso", "Arremesso", -62, 20),
-		construirTatame(mapa, "AbdominalSolo", -50, 0),
-		construirTatame(mapa, "AbdominalSolo2", -60, 0),
-		-- área de costas (onde ficavam as cordas): remada curvada com barra
-		construirPlataforma(mapa, "RemadaCurvada", "RemadaCurvada", "Remada curvada", 80, 6),
-		construirPlataforma(mapa, "RemadaCurvada2", "RemadaCurvada", "Remada curvada", 93, 6),
+		-- PÁTIO: levantamento terra, arremesso e os tatames do abdominal, ao ar livre
+		construirPlataforma(mapa, "LevantamentoTerra", "LevantamentoTerra", "Levantamento terra", -110, -38),
+		construirPlataforma(mapa, "LevantamentoTerra2", "LevantamentoTerra", "Levantamento terra", -124, -38),
+		construirPlataforma(mapa, "Arremesso", "Arremesso", "Arremesso", -110, 38),
+		construirPlataforma(mapa, "Arremesso2", "Arremesso", "Arremesso", -124, 38),
+		construirTatame(mapa, "AbdominalSolo", -182, -38),
+		construirTatame(mapa, "AbdominalSolo2", -192, -38),
+		-- ALA LESTE, parte sul: remadas
+		construirPlataforma(mapa, "RemadaCurvada", "RemadaCurvada", "Remada curvada", 47, 36),
+		construirPlataforma(mapa, "RemadaCurvada2", "RemadaCurvada", "Remada curvada", 63, 36),
 	}
-	-- remada na máquina (peito apoiado, alavanca com pilha), dos lados das remadas curvadas
-	table.insert(estacoes, construirMaquina(mapa, "RemadaMaquina", "RemadaMaquina", "Remada na máquina", 66, 6))
-	table.insert(estacoes, construirMaquina(mapa, "RemadaMaquina2", "RemadaMaquina", "Remada na máquina", 107, 6))
-	-- máquinas de pilha: duas fileiras iguais à direita, com luz entre elas
+	table.insert(estacoes, construirMaquina(mapa, "RemadaMaquina", "RemadaMaquina", "Remada na máquina", 47, 60))
+	table.insert(estacoes, construirMaquina(mapa, "RemadaMaquina2", "RemadaMaquina", "Remada na máquina", 63, 60))
+	-- ALA LESTE, parte norte: as máquinas de pilha em quatro fileiras de três
 	local maquinas = {
 		{ "Puxada", "Puxada alta" },
 		{ "Desenvolvimento", "Desenvolvimento" },
@@ -1602,21 +1059,23 @@ function Academia.construir(): { Estacao }
 		{ "Abdominal", "Abdominal" },
 		{ "Panturrilha", "Panturrilha em pé" },
 	}
-	for fileira, z in { -52, -32 } do
+	for jogo = 1, 2 do
 		for i, info in maquinas do
-			local nome = if fileira == 1 then info[1] else info[1] .. fileira
-			table.insert(estacoes, construirMaquina(mapa, nome, info[1], info[2], 26 + 14 * i, z))
+			local nome = if jogo == 1 then info[1] else info[1] .. jogo
+			local fileira = (jogo - 1) * 2 + (i - 1) // 3
+			table.insert(estacoes, construirMaquina(mapa, nome, info[1], info[2], 41 + 14.5 * ((i - 1) % 3), -92 + fileira * 19))
 		end
 	end
-	for x = 47, 110, 21 do
-		luminaria(mapa, Vector3.new(x, CHAO + 13, -42), 22)
+	for _, z in { -82, -44 } do
+		luminaria(mapa, Vector3.new(55, CHAO + 13, z), 22)
 	end
-	-- esteiras (o modelo fica direto na Academia, com nome único: a animação acha a lona pelo nome)
+	-- MIRANTE: as esteiras de frente para as montanhas, sete de cada lado da abside
+	-- (o modelo fica direto na Academia, com nome único: a animação acha a lona pelo nome)
 	local k = 0
-	for _, z in { 41, 59 } do
+	for _, lado in { -1, 1 } do
 		for i = 0, 6 do
 			k += 1
-			local cf = CFrame.new(46 + i * 10, CHAO, z)
+			local cf = CFrame.new(lado * (30 + i * 9.5), CHAO, -140)
 			local m, lona, base = Ambiente.esteira(mapa, "Esteira" .. k, cf, k)
 			table.insert(estacoes, {
 				exercicio = "Corrida",
@@ -1629,12 +1088,11 @@ function Academia.construir(): { Estacao }
 			})
 		end
 	end
-	-- canto dos halteres: o rack ao longo da parede da esquerda (de frente para +X) e o banco ajustável na frente
-	construirRackHalteres(mapa, CFrame.new(-(W - 16), 0, -10) * CFrame.Angles(0, math.pi / 2, 0))
-	-- bancos ajustáveis no piso de borracha dos pesos livres, em fila na frente do rack (14 studs entre eles)
-	construirBanco(mapa, -(W - 34), -14)
-	for i, z in { -28, 0, 14 } do
-		construirBanco(mapa, -(W - 34), z, "BancoAjustavel" .. (i + 1))
+	-- ala oeste, parte sul: o rack de halteres ao longo da parede (de frente para +X) e os bancos na frente dele,
+	-- em fila (14 studs entre eles)
+	construirRackHalteres(mapa, CFrame.new(-(W - 5), 0, 63) * CFrame.Angles(0, math.pi / 2, 0))
+	for i, z in { 42, 56, 70, 84 } do
+		construirBanco(mapa, -56, z, if i == 1 then nil else "BancoAjustavel" .. i)
 	end
 	for _, estacao in estacoes do
 		Academia.mostrarPeso(estacao)

@@ -396,6 +396,11 @@ local function criarCeu(l: Lugar): Ceu
 	nuvens.Cover = 0
 	nuvens.Density = 0
 	nuvens.Parent = Workspace.Terrain
+	-- as nuvens de sempre (src/server/Atmosfera.luau) saem de cena: só um Clouds vale por vez
+	local nuvensMapa = Workspace.Terrain:FindFirstChild("NuvensOlimpo") :: Clouds?
+	if nuvensMapa then
+		nuvensMapa.Enabled = false
+	end
 	local ar = Lighting:FindFirstChildOfClass("Atmosphere")
 	return {
 		cor = cor,
@@ -888,7 +893,11 @@ function Cutscene.parar()
 	if c then
 		local info = TweenInfo.new(1)
 		TweenService:Create(c.cor, info, { TintColor = BRANCO, Saturation = 0, Contrast = 0, Brightness = 0 }):Play()
-		TweenService:Create(c.nuvens, info, { Cover = 0, Density = 0 }):Play()
+		c.nuvens:Destroy()
+		local nuvensMapa = Workspace.Terrain:FindFirstChild("NuvensOlimpo") :: Clouds?
+		if nuvensMapa then
+			nuvensMapa.Enabled = true
+		end
 		TweenService:Create(Lighting, info, { ExposureCompensation = c.exposicaoAntes }):Play()
 		local ar, antes = c.ar, c.arAntes
 		if ar and antes then
