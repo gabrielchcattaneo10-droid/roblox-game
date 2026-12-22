@@ -26,6 +26,7 @@ local Plateia = require(script.Parent:WaitForChild("Plateia"))
 local Cutscene = require(script.Parent:WaitForChild("Cutscene"))
 local COR = Estilo.COR
 local novo, canto, borda, rotulo, botao = Estilo.novo, Estilo.canto, Estilo.borda, Estilo.rotulo, Estilo.botao
+local IMG = Estilo.IMG
 
 local acao = ReplicatedStorage:WaitForChild("EventoAcao") :: RemoteEvent
 local resultadoEvento = ReplicatedStorage:WaitForChild("EventoResultado") :: RemoteEvent
@@ -68,13 +69,15 @@ end
 -- área de clique (a tela inteira, embaixo de tudo): cada clique ou toque puxa
 local areaClique = novo("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", AutoButtonColor = false, Visible = false, Parent = raiz })
 
-local topo = novo("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 84), Size = UDim2.fromOffset(440, 74),
-	BackgroundColor3 = COR.fundo, BackgroundTransparency = 0.08, Parent = raiz }, { canto(14), borda(COR.ouro, 3) })
-local tituloFase = rotulo({ Text = "", Size = UDim2.new(1, -20, 0, 30), Position = UDim2.fromOffset(10, 6), TextColor3 = COR.ouro, TextSize = 26, Parent = topo })
-local textoTempo = rotulo({ Text = "", Size = UDim2.new(1, -20, 0, 32), Position = UDim2.fromOffset(10, 37), TextSize = 30, Parent = topo })
+local topo = Estilo.painel({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 84), Size = UDim2.fromOffset(440, 74), Parent = raiz }, 12)
+for lado = 0, 1 do -- espadas nas pontas do painel
+	Estilo.icone(IMG.Espadas, { AnchorPoint = Vector2.new(lado, 0.5), Position = UDim2.new(lado, if lado == 0 then 10 else -10, 0.5, 0), Size = UDim2.fromOffset(46, 46), Parent = topo })
+end
+local tituloFase = Estilo.titulo({ Text = "", Size = UDim2.new(1, -120, 0, 30), Position = UDim2.fromOffset(60, 6), TextSize = 24, Parent = topo })
+local textoTempo = rotulo({ Text = "", Size = UDim2.new(1, -120, 0, 32), Position = UDim2.fromOffset(60, 37), TextSize = 30, Parent = topo })
 
 local botaoSair = botao({ Text = "Voltar para a academia", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -30), Size = UDim2.fromOffset(280, 52),
-	TextSize = 20, Parent = raiz }, COR.vermelho, function()
+	TextSize = 20, Parent = raiz }, COR.vinho, function()
 	acao:FireServer("sair")
 end)
 
@@ -89,7 +92,8 @@ tracoContagem.Transparency = 0
 -- embaixo: pontos, a barra do puxão e a dica
 local baixo = novo("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -24), Size = UDim2.fromOffset(460, 150), BackgroundTransparency = 1,
 	Visible = false, Parent = raiz })
-local textoPontos = rotulo({ Text = "⚔️ 0", Size = UDim2.new(1, 0, 0, 64), TextColor3 = COR.ouro, TextSize = 60, Parent = baixo })
+local textoPontos = rotulo({ Text = "0", Size = UDim2.new(1, 0, 0, 64), TextColor3 = COR.ouro, TextSize = 60, Parent = baixo })
+Estilo.icone(IMG.Espadas, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(0.5, -50, 0, 32), Size = UDim2.fromOffset(56, 56), Parent = baixo })
 local escalaPontos = novo("UIScale", { Parent = textoPontos })
 local trilho = novo("Frame", { Position = UDim2.fromOffset(20, 72), Size = UDim2.new(1, -40, 0, 26), BackgroundColor3 = Color3.fromRGB(24, 18, 14), Parent = baixo },
 	{ canto(13), borda(COR.ouro, 2) })
@@ -106,13 +110,15 @@ local dica = rotulo({ Text = "Clique ou toque rápido para puxar! (E)  Parou, el
 
 -- placar da partida (direita)
 local placar = novo("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -16, 0, 480), Size = UDim2.fromOffset(250, 40), AutomaticSize = Enum.AutomaticSize.Y,
-	BackgroundColor3 = COR.fundo, BackgroundTransparency = 0.12, Visible = false, Parent = raiz }, {
-	canto(12),
-	borda(COR.ouro, 2),
+	BackgroundColor3 = COR.fundo, BackgroundTransparency = 0.08, Visible = false, Parent = raiz }, {
+	canto(10),
+	borda(COR.bronze, 3),
 	novo("UIPadding", { PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8), PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10) }),
 	novo("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }),
 })
-rotulo({ Text = "🏆 PLACAR", Size = UDim2.new(1, 0, 0, 26), TextColor3 = COR.ouro, TextSize = 22, LayoutOrder = 0, Parent = placar })
+local cabecaPlacar = novo("Frame", { Size = UDim2.new(1, 0, 0, 28), BackgroundTransparency = 1, LayoutOrder = 0, Parent = placar })
+Estilo.icone(IMG.Trofeu, { Size = UDim2.fromOffset(28, 28), Position = UDim2.new(0.5, -70, 0, 0), Parent = cabecaPlacar })
+Estilo.titulo({ Text = "PLACAR", Size = UDim2.fromOffset(110, 26), Position = UDim2.new(0.5, -38, 0, 1), TextXAlignment = Enum.TextXAlignment.Left, TextSize = 22, Parent = cabecaPlacar })
 local linhasPlacar: { TextLabel } = {}
 for k = 1, 6 do
 	linhasPlacar[k] = rotulo({ Text = "", Size = UDim2.new(1, 0, 0, 24), TextXAlignment = Enum.TextXAlignment.Left, TextSize = 20, LayoutOrder = k, Visible = false, Parent = placar })
@@ -121,8 +127,8 @@ end
 -- pódio do fim
 local podio = novo("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(480, 120), AutomaticSize = Enum.AutomaticSize.Y,
 	BackgroundColor3 = COR.fundo, Visible = false, Parent = raiz }, {
-	canto(16),
-	borda(COR.ouro, 3),
+	canto(12),
+	borda(COR.bronze, 4),
 	novo("UIPadding", { PaddingTop = UDim.new(0, 14), PaddingBottom = UDim.new(0, 16), PaddingLeft = UDim.new(0, 16), PaddingRight = UDim.new(0, 16) }),
 	novo("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Center }),
 })
@@ -134,8 +140,8 @@ local fundoCarga = novo("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor
 })
 local miolo = novo("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(640, 300), BackgroundTransparency = 1, Parent = fundoCarga })
 novo("UIScale", { Parent = miolo })
-local iconeCarga = rotulo({ Text = "⚔️", Size = UDim2.new(1, 0, 0, 90), TextSize = 80, Parent = miolo })
-rotulo({ Text = "ENTRANDO NO COLISEU", Position = UDim2.fromOffset(0, 96), Size = UDim2.new(1, 0, 0, 52), TextColor3 = COR.ouro, TextSize = 48, Parent = miolo })
+local iconeCarga = Estilo.icone(IMG.Espadas, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.fromOffset(90, 90), Parent = miolo })
+Estilo.titulo({ Text = "ENTRANDO NO COLISEU", Position = UDim2.fromOffset(0, 96), Size = UDim2.new(1, 0, 0, 52), TextColor3 = COR.ouro, TextSize = 48, Parent = miolo })
 local fraseCarga = rotulo({ Text = "", Position = UDim2.fromOffset(0, 156), Size = UDim2.new(1, 0, 0, 30), TextColor3 = COR.texto, TextSize = 24, Parent = miolo })
 local trilhoCarga = novo("Frame", { Position = UDim2.fromOffset(60, 206), Size = UDim2.new(1, -120, 0, 24), BackgroundColor3 = Color3.fromRGB(20, 14, 10), Parent = miolo },
 	{ canto(12), borda(COR.ouro, 2) })
@@ -160,7 +166,7 @@ local function tocar(a: AudioPlayer)
 	a:Play()
 end
 
-local MEDALHAS = { "🥇", "🥈", "🥉" }
+local MEDALHAS = { IMG.Ouro, IMG.Prata, IMG.Bronze }
 local CORES_LUGAR = { COR.ouro, Color3.fromRGB(210, 214, 222), Color3.fromRGB(214, 140, 80) }
 
 resultadoEvento.OnClientEvent:Connect(function(lista: unknown)
@@ -172,18 +178,28 @@ resultadoEvento.OnClientEvent:Connect(function(lista: unknown)
 			filho:Destroy()
 		end
 	end
-	rotulo({ Text = "⚔️ FIM DO EVENTO ⚔️", Size = UDim2.new(1, 0, 0, 40), TextColor3 = COR.ouro, TextSize = 34, LayoutOrder = 0, Parent = podio })
+	local cabeca = novo("Frame", { Size = UDim2.new(1, 0, 0, 44), BackgroundTransparency = 1, LayoutOrder = 0, Parent = podio })
+	for lado = 0, 1 do
+		Estilo.icone(IMG.Espadas, { AnchorPoint = Vector2.new(lado, 0), Position = UDim2.fromScale(lado, 0), Size = UDim2.fromOffset(40, 40), Parent = cabeca })
+	end
+	Estilo.titulo({ Text = "FIM DO EVENTO", Size = UDim2.new(1, -100, 0, 40), Position = UDim2.fromOffset(50, 0), TextSize = 32, Parent = cabeca })
 	for k, item in lista :: { any } do
 		if k > 8 then
 			break
 		end
 		local meu = item.id == player.UserId
 		local linha = novo("Frame", { Size = UDim2.new(1, 0, 0, 38), BackgroundColor3 = if meu then COR.fundoClaro else COR.fundo, LayoutOrder = k, Parent = podio }, { canto(8) })
-		rotulo({ Text = `{MEDALHAS[k] or (tostring(k) .. "º")}  {item.nome}`, Size = UDim2.new(0.55, 0, 1, -6), Position = UDim2.fromOffset(8, 3),
+		if MEDALHAS[k] then
+			Estilo.icone(MEDALHAS[k], { Size = UDim2.fromOffset(32, 32), Position = UDim2.fromOffset(6, 3), Parent = linha })
+		else
+			rotulo({ Text = `{k}º`, Size = UDim2.fromOffset(32, 30), Position = UDim2.fromOffset(6, 4), TextColor3 = COR.apagado, TextSize = 20, Parent = linha })
+		end
+		rotulo({ Text = item.nome, Size = UDim2.new(0.55, -42, 1, -6), Position = UDim2.fromOffset(44, 3),
 			TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = CORES_LUGAR[k] or COR.texto, TextSize = 22, Parent = linha })
-		rotulo({ Text = `{item.pontos} ⚔️`, Size = UDim2.new(0.18, 0, 1, -6), Position = UDim2.new(0.55, 0, 0, 3), TextSize = 22, Parent = linha })
+		Estilo.icone(IMG.Espadas, { Size = UDim2.fromOffset(24, 24), Position = UDim2.new(0.55, 0, 0.5, -12), Parent = linha })
+		rotulo({ Text = `{item.pontos}`, Size = UDim2.new(0.18, -26, 1, -6), Position = UDim2.new(0.55, 26, 0, 3), TextSize = 22, Parent = linha })
 		rotulo({ Text = if item.premio > 0 then "+$ " .. Loja.formatar(item.premio) else "-", Size = UDim2.new(0.27, -8, 1, -6), Position = UDim2.new(0.73, 0, 0, 3),
-			TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = Color3.fromRGB(130, 230, 120), TextSize = 22, Parent = linha })
+			TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = COR.dinheiro, TextSize = 22, Parent = linha })
 	end
 	podio.Visible = true
 	Plateia.explosao("vibra", 2)
@@ -684,7 +700,7 @@ Players.PlayerRemoving:Connect(function(outro: Player)
 end)
 
 -- ------------------------------------------------------------------ painel, contagem e ânimo da plateia (todo quadro)
-local NOMES_FASE = { inscricao = "⚔️ ESPADA NA AREIA", preparar = "PREPARE-SE!", jogo = "PUXE A ESPADA!", resultado = "RESULTADO" }
+local NOMES_FASE = { inscricao = "ESPADA NA AREIA", preparar = "PREPARE-SE!", jogo = "PUXE A ESPADA!", resultado = "RESULTADO" }
 
 local function formatarTempo(s: number): string
 	s = math.max(0, math.ceil(s))
@@ -808,7 +824,7 @@ RunService.PreRender:Connect(function(dt: number)
 		textoTempo.Text = "Começa em " .. formatarTempo(resta)
 		textoTempo.TextColor3 = COR.texto
 	elseif fase == "jogo" then
-		textoTempo.Text = "⏱ " .. formatarTempo(resta)
+		textoTempo.Text = formatarTempo(resta)
 		textoTempo.TextColor3 = if resta <= 10 then Color3.fromRGB(255, 90, 80) else COR.texto
 	else
 		textoTempo.Text = ""
@@ -826,7 +842,7 @@ RunService.PreRender:Connect(function(dt: number)
 	pontos = if typeof(pontos) == "number" then pontos else 0
 	if pontos ~= pontosMostrados then
 		pontosMostrados = pontos :: number
-		textoPontos.Text = "⚔️ " .. tostring(pontos)
+		textoPontos.Text = tostring(pontos)
 		escalaPontos.Scale = 1.5
 		TweenService:Create(escalaPontos, TweenInfo.new(0.3, Enum.EasingStyle.Back), { Scale = 1 }):Play()
 	end

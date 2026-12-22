@@ -7,6 +7,7 @@
 local CollectionService = game:GetService("CollectionService")
 local ServerStorage = game:GetService("ServerStorage")
 local Pecas = require(script.Parent:WaitForChild("Pecas"))
+local Flora = require(script.Parent:WaitForChild("Flora"))
 local ArmaduraMalhas = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("ArmaduraMalhas"))
 
 local CHAO, D = Pecas.CHAO, Pecas.D
@@ -111,46 +112,57 @@ local function jardim(pai: Instance, centro: Vector3)
 		caixa(m, "BordaCanteiro", Vector3.new(2 * raio * math.sin(math.pi / n) + 0.15, 0.5, 0.8), cf, CORES.coluna, M.Marble, true)
 	end
 
-	-- oliveira: tronco torto em dois pedaços, raízes, galhos e a copa de várias bolas
 	local base = Vector3.new(centro.X, topo + 0.15, centro.Z)
-	local casca = Color3.fromRGB(92, 74, 56)
-	local p1, p2 = base + Vector3.new(0.7, 5, 0.3), base + Vector3.new(-0.3, 9, -0.2)
-	ligar(m, "Tronco", base - Vector3.new(0, 0.3, 0), p1, 2.2, casca, M.Wood, true)
-	ligar(m, "Tronco", p1, p2, 1.7, casca, M.Wood, true)
-	for k = 0, 4 do
-		local a = k / 5 * math.pi * 2 + 0.4
-		ligar(m, "Raiz", base + Vector3.new(0, 0.5, 0), base + Vector3.new(math.cos(a) * 2.4, -0.1, math.sin(a) * 2.4), 0.7, casca, M.Wood)
-	end
-	local copa = {
-		{ Vector3.new(4.5, 12.5, 1), 6.5 },
-		{ Vector3.new(-4, 12, 2.5), 6 },
-		{ Vector3.new(1, 13.5, -4.5), 6 },
-		{ Vector3.new(-2.5, 13, -3.5), 5.5 },
-		{ Vector3.new(0.5, 15, 3), 6 },
-		{ Vector3.new(0, 15.5, 0), 7.5 },
-		{ Vector3.new(3.5, 9, -2.5), 4.5 },
-		{ Vector3.new(-5.5, 10.5, -1), 4.5 },
-		{ Vector3.new(5.5, 11, 4), 4.5 },
-		{ Vector3.new(-1, 17.5, -0.5), 5 },
-		{ Vector3.new(-3.5, 15.5, 4), 4.5 },
-		{ Vector3.new(4, 15.5, -2), 4.5 },
-	}
-	for i, c in copa do
-		local ponta = base + c[1]
-		if i <= 6 then
-			ligar(m, "Galho", p2, ponta - (ponta - p2).Unit * 1.5, 0.8, casca, M.Wood)
-		elseif i <= 9 then
-			ligar(m, "Galho", p1, ponta, 0.55, casca, M.Wood)
+	-- a oliveira e as moitas em volta: malhas realistas (src/server/Flora.luau); sem elas, as de peças
+	if Flora.por(m, "Oliveira", base, 19, { giro = 0.6, tronco = 2, afunda = 0.2 }) then
+		local nomes = { "FlorLilas", "FlorBranca2", "FlorRosa", "FlorAzul2", "FlorBranca" }
+		for k = 0, 9 do
+			local a = k / 10 * math.pi * 2 + 0.2
+			local r = 8.6 + (k % 3) * 0.5
+			Flora.por(m, nomes[k % #nomes + 1], base + Vector3.new(math.cos(a) * r, 0, math.sin(a) * r), 2.4, { giro = k * 1.3, sombra = false, afunda = 0.1 })
 		end
-		local folha = bola(m, "Copa", c[2], ponta, FOLHAS[(i - 1) % #FOLHAS + 1], M.Grass)
-		folha.CastShadow = true
-	end
-	-- arbustos e folhas caídas na grama
-	for k = 0, 9 do
-		local a = k / 10 * math.pi * 2 + 0.2
-		local r = 8.6 + (k % 3) * 0.5
-		local pos = base + Vector3.new(math.cos(a) * r, 0.5, math.sin(a) * r)
-		bola(m, "Arbusto", 1.6 + (k % 2) * 0.4, pos, FOLHAS[k % #FOLHAS + 1], M.Grass)
+	else
+		-- oliveira: tronco torto em dois pedaços, raízes, galhos e a copa de várias bolas
+		local casca = Color3.fromRGB(92, 74, 56)
+		local p1, p2 = base + Vector3.new(0.7, 5, 0.3), base + Vector3.new(-0.3, 9, -0.2)
+		ligar(m, "Tronco", base - Vector3.new(0, 0.3, 0), p1, 2.2, casca, M.Wood, true)
+		ligar(m, "Tronco", p1, p2, 1.7, casca, M.Wood, true)
+		for k = 0, 4 do
+			local a = k / 5 * math.pi * 2 + 0.4
+			ligar(m, "Raiz", base + Vector3.new(0, 0.5, 0), base + Vector3.new(math.cos(a) * 2.4, -0.1, math.sin(a) * 2.4), 0.7, casca, M.Wood)
+		end
+		local copa = {
+			{ Vector3.new(4.5, 12.5, 1), 6.5 },
+			{ Vector3.new(-4, 12, 2.5), 6 },
+			{ Vector3.new(1, 13.5, -4.5), 6 },
+			{ Vector3.new(-2.5, 13, -3.5), 5.5 },
+			{ Vector3.new(0.5, 15, 3), 6 },
+			{ Vector3.new(0, 15.5, 0), 7.5 },
+			{ Vector3.new(3.5, 9, -2.5), 4.5 },
+			{ Vector3.new(-5.5, 10.5, -1), 4.5 },
+			{ Vector3.new(5.5, 11, 4), 4.5 },
+			{ Vector3.new(-1, 17.5, -0.5), 5 },
+			{ Vector3.new(-3.5, 15.5, 4), 4.5 },
+			{ Vector3.new(4, 15.5, -2), 4.5 },
+		}
+		for i, c in copa do
+			local ponta = base + c[1]
+			if i <= 6 then
+				ligar(m, "Galho", p2, ponta - (ponta - p2).Unit * 1.5, 0.8, casca, M.Wood)
+			elseif i <= 9 then
+				ligar(m, "Galho", p1, ponta, 0.55, casca, M.Wood)
+			end
+			local folha = bola(m, "Copa", c[2], ponta, FOLHAS[(i - 1) % #FOLHAS + 1], M.Grass)
+			folha.CastShadow = true
+		end
+		-- arbustos e folhas caídas na grama
+		for k = 0, 9 do
+			local a = k / 10 * math.pi * 2 + 0.2
+			local r = 8.6 + (k % 3) * 0.5
+			local pos = base + Vector3.new(math.cos(a) * r, 0.5, math.sin(a) * r)
+			bola(m, "Arbusto", 1.6 + (k % 2) * 0.4, pos, FOLHAS[k % #FOLHAS + 1], M.Grass)
+		end
+
 	end
 	for k = 0, 13 do
 		local a, r = k * 2.4, 2.5 + (k * 1.7) % 5.5
@@ -1250,7 +1262,7 @@ local function lojaMarquinho(pai: Instance)
 	end
 	-- letreiro em cima da estante
 	local letreiro = caixa(m, "Letreiro", Vector3.new(0.2, 1.5, 18), CFrame.new(xe - 0.3, CHAO + altura + 1.25, (z1e + z2e) / 2), ESCURO, M.Marble)
-	Pecas.texto(letreiro, Enum.NormalId.Right, "⚔ EQUIPAMENTOS ⚔", OURO_DEUS)
+	Pecas.texto(letreiro, Enum.NormalId.Right, "EQUIPAMENTOS", OURO_DEUS)
 	caixa(m, "MolduraLetreiro", Vector3.new(0.16, 1.7, 18.2), CFrame.new(xe - 0.36, CHAO + altura + 1.25, (z1e + z2e) / 2), OURO_DEUS, M.Metal)
 
 	-- três armaduras de deuses na frente de um painel (+Z), olhando para dentro da loja; espadas cruzadas entre elas

@@ -15,7 +15,7 @@ export type Item = {
 	nome: string,
 	categoria: string, -- "Buffs" (loja) ou "Acessórios" (Marquinho)
 	descricao: string,
-	icone: string, -- emoji mostrado no cartão
+	icone: string, -- imagem do cartão (tools/icones, docs/icones.md)
 	cor: Color3, -- cor do acessório / do cartão
 	preco: number?, -- em dinheiro do jogo (acessórios: o do nível 1)
 	robux: number?,
@@ -34,22 +34,22 @@ Loja.MULTIPLICADOR_NIVEL = { 1, 4, 12, 35, 100 }
 
 Loja.ITENS = {
 	-- buffs (para sempre)
-	{ id = "ForcaDobro", nome = "Força em dobro", categoria = "Buffs", preco = 5000000, icone = "💪",
+	{ id = "ForcaDobro", nome = "Força em dobro", categoria = "Buffs", preco = 5000000, icone = "rbxassetid://84264616173150",
 		cor = Color3.fromRGB(220, 70, 60), descricao = "Para sempre: toda repetição dá o dobro de força." },
-	{ id = "EstaminaDobro", nome = "Estamina em dobro", categoria = "Buffs", preco = 2000000, icone = "❤️",
+	{ id = "EstaminaDobro", nome = "Estamina em dobro", categoria = "Buffs", preco = 2000000, icone = "rbxassetid://91395889204609",
 		cor = Color3.fromRGB(230, 60, 110), descricao = "Para sempre: sua estamina máxima é dobrada." },
-	{ id = "ClasseZeus", nome = "Classe Zeus", categoria = "Buffs", preco = 25000000, icone = "🌩️",
-		cor = Color3.fromRGB(90, 170, 255), descricao = "Vira Zeus, Rei do Olimpo, com a aura de raios. Comprada, dá para voltar a ela quando quiser." },
-	{ id = "SupinoOuro", nome = "Supino de ouro", categoria = "Buffs", preco = 1000000, robux = 500, passe = 2117486646, icone = "🏆",
+	{ id = "ClasseZeus", nome = "Classe Zeus", categoria = "Buffs", preco = 25000000, icone = "rbxassetid://109407335681224",
+		cor = Color3.fromRGB(90, 170, 255), descricao = "Vira Zeus, Rei do Olimpo, com a aura divina de raios dourados. Comprada, dá para voltar a ela quando quiser." },
+	{ id = "SupinoOuro", nome = "Supino de ouro", categoria = "Buffs", preco = 1000000, robux = 500, passe = 2117486646, icone = "rbxassetid://135756109309410",
 		cor = Color3.fromRGB(240, 196, 70), descricao = "Libera o supino do pedestal: a força que você ganha nele é dobrada." },
 	-- acessórios (loja do Marquinho)
-	{ id = "SandaliasHermes", nome = "Sandálias de Hermes", categoria = "Acessórios", lugar = "Pes", preco = 20000, regen = 2, estamina = 25, forca = 3, icone = "👡",
+	{ id = "SandaliasHermes", nome = "Sandálias de Hermes", categoria = "Acessórios", lugar = "Pes", preco = 20000, regen = 2, estamina = 25, forca = 3, icone = "rbxassetid://113668006519070",
 		cor = Color3.fromRGB(176, 122, 62), descricao = "Couro trançado até a canela, grega de ouro e as asas do mensageiro dos deuses." },
-	{ id = "ColarHercules", nome = "Colar de Hércules", categoria = "Acessórios", lugar = "Pescoco", preco = 60000, regen = 2, estamina = 35, forca = 5, icone = "📿",
+	{ id = "ColarHercules", nome = "Colar de Hércules", categoria = "Acessórios", lugar = "Pescoco", preco = 60000, regen = 2, estamina = 35, forca = 5, icone = "rbxassetid://101716442369894",
 		cor = Color3.fromRGB(226, 182, 74), descricao = "Medalhão de ouro vazado com o busto do herói, na corrente de elos." },
-	{ id = "Elmo", nome = "Elmo espartano", categoria = "Acessórios", lugar = "Cabeca", preco = 200000, regen = 2, estamina = 45, forca = 7, icone = "⚔️",
+	{ id = "Elmo", nome = "Elmo espartano", categoria = "Acessórios", lugar = "Cabeca", preco = 200000, regen = 2, estamina = 45, forca = 7, icone = "rbxassetid://75457885235968",
 		cor = Color3.fromRGB(84, 90, 104), descricao = "Aço escuro de guerra com a crina preta. Cobre a cabeça toda." },
-	{ id = "MantoLeao", nome = "Manto do Leão de Nemeia", categoria = "Acessórios", lugar = "Costas", preco = 400000, regen = 3, estamina = 60, forca = 8, icone = "🦁",
+	{ id = "MantoLeao", nome = "Manto do Leão de Nemeia", categoria = "Acessórios", lugar = "Costas", preco = 400000, regen = 3, estamina = 60, forca = 8, icone = "rbxassetid://112085741367003",
 		cor = Color3.fromRGB(204, 142, 66), descricao = "A pele do leão que Hércules venceu: a cabeça de capuz e a capa de pelo." },
 } :: { Item }
 
@@ -86,25 +86,20 @@ function Loja.bonus(item: Item, nivel: number): (number, number, number)
 	return (item.regen or 0) * nivel, (item.estamina or 0) * nivel, (item.forca or 0) * nivel
 end
 
--- texto dos bônus de um acessório no nível: "⚡ +2 regen/s   ❤️ +30 estamina   💪 +8% força"
+-- texto dos bônus de um acessório no nível: "+2 regen/s · +30 estamina · +8% força"
 function Loja.textoBonus(item: Item, nivel: number?): string?
 	local regen, estamina, forca = Loja.bonus(item, nivel or 1)
 	local partes = {}
 	if regen > 0 then
-		table.insert(partes, `⚡ +{regen} regen/s`)
+		table.insert(partes, `+{regen} regen/s`)
 	end
 	if estamina > 0 then
-		table.insert(partes, `❤️ +{estamina} estamina`)
+		table.insert(partes, `+{estamina} estamina`)
 	end
 	if forca > 0 then
-		table.insert(partes, `💪 +{forca}% força`)
+		table.insert(partes, `+{forca}% força`)
 	end
-	return if #partes > 0 then table.concat(partes, "   ") else nil
-end
-
--- estrelas do nível: "★★☆☆☆"
-function Loja.estrelas(nivel: number): string
-	return string.rep("★", nivel) .. string.rep("☆", Loja.NIVEL_MAXIMO - nivel)
+	return if #partes > 0 then table.concat(partes, " · ") else nil
 end
 
 -- dinheiro com separador de milhar: 1000000 -> "1.000.000"

@@ -2044,7 +2044,9 @@ local mudarPeso = ReplicatedStorage:WaitForChild("MudarPeso") :: RemoteEvent
 local eventoAnilhas = ReplicatedStorage:WaitForChild("Anilhas") :: RemoteEvent
 local tela = Estilo.novo("ScreenGui", { Name = "PesoGui", ResetOnSpawn = false, Enabled = false, IgnoreGuiInset = true })
 local painel = Estilo.novo("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -20), Size = UDim2.fromOffset(640, 196),
-	BackgroundColor3 = COR.fundo, BackgroundTransparency = 0.08, Parent = tela }, { Estilo.canto(16), Estilo.borda(COR.ouro, 3) })
+	BackgroundColor3 = COR.fundo, BackgroundTransparency = 0.05, Parent = tela }, { Estilo.canto(12) })
+Estilo.marmorizar(painel, 12)
+Estilo.moldura(painel, 12, true)
 local escalaPainel = Estilo.novo("UIScale", { Parent = painel })
 local function ajustarPainel()
 	local camera = Workspace.CurrentCamera

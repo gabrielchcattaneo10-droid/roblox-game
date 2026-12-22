@@ -19,6 +19,7 @@ local Workspace = game:GetService("Workspace")
 
 local Pecas = require(script.Parent:WaitForChild("Pecas"))
 local Mural = require(script.Parent:WaitForChild("Mural"))
+local Flora = require(script.Parent:WaitForChild("Flora"))
 local CHAO, BAIXO, W, D, ALTURA = Pecas.CHAO, Pecas.BAIXO, Pecas.W, Pecas.D, Pecas.ALTURA
 local CORES = Pecas.CORES
 local VERTICAL = Pecas.VERTICAL
@@ -183,6 +184,10 @@ local function galho(pai: Instance, de: Vector3, ate: Vector3, grossura: number,
 end
 
 local function cipreste(pai: Instance, pos: Vector3, altura: number)
+	-- a malha realista (Flora); sem ela, a de peças embaixo
+	if Flora.por(pai, "Cipreste", pos, altura, { giro = (pos.X * 3 + pos.Z) % 6.28, tronco = altura * 0.06 }) then
+		return
+	end
 	local m = modelo(pai, "Cipreste")
 	galho(m, pos - Vector3.new(0, 1, 0), pos + Vector3.new(0, altura * 0.2, 0), altura * 0.045, true)
 	folhagem(m, pos + Vector3.new(0, altura * 0.56, 0), Vector3.new(altura * 0.2, altura * 0.88, altura * 0.2), Color3.fromRGB(52, 88, 48))
@@ -190,24 +195,104 @@ local function cipreste(pai: Instance, pos: Vector3, altura: number)
 end
 Templo.cipreste = cipreste -- (o largo do Coliseu usa os mesmos)
 
-local function oliveira(pai: Instance, pos: Vector3, altura: number, giro: number)
+-- OLIVEIRA velha: pé largo, tronco torto em três gomos que mudam de lado, três galhos abrindo e copas soltas
+-- verde-acinzentadas (a cor da folha da oliveira). "simples": a de longe, nas colinas (menos peças).
+local OLIVA = { Color3.fromRGB(118, 134, 88), Color3.fromRGB(134, 148, 100), Color3.fromRGB(104, 122, 80), Color3.fromRGB(126, 140, 92) }
+local function oliveira(pai: Instance, pos: Vector3, altura: number, giro: number, simples: boolean?)
+	if Flora.por(pai, "Oliveira", pos, altura, { giro = giro, tronco = altura * 0.09 }) then
+		return
+	end
 	local m = modelo(pai, "Oliveira")
 	local h = altura
-	local function em(raio: number, angulo: number, y: number): Vector3
-		return pos + Vector3.new(math.cos(giro + angulo) * raio * h, y * h, math.sin(giro + angulo) * raio * h)
+	local rng = Random.new(math.floor(pos.X * 7 + pos.Z * 13))
+	if simples then
+		local no = pos + Vector3.new(math.cos(giro + 1) * h * 0.05, h * 0.34, math.sin(giro + 1) * h * 0.05)
+		galho(m, pos - Vector3.new(0, 1, 0), no, h * 0.12, true)
+		folhagem(m, no + Vector3.new(0, h * 0.3, 0), Vector3.new(0.8, 0.44, 0.76) * h, OLIVA[1])
+		return
 	end
-	local no = em(0.05, 1, 0.34)
-	galho(m, pos - Vector3.new(0, 1, 0), no, h * 0.12, true)
-	galho(m, no, em(0.24, 0, 0.62), h * 0.07)
-	galho(m, no, em(0.24, math.pi, 0.6), h * 0.07)
-	folhagem(m, em(0.24, 0, 0.66), Vector3.new(0.5, 0.36, 0.48) * h, Color3.fromRGB(112, 136, 76))
-	folhagem(m, em(0.25, math.pi, 0.64), Vector3.new(0.48, 0.34, 0.5) * h, Color3.fromRGB(98, 122, 66))
-	folhagem(m, em(0.2, math.pi / 2, 0.7), Vector3.new(0.44, 0.34, 0.44) * h, Color3.fromRGB(104, 130, 70))
-	folhagem(m, em(0.08, -math.pi / 2, 0.82), Vector3.new(0.56, 0.36, 0.54) * h, Color3.fromRGB(124, 148, 84))
+	galho(m, pos - Vector3.new(0, 1, 0), pos + Vector3.new(0, h * 0.05, 0), h * 0.2, true) -- o pé
+	local p = pos
+	for k = 1, 3 do
+		local a = giro + k * 2.3 + rng:NextNumber(-0.5, 0.5)
+		local q = p + Vector3.new(math.cos(a) * h * 0.075, h * 0.13, math.sin(a) * h * 0.075)
+		galho(m, p, q, h * (0.15 - k * 0.025), k == 1)
+		p = q
+	end
+	for k = 0, 2 do
+		local a = giro + k * 2.09 + rng:NextNumber(-0.35, 0.35)
+		local abre = h * rng:NextNumber(0.22, 0.3)
+		local ponta = p + Vector3.new(math.cos(a) * abre, h * rng:NextNumber(0.14, 0.24), math.sin(a) * abre)
+		galho(m, p, ponta, h * 0.05)
+		folhagem(m, ponta + Vector3.new(0, h * 0.05, 0), Vector3.new(0.46, 0.28, 0.44) * h * rng:NextNumber(0.9, 1.15), OLIVA[k + 1])
+	end
+	folhagem(m, p + Vector3.new(0, h * 0.3, 0), Vector3.new(0.52, 0.3, 0.5) * h, OLIVA[4])
+end
+Templo.oliveira = oliveira
+
+-- ÁRVORE ORNAMENTAL (árvore-de-judas): tronco fino e copa toda florida, rosa ou lilás. Para jardins.
+local FLORIDA = {
+	rosa = { Color3.fromRGB(222, 128, 170), Color3.fromRGB(236, 158, 192), Color3.fromRGB(204, 110, 158) },
+	lilas = { Color3.fromRGB(176, 136, 206), Color3.fromRGB(196, 162, 222), Color3.fromRGB(158, 120, 194) },
+}
+function Templo.florida(pai: Instance, pos: Vector3, altura: number, giro: number, tom: string)
+	if Flora.por(pai, "Florida", pos, altura, { giro = giro, tronco = altura * 0.07 }) then
+		return
+	end
+	local m = modelo(pai, "ArvoreFlorida")
+	local h = altura
+	local cores = FLORIDA[tom] or FLORIDA.rosa
+	local no = pos + Vector3.new(math.cos(giro) * h * 0.06, h * 0.38, math.sin(giro) * h * 0.06)
+	galho(m, pos - Vector3.new(0, 1, 0), no, h * 0.075, true)
+	for k = 0, 2 do
+		local a = giro + k * 2.09 + 0.5
+		local ponta = no + Vector3.new(math.cos(a) * h * 0.24, h * 0.22, math.sin(a) * h * 0.24)
+		galho(m, no, ponta, h * 0.035)
+		folhagem(m, ponta + Vector3.new(0, h * 0.06, 0), Vector3.new(0.42, 0.3, 0.4) * h, cores[k + 1])
+	end
+	folhagem(m, no + Vector3.new(0, h * 0.38, 0), Vector3.new(0.46, 0.32, 0.46) * h, cores[2])
+end
+
+-- PALMEIRA pequena (a palmeira de Creta): tronco em gomos que se inclina, sete folhas caídas e o miolo
+function Templo.palmeira(pai: Instance, pos: Vector3, altura: number, giro: number)
+	if Flora.por(pai, "Palmeira", pos, altura, { giro = giro, tronco = altura * 0.05 }) then
+		return
+	end
+	local m = modelo(pai, "Palmeira")
+	local h = altura
+	local inclina = Vector3.new(math.cos(giro), 0, math.sin(giro))
+	local p = pos - Vector3.new(0, 1, 0)
+	for k = 1, 4 do
+		local q = pos + Vector3.new(0, h * 0.21 * k, 0) + inclina * h * 0.018 * k * k
+		local g = enfeite({ Name = "Tronco", Shape = Enum.PartType.Cylinder, Size = Vector3.new((q - p).Magnitude + 0.3, h * (0.085 - k * 0.008), h * (0.085 - k * 0.008)),
+			CFrame = CFrame.lookAt((p + q) / 2, q) * CFrame.Angles(0, math.pi / 2, 0), Color = if k % 2 == 0 then Color3.fromRGB(132, 104, 72) else Color3.fromRGB(116, 90, 62), Material = MT.Wood }, m)
+		if k == 1 then
+			g.CanCollide = true
+		end
+		p = q
+	end
+	-- folhas em dois gomos: o primeiro sobe para fora, o segundo cai (o arco da folha da palmeira)
+	for k = 0, 7 do
+		local a = giro + k / 8 * math.pi * 2
+		local dir = Vector3.new(math.cos(a), 0, math.sin(a))
+		local meio = p + dir * h * 0.2 + Vector3.new(0, h * (0.07 - (k % 2) * 0.04), 0)
+		local ponta = meio + dir * h * 0.22 - Vector3.new(0, h * (0.16 + (k % 2) * 0.05), 0)
+		local cor = if k % 2 == 0 then Color3.fromRGB(78, 120, 58) else Color3.fromRGB(96, 138, 66)
+		for g, seg in { { p, meio, 0.11 }, { meio, ponta, 0.075 } } do
+			local de, ate = seg[1] :: Vector3, seg[2] :: Vector3
+			enfeite({ Name = "Folha", Size = Vector3.new(h * (seg[3] :: number), 0.16, (ate - de).Magnitude + (if g == 1 then 0.4 else 0)), CFrame = CFrame.lookAt((de + ate) / 2, ate), Color = cor, Material = MT.Grass, CastShadow = g == 1 }, m)
+		end
+	end
+	folhagem(m, p + Vector3.new(0, h * 0.03, 0), Vector3.new(0.16, 0.12, 0.16) * h, Color3.fromRGB(70, 104, 50))
 end
 
 -- pinheiro manso: tronco alto e copa em guarda-chuva
 local function pinheiro(pai: Instance, pos: Vector3, altura: number, giro: number)
+	-- (a malha de pinheiro do Creator Store perdia as folhas de longe: virava poste. No lugar, uma oliveira grande,
+	-- de copa larga como a do pinheiro manso)
+	if Flora.por(pai, "Oliveira", pos, altura * 0.9, { giro = giro, tronco = altura * 0.07 }) then
+		return
+	end
 	local m = modelo(pai, "Pinheiro")
 	local h = altura
 	local topo = pos + Vector3.new(math.cos(giro) * h * 0.08, h * 0.76, math.sin(giro) * h * 0.08)
@@ -1026,12 +1111,41 @@ local function esplanada(mapa: Instance)
 	enfeite({ Name = "BordaEntrada", Size = Vector3.new(16.8, 0.18, 10.8), CFrame = CFrame.new(0, BAIXO + 0.11, 316), Color = CORES.ouro, Material = MT.Fabric }, mapa)
 end
 
--- BOSQUE: árvores nos gramados do mapa e, mais fechado, em cima das colinas de fora
+-- BOSQUE: árvores nos gramados do mapa e, mais fechado, em cima das colinas de fora.
+-- Composição: a academia é o foco. Perto dela só oliveiras de meia altura; as árvores crescem para as bordas (as
+-- maiores ficam na beirada e nas colinas, fechando a vista). Os gramados dos jardins (src/server/Jardins.luau)
+-- ficam livres: lá quem planta são eles.
+Templo.LIVRE = { -- { x1, x2, z1, z2 } em |x| (vale para os dois lados)
+	{ 75, 162, 206, 342 }, -- jardins ao lado da esplanada
+	{ 53, 150, 176, 206 }, -- gramado da frente, ao pé do arrimo
+	{ 13, 40, 344, 446 }, -- beira da via sacra
+	{ 186, 214, -34, 34 }, -- palmeiras atrás da câmara
+}
+-- onde ficam os templos e ruínas ao longe (src/server/Jardins.luau): as colinas abrem clareira em volta
+Templo.DISTANTES = { Vector3.new(90, 0, -300), Vector3.new(-335, 0, 140), Vector3.new(340, 0, 470), Vector3.new(-120, 0, -315), Vector3.new(345, 0, 60) }
+local function livre(pos: Vector3): boolean
+	for _, d in Templo.DISTANTES do
+		if ((pos - d) * Vector3.new(1, 0, 1)).Magnitude < 34 then
+			return true
+		end
+	end
+	local ax = math.abs(pos.X)
+	for _, r in Templo.LIVRE do
+		if ax > r[1] and ax < r[2] and pos.Z > r[3] and pos.Z < r[4] then
+			return true
+		end
+	end
+	return false
+end
+
 local function bosque(mapa: Instance)
 	local m = modelo(mapa, "Bosque")
 	local rng = Random.new(8)
 	local postas: { Vector3 } = {}
-	local function plantar(pos: Vector3, folga: number, escala: number)
+	local function plantar(pos: Vector3, folga: number, escala: number, colina: boolean?)
+		if livre(pos) then -- (os retângulos são do mapa; as clareiras, das colinas)
+			return
+		end
 		for _, o in postas do
 			if ((o - pos) * Vector3.new(1, 0, 1)).Magnitude < folga then
 				return
@@ -1039,16 +1153,21 @@ local function bosque(mapa: Instance)
 		end
 		table.insert(postas, pos)
 		local tipo, giro = rng:NextNumber(), rng:NextNumber(0, 6)
-		if tipo < 0.36 then
+		-- perto da academia (|x| < 150): só oliveiras; para a beirada, a escala sobe até 1,35
+		local borda = math.clamp((math.abs(pos.X) - 140) / 90, 0, 1)
+		escala *= 1 + borda * 0.35 + rng:NextNumber(-0.08, 0.12)
+		if not colina and borda == 0 then
+			oliveira(m, pos, rng:NextNumber(24, 30) * escala, giro)
+		elseif tipo < 0.36 then
 			cipreste(m, pos, rng:NextNumber(34, 50) * escala)
-		elseif tipo < 0.68 then
+		elseif tipo < 0.66 then
 			pinheiro(m, pos, rng:NextNumber(34, 46) * escala, giro)
 		else
-			oliveira(m, pos, rng:NextNumber(26, 34) * escala, giro)
+			oliveira(m, pos, rng:NextNumber(26, 34) * escala, giro, colina)
 		end
 	end
 	-- gramados: { x1, x2, z1, z2, quantas tentativas }, espelhados a leste e a oeste
-	for _, g in { { 116, 222, -178, -92, 12 }, { 104, 222, 92, 150, 10 }, { 98, 222, 200, 420, 26 } } do
+	for _, g in { { 116, 228, -178, -92, 12 }, { 104, 228, 92, 150, 10 }, { 98, 228, 200, 420, 26 } } do
 		for _, lado in LADOS do
 			for _ = 1, g[5] do
 				local z = rng:NextNumber(g[3], g[4])
@@ -1056,10 +1175,10 @@ local function bosque(mapa: Instance)
 			end
 		end
 	end
-	-- fileiras de ciprestes: ao longo da via sacra e por fora das colunatas da esplanada
+	-- fileiras de ciprestes: ao longo da via sacra e por fora das colunatas da esplanada (molduram o caminho)
 	for _, lado in LADOS do
 		for z = 366, 426, 20 do
-			cipreste(m, Vector3.new(lado * 28, -16, z), 34)
+			cipreste(m, Vector3.new(lado * 28, -16, z), 34 + (z - 366) / 10)
 		end
 		for z = 226, 334, 27 do
 			cipreste(m, Vector3.new(lado * 85, -16, z), 38)
@@ -1073,9 +1192,10 @@ local function bosque(mapa: Instance)
 		local dir = Vector3.new(math.cos(a), 0, math.sin(a))
 		local ate = math.min((TERRA.x + d) / math.max(math.abs(dir.X), 1e-3), ((TERRA.z2 - TERRA.z1) / 2 + d) / math.max(math.abs(dir.Z), 1e-3))
 		local p = Vector3.new(0, 0, (TERRA.z1 + TERRA.z2) / 2) + dir * ate
-		plantar(Vector3.new(p.X, (relevo(p.X, p.Z)) - 1, p.Z), 20, 1.1)
+		plantar(Vector3.new(p.X, (relevo(p.X, p.Z)) - 1, p.Z), 20, 1.1, true)
 	end
 end
+Templo.relevo = relevo
 
 local function tochas(mapa: Instance)
 	for _, lado in LADOS do
@@ -1090,7 +1210,7 @@ local function tochas(mapa: Instance)
 		tocha(mapa, Vector3.new(PATIO.x1 + 12, CHAO, lado * 50))
 		tocha(mapa, Vector3.new(CAMARA.x - 27, CHAO, lado * 15), 0.6) -- (fraca: fica colada nas estátuas)
 		tocha(mapa, Vector3.new(lado * 23, CHAO, -150))
-		tocha(mapa, Vector3.new(lado * 16.5, BAIXO, 395))
+		tocha(mapa, Vector3.new(lado * 16.5, BAIXO - 1, 395)) -- (fora do meio-fio: no gramado, 1 abaixo do piso)
 	end
 end
 

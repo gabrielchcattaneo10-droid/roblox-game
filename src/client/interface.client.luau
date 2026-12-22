@@ -1,7 +1,7 @@
 --!strict
--- INTERFACE DO JOGADOR: menu (Loja, Estatísticas, Missões, Evento, Classe), dinheiro, painel de missões (esconde e mostra),
--- janelas da loja e das estatísticas e os avisos. Estilo da academia grega: bronze escuro, borda dourada e
--- botões coloridos com ícone. Só LÊ o que o servidor publica (atributos do jogador); comprar e equipar é
+-- INTERFACE DO JOGADOR: menu (Loja, Atributos, Missões, Evento, Classe, Inventário, Ajustes), dinheiro, painel de
+-- missões (esconde e mostra), janelas e os avisos. Identidade do OLYMPUS (src/client/Estilo.luau): mármore escuro,
+-- moldura de bronze com filete dourado, a grega sob o título e ícones desenhados no lugar de emojis. Só LÊ o que o servidor publica (atributos do jogador); comprar e equipar é
 -- pedido ao servidor (src/server/Economia.luau), que confere tudo.
 
 local Players = game:GetService("Players")
@@ -28,6 +28,7 @@ local player = Players.LocalPlayer
 local Estilo = require(script.Parent:WaitForChild("Estilo"))
 local COR, FONTE = Estilo.COR, Estilo.FONTE
 local novo, canto, borda, rotulo, botao = Estilo.novo, Estilo.canto, Estilo.borda, Estilo.rotulo, Estilo.botao
+local titulo, icone, IMG = Estilo.titulo, Estilo.icone, Estilo.IMG
 
 local tela = novo("ScreenGui", { Name = "Interface", ResetOnSpawn = false, IgnoreGuiInset = true, ZIndexBehavior = Enum.ZIndexBehavior.Sibling })
 -- tudo cresce ou encolhe junto com a altura da tela (celular, monitor grande)
@@ -55,10 +56,12 @@ local function aviso(texto: string, cor: Color3?)
 		return
 	end
 	contaAvisos += 1
-	local caixa = novo("Frame", { Size = UDim2.fromOffset(380, 44), BackgroundColor3 = COR.fundo, BackgroundTransparency = 0.1, LayoutOrder = contaAvisos, Parent = avisos }, {
-		canto(10),
+	local caixa = novo("Frame", { Size = UDim2.fromOffset(380, 44), BackgroundColor3 = COR.fundo, BackgroundTransparency = 0.05, LayoutOrder = contaAvisos, Parent = avisos }, {
+		canto(8),
 		borda(cor or COR.ouro, 2),
 	})
+	Estilo.marmorizar(caixa, 8, 0.4)
+	novo("Frame", { Position = UDim2.new(0, 10, 1, -3), Size = UDim2.new(1, -20, 0, 1), BackgroundColor3 = COR.ouro, BackgroundTransparency = 0.5, BorderSizePixel = 0, Parent = caixa })
 	rotulo({ Text = texto, Size = UDim2.new(1, -16, 1, -10), Position = UDim2.fromOffset(8, 5), TextColor3 = cor or COR.texto, TextSize = 22, Parent = caixa })
 	local escala = novo("UIScale", { Scale = 0.6, Parent = caixa })
 	TweenService:Create(escala, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Scale = 1 }):Play()
@@ -108,46 +111,49 @@ local function abrir(nome: string)
 	TweenService:Create(j.escala, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Scale = 1 }):Play()
 end
 
-local function janela(nome: string, titulo: string, icone: string, cor: Color3, tamanho: Vector2): Frame
-	local quadro = novo("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.52), Size = UDim2.fromOffset(tamanho.X, tamanho.Y),
-		BackgroundColor3 = COR.fundo, Visible = false, Parent = raiz }, { canto(16), borda(COR.ouro, 3) })
+-- mármore escuro com moldura de bronze e losangos nos cantos; a cabeça é uma faixa escura tingida com a cor da
+-- janela (cada tela tem a sua), com o ícone, o título em serifa dourada e a grega embaixo
+local function janela(nome: string, textoTitulo: string, imagem: string, cor: Color3, tamanho: Vector2): Frame
+	local quadro = novo("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.52), Size = UDim2.fromOffset(tamanho.X, tamanho.Y + 14),
+		BackgroundColor3 = COR.fundo, Visible = false, Parent = raiz }, { canto(12) })
+	Estilo.marmorizar(quadro, 12)
+	Estilo.moldura(quadro, 12, true)
 	local escala = novo("UIScale", { Parent = quadro })
-	local cabeca = novo("Frame", { Size = UDim2.new(1, 0, 0, 58), BackgroundColor3 = cor, Parent = quadro }, {
-		canto(16),
-		novo("UIGradient", { Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(170, 170, 170)), Rotation = 90 }),
+	local cabeca = novo("Frame", { Position = UDim2.fromOffset(8, 8), Size = UDim2.new(1, -16, 0, 56), BackgroundColor3 = cor:Lerp(COR.fundo, 0.5), BorderSizePixel = 0,
+		Parent = quadro }, {
+		canto(8),
+		novo("UIGradient", { Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(110, 106, 104)), Rotation = 90 }),
 	})
-	-- tapa os cantos redondos de baixo da faixa do título
-	novo("Frame", { Position = UDim2.new(0, 0, 1, -16), Size = UDim2.new(1, 0, 0, 16), BackgroundColor3 = cor, BorderSizePixel = 0, Parent = cabeca }, {
-		novo("UIGradient", { Color = ColorSequence.new(Color3.fromRGB(190, 190, 190), Color3.fromRGB(170, 170, 170)), Rotation = 90 }),
-	})
-	rotulo({ Text = `{icone}  {titulo}`, Size = UDim2.new(1, -120, 0, 40), Position = UDim2.fromOffset(20, 9), TextXAlignment = Enum.TextXAlignment.Left, TextSize = 32, Parent = cabeca })
-	botao({ Text = "X", Size = UDim2.fromOffset(44, 44), Position = UDim2.new(1, -52, 0, 7), TextSize = 26, Parent = cabeca }, COR.vermelho, function()
+	icone(imagem, { Position = UDim2.fromOffset(8, 2), Size = UDim2.fromOffset(52, 52), Parent = cabeca })
+	titulo({ Text = textoTitulo, Size = UDim2.new(1, -140, 0, 36), Position = UDim2.fromOffset(68, 10), TextXAlignment = Enum.TextXAlignment.Left, TextSize = 30, Parent = cabeca })
+	Estilo.meandro(quadro, UDim2.fromOffset(14, 68), UDim.new(1, -28), 12, COR.bronze)
+	botao({ Text = "X", Size = UDim2.fromOffset(42, 42), Position = UDim2.new(1, -50, 0, 7), TextSize = 22, Parent = cabeca }, COR.vinho, function()
 		fecharTodas()
 	end)
-	local corpo = novo("Frame", { Position = UDim2.fromOffset(16, 72), Size = UDim2.new(1, -32, 1, -88), BackgroundTransparency = 1, Parent = quadro })
+	local corpo = novo("Frame", { Position = UDim2.fromOffset(16, 88), Size = UDim2.new(1, -32, 1, -102), BackgroundTransparency = 1, Parent = quadro })
 	janelas[nome] = { quadro = quadro, escala = escala, aberta = false }
 	return corpo
 end
 
 -- ------------------------------------------------------------------ menu da esquerda e dinheiro
-local menu = novo("Frame", { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 16, 0.5, 0), Size = UDim2.fromOffset(230, 540), BackgroundTransparency = 1, Parent = raiz }, {
+local menu = novo("Frame", { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 16, 0.5, 0), Size = UDim2.fromOffset(230, 620), BackgroundTransparency = 1, Parent = raiz }, {
 	novo("UIListLayout", { Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder, VerticalAlignment = Enum.VerticalAlignment.Center }),
 })
 
-local function itemMenu(ordem: number, icone: string, texto: string, cor: Color3, aoClicar: () -> ()): (TextButton, TextLabel)
-	local b = botao({ Size = UDim2.fromOffset(220, 60), LayoutOrder = ordem, Parent = menu }, cor, aoClicar)
-	rotulo({ Text = icone, Size = UDim2.fromOffset(44, 44), Position = UDim2.fromOffset(10, 8), TextSize = 34, Parent = b })
-	novo("Frame", { Position = UDim2.fromOffset(62, 12), Size = UDim2.fromOffset(2, 36), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.4, BorderSizePixel = 0, Parent = b })
-	return b, rotulo({ Text = texto, Size = UDim2.new(1, -84, 0, 36), Position = UDim2.fromOffset(74, 12), TextSize = 28, Parent = b })
+-- botão de mármore com o ícone, um filete na cor da tela (à esquerda) e o nome
+local function itemMenu(ordem: number, imagem: string, texto: string, cor: Color3, aoClicar: () -> ()): (TextButton, TextLabel)
+	local b = botao({ Size = UDim2.fromOffset(220, 60), LayoutOrder = ordem, Parent = menu }, COR.fundoClaro, aoClicar)
+	Estilo.marmorizar(b, 8, 0.4)
+	novo("Frame", { Name = "Faixa", Position = UDim2.fromOffset(5, 10), Size = UDim2.new(0, 4, 1, -20), BackgroundColor3 = cor, BorderSizePixel = 0, Parent = b }, { canto(2) })
+	icone(imagem, { Position = UDim2.fromOffset(13, 5), Size = UDim2.fromOffset(50, 50), Parent = b })
+	novo("Frame", { Position = UDim2.fromOffset(66, 12), Size = UDim2.fromOffset(1, 36), BackgroundColor3 = COR.ouro, BackgroundTransparency = 0.45, BorderSizePixel = 0, Parent = b })
+	return b, rotulo({ Text = texto, Size = UDim2.new(1, -84, 0, 34), Position = UDim2.fromOffset(74, 13), TextSize = 26, Parent = b })
 end
 
-local caixaDinheiro = novo("Frame", { Size = UDim2.fromOffset(220, 56), BackgroundColor3 = COR.fundo, BackgroundTransparency = 0.1, LayoutOrder = 10, Parent = menu }, {
-	canto(12),
-	borda(COR.ouro, 2),
-})
-rotulo({ Text = "💵", Size = UDim2.fromOffset(40, 40), Position = UDim2.fromOffset(10, 8), TextSize = 30, Parent = caixaDinheiro })
-local textoDinheiro = rotulo({ Text = "$ 0", Size = UDim2.new(1, -66, 0, 36), Position = UDim2.fromOffset(56, 10), TextXAlignment = Enum.TextXAlignment.Left,
-	TextColor3 = Color3.fromRGB(130, 230, 120), TextSize = 30, Parent = caixaDinheiro })
+local caixaDinheiro = Estilo.painel({ Size = UDim2.fromOffset(220, 56), LayoutOrder = 10, Parent = menu }, 10)
+icone(IMG.Dinheiro, { Size = UDim2.fromOffset(44, 44), Position = UDim2.fromOffset(8, 6), Parent = caixaDinheiro })
+local textoDinheiro = rotulo({ Text = "$ 0", Size = UDim2.new(1, -66, 0, 36), Position = UDim2.fromOffset(58, 10), TextXAlignment = Enum.TextXAlignment.Left,
+	TextColor3 = COR.dinheiro, TextSize = 30, Parent = caixaDinheiro })
 local dinheiroMostrado = 0
 local animacaoDinheiro = 0
 local function atualizarDinheiro()
@@ -178,12 +184,8 @@ player:GetAttributeChangedSignal("Dinheiro"):Connect(atualizarDinheiro)
 atualizarDinheiro()
 
 -- estamina, no topo e no meio (o servidor gasta a cada repetição e a esteira recupera: src/server/main.server.luau)
-local caixaEstamina = novo("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 12), Size = UDim2.fromOffset(320, 56),
-	BackgroundColor3 = COR.fundo, BackgroundTransparency = 0.1, Parent = raiz }, {
-	canto(14),
-	borda(COR.ouro, 2),
-})
-local coracao = rotulo({ Text = "❤️", Size = UDim2.fromOffset(40, 40), Position = UDim2.fromOffset(8, 8), TextSize = 30, Parent = caixaEstamina })
+local caixaEstamina = Estilo.painel({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 12), Size = UDim2.fromOffset(320, 56), Parent = raiz }, 10)
+local coracao = icone(IMG.Estamina, { Size = UDim2.fromOffset(42, 42), Position = UDim2.fromOffset(8, 7), Parent = caixaEstamina })
 local trilhoEstamina = novo("Frame", { Position = UDim2.fromOffset(56, 32), Size = UDim2.new(1, -70, 0, 14), BackgroundColor3 = Color3.fromRGB(24, 18, 14), Parent = caixaEstamina }, { canto(7) })
 local barraEstamina = novo("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(226, 64, 84), Parent = trilhoEstamina }, { canto(7) })
 local textoEstamina = rotulo({ Text = "Estamina", Size = UDim2.new(1, -70, 0, 20), Position = UDim2.fromOffset(56, 8), TextXAlignment = Enum.TextXAlignment.Left, TextSize = 18, Parent = caixaEstamina })
@@ -220,9 +222,10 @@ for chave, ex in Musculos.EXERCICIOS do
 	NOMES[chave] = ex.nome
 end
 
-local painelMissoes = novo("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -16, 0, 96), Size = UDim2.fromOffset(300, 64 + Missoes.POR_VEZ * 62),
-	BackgroundColor3 = COR.fundo, BackgroundTransparency = 0.1, Parent = raiz }, { canto(14), borda(COR.ouro, 2) })
-rotulo({ Text = "📜 MISSÕES", Size = UDim2.fromOffset(180, 30), Position = UDim2.fromOffset(58, 6), TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = COR.ouro, TextSize = 26, Parent = painelMissoes })
+local painelMissoes = Estilo.painel({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -16, 0, 96), Size = UDim2.fromOffset(300, 64 + Missoes.POR_VEZ * 62),
+	Parent = raiz }, 12)
+icone(IMG.Missoes, { Size = UDim2.fromOffset(40, 40), Position = UDim2.new(1, -50, 0, 8), Parent = painelMissoes })
+titulo({ Text = "MISSÕES", Size = UDim2.fromOffset(180, 30), Position = UDim2.fromOffset(58, 6), TextXAlignment = Enum.TextXAlignment.Left, TextSize = 24, Parent = painelMissoes })
 local relogio = rotulo({ Text = "", Size = UDim2.fromOffset(150, 18), Position = UDim2.fromOffset(58, 36), TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = COR.apagado, TextSize = 16, Parent = painelMissoes })
 local listaMissoes = novo("Frame", { Position = UDim2.fromOffset(10, 62), Size = UDim2.new(1, -20, 1, -70), BackgroundTransparency = 1, Parent = painelMissoes }, {
 	novo("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }),
@@ -250,7 +253,7 @@ local function atualizarMissoes()
 		local l = linhas[i]
 		local feito = tonumber(contas[i]) or 0
 		local pronta = feito >= missao.alvo
-		l.nome.Text = `{if pronta then "✔ " else ""}{missao.alvo}x {NOMES[missao.exercicio] or missao.exercicio}`
+		l.nome.Text = `{missao.alvo}x {NOMES[missao.exercicio] or missao.exercicio}`
 		l.nome.TextColor3 = if pronta then COR.verde else COR.texto
 		l.conta.Text = `{math.min(feito, missao.alvo)}/{missao.alvo}`
 		l.premio.Text = "$ " .. Loja.formatar(missao.recompensa)
@@ -282,12 +285,13 @@ local function alternarMissoes()
 	TweenService:Create(painelMissoes, TweenInfo.new(0.3, Enum.EasingStyle.Quad), { Position = destino }):Play()
 	abaVoltar.Visible = not missoesVisiveis
 end
-botao({ Text = "▶", Size = UDim2.fromOffset(40, 40), Position = UDim2.fromOffset(8, 10), TextSize = 22, Parent = painelMissoes }, COR.roxo, alternarMissoes)
-abaVoltar = botao({ Text = "◀", Size = UDim2.fromOffset(40, 52), AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 100), TextSize = 22, Parent = raiz }, COR.roxo, alternarMissoes)
+botao({ Icone = IMG.Seta, Size = UDim2.fromOffset(40, 40), Position = UDim2.fromOffset(10, 10), Parent = painelMissoes }, COR.fundoClaro, alternarMissoes)
+abaVoltar = botao({ Icone = IMG.Seta, Rotacao = 180, Size = UDim2.fromOffset(40, 52), AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 100), Parent = raiz },
+	COR.fundoClaro, alternarMissoes)
 abaVoltar.Visible = false
 
 -- ------------------------------------------------------------------ loja
-local corpoLoja = janela("Loja", "LOJA", "🛒", COR.verde, Vector2.new(720, 500))
+local corpoLoja = janela("Loja", "LOJA", IMG.Loja, COR.verde, Vector2.new(720, 500))
 local abas = novo("Frame", { Size = UDim2.new(1, 0, 0, 44), BackgroundTransparency = 1, Parent = corpoLoja }, {
 	novo("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }),
 })
@@ -347,8 +351,11 @@ montarLoja = function()
 			continue
 		end
 		local cartao = novo("Frame", { BackgroundColor3 = COR.fundoClaro, LayoutOrder = ordem, Parent = grade }, { canto(12), borda(item.cor, 2) })
-		local fundoIcone = novo("Frame", { Position = UDim2.fromOffset(10, 10), Size = UDim2.fromOffset(56, 56), BackgroundColor3 = item.cor, Parent = cartao }, { canto(12) })
-		rotulo({ Text = item.icone, Size = UDim2.fromScale(1, 1), TextSize = 36, Parent = fundoIcone })
+		-- (o fundo é a cor do item escurecida: o ícone desenhado aparece por cima)
+		local fundoIcone = novo("Frame", { Position = UDim2.fromOffset(10, 10), Size = UDim2.fromOffset(56, 56), BackgroundColor3 = item.cor:Lerp(Color3.new(0, 0, 0), 0.55),
+			Parent = cartao }, { canto(12), borda(item.cor, 1) })
+		novo("ImageLabel", { Image = item.icone, BackgroundTransparency = 1, ScaleType = Enum.ScaleType.Fit, Position = UDim2.fromOffset(3, 3), Size = UDim2.new(1, -6, 1, -6),
+			Parent = fundoIcone })
 		rotulo({ Text = item.nome, Size = UDim2.new(1, -84, 0, 44), Position = UDim2.fromOffset(76, 14), TextXAlignment = Enum.TextXAlignment.Left, TextSize = 20, Parent = cartao }).TextWrapped = true
 		local bonus = Loja.textoBonus(item)
 		local desc = rotulo({ Text = item.descricao, Size = UDim2.new(1, -20, 0, if bonus then 34 else 54), Position = UDim2.fromOffset(10, 70), TextXAlignment = Enum.TextXAlignment.Left,
@@ -369,11 +376,12 @@ montarLoja = function()
 					end)
 			elseif item.id == "ClasseZeus" and player:GetAttribute("Classe") ~= "Zeus" then
 				-- comprada e trocada num reroll: volta a ser Zeus quando quiser
-				botao({ Text = "🌩️ Virar Zeus", Size = UDim2.new(1, -20, 0, 46), Position = base, TextSize = 20, Parent = cartao }, COR.azul, function()
+				botao({ Text = "Virar Zeus", Icone = IMG.Raio, Size = UDim2.new(1, -20, 0, 46), Position = base, TextSize = 20, Parent = cartao }, COR.azul, function()
 					pedir("usar", item.id)
 				end)
 			else
-				rotulo({ Text = "✔ Já é seu", Size = UDim2.new(1, -20, 0, 46), Position = base, TextColor3 = COR.verde, TextSize = 24, Parent = cartao })
+				icone(IMG.Visto, { Size = UDim2.fromOffset(30, 30), Position = base + UDim2.fromOffset(28, 8), Parent = cartao })
+				rotulo({ Text = "Já é seu", Size = UDim2.new(1, -20, 0, 46), Position = base, TextColor3 = COR.dinheiro, TextSize = 24, Parent = cartao })
 			end
 		else
 			local largura = if item.robux then 0.5 else 1
@@ -424,7 +432,7 @@ end)
 -- ------------------------------------------------------------------ loja do Marquinho
 -- Só os acessórios, e só abre perto do balcão dele (o servidor confere a distância em toda compra). Cada um
 -- tem 5 níveis: comprar = nível 1, evoluir = o próximo (cada vez bem mais caro, src/shared/Loja.luau).
-local corpoMarq = janela("Marquinho", "EQUIPAMENTOS DO MARQUINHO", "🏋️", Color3.fromRGB(176, 120, 40), Vector2.new(760, 540))
+local corpoMarq = janela("Marquinho", "ACESSÓRIOS DO MARQUINHO", IMG.Marquinho, COR.bronze, Vector2.new(760, 540))
 rotulo({ Text = "\"Fala, monstro! Equipamento bom e treino pesado. Quanto mais nível, mais bônus!\"", Size = UDim2.new(1, 0, 0, 24),
 	TextColor3 = COR.ouro, Font = Enum.Font.GothamBold, TextSize = 17, Parent = corpoMarq })
 local gradeMarq = novo("ScrollingFrame", { Position = UDim2.fromOffset(0, 32), Size = UDim2.new(1, 0, 1, -32), BackgroundTransparency = 1, BorderSizePixel = 0,
@@ -449,11 +457,13 @@ local function montarMarquinho()
 			canto(12),
 			borda(if nivel >= Loja.NIVEL_MAXIMO then COR.ouro else item.cor, 2),
 		})
-		local fundoIcone = novo("Frame", { Position = UDim2.fromOffset(10, 10), Size = UDim2.fromOffset(56, 56), BackgroundColor3 = item.cor, Parent = cartao }, { canto(12) })
-		rotulo({ Text = item.icone, Size = UDim2.fromScale(1, 1), TextSize = 36, Parent = fundoIcone })
+		-- (o fundo é a cor do item escurecida: o ícone desenhado aparece por cima)
+		local fundoIcone = novo("Frame", { Position = UDim2.fromOffset(10, 10), Size = UDim2.fromOffset(56, 56), BackgroundColor3 = item.cor:Lerp(Color3.new(0, 0, 0), 0.55),
+			Parent = cartao }, { canto(12), borda(item.cor, 1) })
+		novo("ImageLabel", { Image = item.icone, BackgroundTransparency = 1, ScaleType = Enum.ScaleType.Fit, Position = UDim2.fromOffset(3, 3), Size = UDim2.new(1, -6, 1, -6),
+			Parent = fundoIcone })
 		rotulo({ Text = item.nome, Size = UDim2.new(1, -84, 0, 34), Position = UDim2.fromOffset(76, 8), TextXAlignment = Enum.TextXAlignment.Left, TextSize = 19, Parent = cartao }).TextWrapped = true
-		rotulo({ Text = Loja.estrelas(nivel), Size = UDim2.new(1, -84, 0, 20), Position = UDim2.fromOffset(76, 44), TextXAlignment = Enum.TextXAlignment.Left,
-			TextColor3 = COR.ouro, TextSize = 18, Parent = cartao })
+		Estilo.estrelas(cartao, nivel, Loja.NIVEL_MAXIMO, 20, { Position = UDim2.fromOffset(76, 44) })
 		-- bônus de agora (ou do nível 1, se ainda não tem) e o do próximo nível
 		local agora = Loja.textoBonus(item, math.max(nivel, 1)) or ""
 		novo("Frame", { Position = UDim2.fromOffset(10, 74), Size = UDim2.new(1, -20, 0, 76), BackgroundColor3 = Color3.fromRGB(30, 60, 34), Parent = cartao }, { canto(6) })
@@ -461,7 +471,7 @@ local function montarMarquinho()
 			TextColor3 = Color3.fromRGB(150, 240, 140), TextSize = 14, TextXAlignment = Enum.TextXAlignment.Left, Parent = cartao })
 		textoAgora.TextWrapped = true
 		if nivel > 0 and nivel < Loja.NIVEL_MAXIMO then
-			local proximo = rotulo({ Text = `➜ Nível {nivel + 1}: ` .. (Loja.textoBonus(item, nivel + 1) or ""), Position = UDim2.fromOffset(16, 112), Size = UDim2.new(1, -32, 0, 36),
+			local proximo = rotulo({ Text = `Próximo, nível {nivel + 1}: ` .. (Loja.textoBonus(item, nivel + 1) or ""), Position = UDim2.fromOffset(16, 112), Size = UDim2.new(1, -32, 0, 36),
 				TextColor3 = Color3.fromRGB(255, 220, 120), TextSize = 14, TextXAlignment = Enum.TextXAlignment.Left, Parent = cartao })
 			proximo.TextWrapped = true
 		else
@@ -471,11 +481,11 @@ local function montarMarquinho()
 		end
 		local base = UDim2.new(0, 10, 1, -70)
 		if nivel >= Loja.NIVEL_MAXIMO then
-			rotulo({ Text = "★ NÍVEL MÁXIMO ★", Size = UDim2.new(1, -20, 0, 56), Position = base, TextColor3 = COR.ouro, TextSize = 22, Parent = cartao })
+			rotulo({ Text = "NÍVEL MÁXIMO", Size = UDim2.new(1, -20, 0, 56), Position = base, TextColor3 = COR.ouro, TextSize = 22, Parent = cartao })
 		else
 			local preco = Loja.precoNivel(item, nivel + 1)
-			botao({ Text = (if nivel == 0 then "Comprar\n$ " else "⬆ Evoluir\n$ ") .. Loja.formatar(preco), Size = UDim2.new(1, -20, 0, 56), Position = base, TextSize = 19,
-				Parent = cartao }, if nivel == 0 then COR.verde else COR.laranja, function()
+			botao({ Text = (if nivel == 0 then "Comprar\n$ " else "Evoluir\n$ ") .. Loja.formatar(preco), Icone = if nivel == 0 then IMG.Dinheiro else IMG.Subir,
+				Size = UDim2.new(1, -20, 0, 56), Position = base, TextSize = 19, Parent = cartao }, if nivel == 0 then COR.verde else COR.laranja, function()
 				pedir(if nivel == 0 then "comprar" else "evoluir", item.id)
 			end)
 		end
@@ -493,12 +503,12 @@ end)
 -- ------------------------------------------------------------------ inventário
 -- O que é seu: equipar/tirar e mostrar/esconder (escondido continua equipado e dando o bônus, só não aparece no
 -- corpo: src/server/Economia.luau).
-local corpoInv = janela("Inventario", "INVENTÁRIO", "🎒", Color3.fromRGB(150, 100, 60), Vector2.new(720, 500))
+local corpoInv = janela("Inventario", "INVENTÁRIO", IMG.Inventario, Color3.fromRGB(150, 100, 60), Vector2.new(720, 500))
 local gradeInv = novo("ScrollingFrame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 6,
 	ScrollBarImageColor3 = COR.ouro, AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(), Parent = corpoInv }, {
 	novo("UIGridLayout", { CellSize = UDim2.fromOffset(218, 210), CellPadding = UDim2.fromOffset(10, 10), SortOrder = Enum.SortOrder.LayoutOrder }),
 })
-local vazioInv = rotulo({ Text = "Nada aqui ainda.\nAcessórios: loja do Marquinho, na Câmara das Relíquias.\nBuffs: 🛒 Loja.", Size = UDim2.new(1, 0, 0, 80), Position = UDim2.new(0, 0, 0.4, 0),
+local vazioInv = rotulo({ Text = "Nada aqui ainda.\nAcessórios: loja do Marquinho, na Câmara das Relíquias.\nBuffs: na Loja do menu.", Size = UDim2.new(1, 0, 0, 80), Position = UDim2.new(0, 0, 0.4, 0),
 	TextColor3 = COR.apagado, TextSize = 24, Parent = corpoInv })
 
 local function montarInventario()
@@ -517,27 +527,29 @@ local function montarInventario()
 		local usando = equipados[item.id] == true
 		local escondido = ocultos[item.id] == true
 		local cartao = novo("Frame", { BackgroundColor3 = COR.fundoClaro, LayoutOrder = ordem, Parent = gradeInv }, { canto(12), borda(if usando then item.cor else COR.fundo, 2) })
-		local fundoIcone = novo("Frame", { Position = UDim2.fromOffset(10, 10), Size = UDim2.fromOffset(56, 56), BackgroundColor3 = item.cor, Parent = cartao }, { canto(12) })
-		rotulo({ Text = item.icone, Size = UDim2.fromScale(1, 1), TextSize = 36, Parent = fundoIcone })
-		rotulo({ Text = item.nome, Size = UDim2.new(1, -84, 0, 40), Position = UDim2.fromOffset(76, 8), TextXAlignment = Enum.TextXAlignment.Left, TextSize = 20, Parent = cartao }).TextWrapped = true
+		-- (o fundo é a cor do item escurecida: o ícone desenhado aparece por cima)
+		local fundoIcone = novo("Frame", { Position = UDim2.fromOffset(10, 10), Size = UDim2.fromOffset(56, 56), BackgroundColor3 = item.cor:Lerp(Color3.new(0, 0, 0), 0.55),
+			Parent = cartao }, { canto(12), borda(item.cor, 1) })
+		novo("ImageLabel", { Image = item.icone, BackgroundTransparency = 1, ScaleType = Enum.ScaleType.Fit, Position = UDim2.fromOffset(3, 3), Size = UDim2.new(1, -6, 1, -6),
+			Parent = fundoIcone })
+		rotulo({ Text = item.nome, Size = UDim2.new(1, -84, 0, 36), Position = UDim2.fromOffset(76, 4), TextXAlignment = Enum.TextXAlignment.Left, TextSize = 19, Parent = cartao }).TextWrapped = true
 		-- situação: equipado (e se aparece) ou guardado
 		local situacao, corSituacao
 		if not item.lugar then
-			situacao, corSituacao = "✔ Liberado", COR.verde
+			situacao, corSituacao = "Liberado", COR.dinheiro
 		elseif not usando then
 			situacao, corSituacao = "Guardado", COR.apagado
 		elseif escondido then
 			situacao, corSituacao = "Equipado · escondido", Color3.fromRGB(170, 190, 255)
 		else
-			situacao, corSituacao = "Equipado · visível", COR.verde
+			situacao, corSituacao = "Equipado · visível", COR.dinheiro
 		end
-		rotulo({ Text = situacao, Size = UDim2.new(1, -84, 0, 18), Position = UDim2.fromOffset(76, 48), TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = corSituacao,
+		rotulo({ Text = situacao, Size = UDim2.new(1, -84, 0, 16), Position = UDim2.fromOffset(76, 40), TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = corSituacao,
 			Font = Enum.Font.GothamBold, TextSize = 14, Parent = cartao })
 		local nivel = niveis()[item.id] or 1
 		local bonus = Loja.textoBonus(item, nivel)
 		if item.categoria == "Acessórios" then
-			rotulo({ Text = Loja.estrelas(nivel), Size = UDim2.fromOffset(90, 18), Position = UDim2.new(1, -96, 0, 48), TextXAlignment = Enum.TextXAlignment.Right,
-				TextColor3 = COR.ouro, TextSize = 15, Parent = cartao })
+			Estilo.estrelas(cartao, nivel, Loja.NIVEL_MAXIMO, 14, { Position = UDim2.fromOffset(76, 57) })
 		end
 		novo("Frame", { Position = UDim2.fromOffset(10, 74), Size = UDim2.new(1, -20, 0, 36), BackgroundColor3 = if bonus then Color3.fromRGB(30, 60, 34) else COR.fundo,
 			Parent = cartao }, { canto(6) })
@@ -549,7 +561,7 @@ local function montarInventario()
 				if usando then COR.laranja else COR.azul, function()
 					pedir(if usando then "tirar" else "equipar", item.id)
 				end)
-			botao({ Text = if escondido then "👁 Mostrar no corpo" else "🙈 Esconder do corpo", Size = UDim2.new(1, -20, 0, 38), Position = UDim2.new(0, 10, 1, -48),
+			botao({ Text = if escondido then "Mostrar no corpo" else "Esconder do corpo", Icone = if escondido then IMG.Olho else IMG.OlhoFechado, Size = UDim2.new(1, -20, 0, 38), Position = UDim2.new(0, 10, 1, -48),
 				TextSize = 18, Parent = cartao }, if escondido then COR.verde else COR.roxo, function()
 					pedir(if escondido then "mostrar" else "esconder", item.id)
 				end)
@@ -565,19 +577,20 @@ montarInventario()
 -- ------------------------------------------------------------------ recepção: tutorial e missões
 -- A recepcionista (src/server/Economia.luau) só abre isto: o tutorial em páginas e o painel de missões.
 local PAGINAS_TUTORIAL = {
-	{ "🏛️ Bem-vindo ao Ginásio Espartano!", "Aqui você treina, fica forte e o seu corpo cresce de verdade: cada músculo aparece conforme você treina ele." },
-	{ "🏋️ Treinando", "Chegue perto de um aparelho e aperte E. No aparelho, clique (ou toque na tela) para cada repetição e aperte Espaço para sair. Peso pesado, sem passar do seu limite, dá mais força." },
-	{ "❤️ Estamina", "Cada repetição gasta estamina. Pare um pouco para recuperar, ou corra na esteira: correr também aumenta a sua estamina máxima." },
-	{ "📜 Missões", "O painel da direita tem as missões rápidas: trocam a cada 10 minutos. Aqui na recepção ficam as missões diárias: só suas, bem mais difíceis e com prêmios enormes. Trocam todo dia." },
-	{ "🛒 Lojas", "Na 🛒 Loja do menu ficam os buffs para sempre: força em dobro, estamina em dobro e a classe Zeus. Os acessórios ficam na loja do Marquinho, na Câmara das Relíquias (a cúpula dourada, a leste do salão): cada um tem 5 níveis." },
-	{ "🎲 Classes e ⚔️ Evento", "No menu Classe você sorteia classes com bônus de força e estamina. E no coliseu acontece o evento Espada na Areia, com prêmios em dinheiro." },
+	{ IMG.Classe, "Bem-vindo ao Ginásio Espartano!", "Aqui você treina, fica forte e o seu corpo cresce de verdade: cada músculo aparece conforme você treina ele." },
+	{ IMG.Marquinho, "Treinando", "Chegue perto de um aparelho e aperte E. No aparelho, clique (ou toque na tela) para cada repetição e aperte Espaço para sair. Peso pesado, sem passar do seu limite, dá mais força." },
+	{ IMG.Estamina, "Estamina", "Cada repetição gasta estamina. Pare um pouco para recuperar, ou corra na esteira: correr também aumenta a sua estamina máxima." },
+	{ IMG.Missoes, "Missões", "O painel da direita tem as missões rápidas: trocam a cada 10 minutos. Aqui na recepção ficam as missões diárias: só suas, bem mais difíceis e com prêmios enormes. Trocam todo dia." },
+	{ IMG.Loja, "Lojas", "Na Loja do menu ficam os buffs para sempre: força em dobro, estamina em dobro e a classe Zeus. Os acessórios ficam na loja do Marquinho, na Câmara das Relíquias (a cúpula dourada, a leste do salão): cada um tem 5 níveis." },
+	{ IMG.Evento, "Classes e Evento", "No menu Classe você sorteia classes com bônus de força e estamina. E no coliseu acontece o evento Espada na Areia, com prêmios em dinheiro." },
 }
-local corpoRec = janela("Recepcao", "RECEPÇÃO", "🛎️", Color3.fromRGB(200, 120, 160), Vector2.new(620, 440))
+local corpoRec = janela("Recepcao", "RECEPÇÃO", IMG.Recepcao, Color3.fromRGB(176, 96, 130), Vector2.new(620, 440))
 local inicioRec = novo("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = corpoRec })
 rotulo({ Text = "\"Oi! Bem-vindo à academia. Quer aprender como tudo funciona ou ver as missões de hoje?\"", Size = UDim2.new(1, 0, 0, 70),
 	TextColor3 = COR.texto, Font = Enum.Font.GothamBold, TextSize = 22, Parent = inicioRec }).TextWrapped = true
 local tutorialRec = novo("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false, Parent = corpoRec })
-local tituloPagina = rotulo({ Size = UDim2.new(1, 0, 0, 40), TextColor3 = COR.ouro, TextSize = 30, Parent = tutorialRec })
+local iconePagina = icone("", { Size = UDim2.fromOffset(44, 44), Position = UDim2.fromOffset(0, -2), Parent = tutorialRec })
+local tituloPagina = titulo({ Size = UDim2.new(1, -100, 0, 40), Position = UDim2.fromOffset(50, 0), TextSize = 28, Parent = tutorialRec })
 local textoPagina = rotulo({ Size = UDim2.new(1, -20, 0, 170), Position = UDim2.fromOffset(10, 52), TextColor3 = COR.texto, Font = Enum.Font.GothamMedium, TextSize = 21,
 	TextYAlignment = Enum.TextYAlignment.Top, Parent = tutorialRec })
 textoPagina.TextWrapped = true
@@ -586,33 +599,34 @@ local pagina = 1
 local proximaPagina: TextButton
 local function mostrarPagina(n: number)
 	pagina = math.clamp(n, 1, #PAGINAS_TUTORIAL)
-	tituloPagina.Text = PAGINAS_TUTORIAL[pagina][1]
-	textoPagina.Text = PAGINAS_TUTORIAL[pagina][2]
+	iconePagina.Image = PAGINAS_TUTORIAL[pagina][1]
+	tituloPagina.Text = PAGINAS_TUTORIAL[pagina][2]
+	textoPagina.Text = PAGINAS_TUTORIAL[pagina][3]
 	contaPagina.Text = `{pagina} / {#PAGINAS_TUTORIAL}`
-	proximaPagina.Text = if pagina == #PAGINAS_TUTORIAL then "Entendi! ✔" else "Próximo ▶"
+	proximaPagina.Text = if pagina == #PAGINAS_TUTORIAL then "Entendi!" else "Próximo"
 end
-botao({ Text = "◀ Voltar", Size = UDim2.new(0.5, -6, 0, 56), Position = UDim2.new(0, 0, 1, -60), TextSize = 22, Parent = tutorialRec }, COR.fundoClaro, function()
+botao({ Text = "Voltar", Icone = IMG.Seta, Rotacao = 180, Size = UDim2.new(0.5, -6, 0, 56), Position = UDim2.new(0, 0, 1, -60), TextSize = 22, Parent = tutorialRec }, COR.fundoClaro, function()
 	if pagina == 1 then
 		tutorialRec.Visible, inicioRec.Visible = false, true
 	else
 		mostrarPagina(pagina - 1)
 	end
 end)
-proximaPagina = botao({ Text = "Próximo ▶", Size = UDim2.new(0.5, -6, 0, 56), Position = UDim2.new(0.5, 6, 1, -60), TextSize = 22, Parent = tutorialRec }, COR.verde, function()
+proximaPagina = botao({ Text = "Próximo", Size = UDim2.new(0.5, -6, 0, 56), Position = UDim2.new(0.5, 6, 1, -60), TextSize = 22, Parent = tutorialRec }, COR.verde, function()
 	if pagina == #PAGINAS_TUTORIAL then
 		fecharTodas()
 	else
 		mostrarPagina(pagina + 1)
 	end
 end)
-botao({ Text = "📖  Tutorial", Size = UDim2.new(1, -40, 0, 90), Position = UDim2.fromOffset(20, 96), TextSize = 32, Parent = inicioRec }, COR.azul, function()
+botao({ Text = "Tutorial", Icone = IMG.Livro, TamanhoIcone = 64, Size = UDim2.new(1, -40, 0, 90), Position = UDim2.fromOffset(20, 96), TextSize = 32, Parent = inicioRec }, COR.azul, function()
 	inicioRec.Visible, tutorialRec.Visible = false, true
 	mostrarPagina(1)
 end)
 -- missões diárias: a lista sai de Missoes.diarias(dia, UserId) (a mesma conta do servidor) e o progresso do
 -- atributo "Diarias" ("dia;3,120,0,7"). Só aparecem aqui.
 local diariasRec = novo("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false, Parent = corpoRec })
-rotulo({ Text = "📜 MISSÕES DIÁRIAS", Size = UDim2.new(0.6, 0, 0, 30), TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = COR.ouro, TextSize = 26, Parent = diariasRec })
+titulo({ Text = "MISSÕES DIÁRIAS", Size = UDim2.new(0.6, 0, 0, 30), TextXAlignment = Enum.TextXAlignment.Left, TextSize = 24, Parent = diariasRec })
 local relogioDiarias = rotulo({ Size = UDim2.new(0.4, 0, 0, 30), Position = UDim2.fromScale(0.6, 0), TextXAlignment = Enum.TextXAlignment.Right,
 	TextColor3 = COR.apagado, TextSize = 17, Parent = diariasRec })
 type LinhaDiaria = { texto: TextLabel, barra: Frame, conta: TextLabel, premio: TextLabel, caixa: Frame }
@@ -627,7 +641,7 @@ for i = 1, Missoes.DIARIAS_POR_DIA do
 	local conta = rotulo({ Size = UDim2.fromOffset(130, 20), Position = UDim2.new(1, -136, 0, 32), TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = COR.apagado, TextSize = 16, Parent = caixa })
 	linhasDiarias[i] = { texto = texto, barra = barra, conta = conta, premio = premio, caixa = caixa }
 end
-botao({ Text = "◀ Voltar", Size = UDim2.new(1, 0, 0, 40), Position = UDim2.new(0, 0, 1, -40), TextSize = 20, Parent = diariasRec }, COR.fundoClaro, function()
+botao({ Text = "Voltar", Icone = IMG.Seta, Rotacao = 180, TamanhoIcone = 24, Size = UDim2.new(1, 0, 0, 40), Position = UDim2.new(0, 0, 1, -40), TextSize = 20, Parent = diariasRec }, COR.fundoClaro, function()
 	diariasRec.Visible, inicioRec.Visible = false, true
 end)
 local function atualizarDiarias()
@@ -644,7 +658,7 @@ local function atualizarDiarias()
 		local l = linhasDiarias[i]
 		local feito = math.min(feitas[i] or 0, missao.alvo)
 		local pronta = feito >= missao.alvo
-		l.texto.Text = (if pronta then "✔ " else "") .. missao.texto
+		l.texto.Text = missao.texto
 		l.texto.TextColor3 = if pronta then COR.verde else COR.texto
 		l.barra.Size = UDim2.fromScale(feito / missao.alvo, 1)
 		l.barra.BackgroundColor3 = if pronta then COR.verde else COR.roxo
@@ -666,7 +680,7 @@ task.spawn(function()
 		task.wait(1)
 	end
 end)
-botao({ Text = "📜  Missões diárias", Size = UDim2.new(1, -40, 0, 90), Position = UDim2.fromOffset(20, 204), TextSize = 32, Parent = inicioRec }, COR.roxo, function()
+botao({ Text = "Missões diárias", Icone = IMG.Missoes, TamanhoIcone = 64, Size = UDim2.new(1, -40, 0, 90), Position = UDim2.fromOffset(20, 204), TextSize = 32, Parent = inicioRec }, COR.roxo, function()
 	inicioRec.Visible, diariasRec.Visible = false, true
 	atualizarDiarias()
 end)
@@ -678,19 +692,24 @@ abrirRecepcaoEvento.OnClientEvent:Connect(function()
 end)
 
 -- ------------------------------------------------------------------ estatísticas
-local corpoEstat = janela("Estatisticas", "ESTATÍSTICAS", "📊", COR.laranja, Vector2.new(560, 520))
+local corpoEstat = janela("Estatisticas", "ATRIBUTOS", IMG.Atributos, COR.laranja, Vector2.new(560, 550))
 local resumo = novo("Frame", { Size = UDim2.new(1, 0, 0, 80), BackgroundTransparency = 1, Parent = corpoEstat }, {
 	novo("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder }),
 })
-local function cartaoResumo(ordem: number, titulo: string, cor: Color3): TextLabel
-	local c = novo("Frame", { Size = UDim2.new(1 / 3, -7, 1, 0), BackgroundColor3 = COR.fundoClaro, LayoutOrder = ordem, Parent = resumo }, { canto(12), borda(cor, 2) })
-	rotulo({ Text = titulo, Size = UDim2.new(1, -16, 0, 22), Position = UDim2.fromOffset(8, 6), TextColor3 = COR.apagado, TextSize = 18, Parent = c })
-	return rotulo({ Text = "", Size = UDim2.new(1, -16, 0, 40), Position = UDim2.fromOffset(8, 30), TextColor3 = cor, TextSize = 34, Parent = c })
+local function cartaoResumo(ordem: number, imagem: string, nome: string, cor: Color3): TextLabel
+	local c = Estilo.painel({ Size = UDim2.new(1 / 3, -7, 1, 0), LayoutOrder = ordem, Parent = resumo }, 10)
+	icone(imagem, { Size = UDim2.fromOffset(40, 40), Position = UDim2.fromOffset(8, 20), Parent = c })
+	rotulo({ Text = nome, Size = UDim2.new(1, -60, 0, 20), Position = UDim2.fromOffset(52, 10), TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = COR.apagado,
+		TextSize = 16, Parent = c })
+	return rotulo({ Text = "", Size = UDim2.new(1, -60, 0, 36), Position = UDim2.fromOffset(52, 32), TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = cor,
+		TextSize = 30, Parent = c })
 end
-local textoForca = cartaoResumo(1, "💪 Força total", COR.ouro)
-local textoAltura = cartaoResumo(2, "📏 Altura", COR.azul)
-local textoRegen = cartaoResumo(3, "❤️ Regen estamina", COR.verde)
-local listaGrupos = novo("ScrollingFrame", { Position = UDim2.fromOffset(0, 92), Size = UDim2.new(1, 0, 1, -92), BackgroundTransparency = 1, BorderSizePixel = 0,
+local textoForca = cartaoResumo(1, IMG.Forca, "Força total", COR.ouro)
+local textoAltura = cartaoResumo(2, IMG.Altura, "Altura", COR.marmore)
+local textoRegen = cartaoResumo(3, IMG.Regen, "Regen estamina", COR.dinheiro)
+titulo({ Text = "MÚSCULOS", Position = UDim2.fromOffset(0, 90), Size = UDim2.new(1, 0, 0, 24), TextXAlignment = Enum.TextXAlignment.Left, TextSize = 20, Parent = corpoEstat })
+Estilo.meandro(corpoEstat, UDim2.fromOffset(120, 98), UDim.new(1, -120), 10, COR.bronze)
+local listaGrupos = novo("ScrollingFrame", { Position = UDim2.fromOffset(0, 122), Size = UDim2.new(1, 0, 1, -122), BackgroundTransparency = 1, BorderSizePixel = 0,
 	ScrollBarThickness = 6, ScrollBarImageColor3 = COR.ouro, AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(), Parent = corpoEstat }, {
 	novo("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }),
 })
@@ -736,29 +755,35 @@ local function atualizarEstatisticas()
 end
 
 -- ------------------------------------------------------------------ menu
-itemMenu(1, "🛒", "Loja", COR.verde, function()
+itemMenu(1, IMG.Loja, "Loja", COR.verde, function()
 	abrir("Loja")
 end)
-itemMenu(2, "📊", "Estatísticas", COR.laranja, function()
+itemMenu(2, IMG.Atributos, "Atributos", COR.laranja, function()
 	atualizarEstatisticas()
 	abrir("Estatisticas")
 end)
-itemMenu(3, "📜", "Missões", COR.roxo, function()
+itemMenu(3, IMG.Missoes, "Missões", COR.roxo, function()
 	alternarMissoes()
 end)
 
 -- ------------------------------------------------------------------ evento "Espada na Areia" (src/shared/Evento.luau)
 -- O botão do menu mostra o tempo até o próximo evento e uma barra enchendo; no horário pisca "AO VIVO".
 -- A janela explica o evento e tem o Iniciar (o servidor confere o horário de novo: src/server/Evento.luau).
-local corpoEvento = janela("Evento", "EVENTO", "⚔️", COR.vermelho, Vector2.new(580, 520))
-rotulo({ Text = Evento.NOME:upper(), Size = UDim2.new(1, 0, 0, 40), TextColor3 = COR.ouro, TextSize = 36, Parent = corpoEvento })
+local corpoEvento = janela("Evento", "EVENTOS DO COLISEU", IMG.Evento, COR.vinho, Vector2.new(580, 520))
+titulo({ Text = Evento.NOME:upper(), Size = UDim2.new(1, 0, 0, 40), TextSize = 34, Parent = corpoEvento })
 rotulo({ Text = `Vá para o Coliseu e tire a espada da areia o máximo de vezes que conseguir em {Evento.DURACAO} segundos! `
 	.. "Cada clique (ou toque, ou E) puxa um pouco: quanto mais forte você for, mais rápido ela sai. Quem tirar mais vezes vence.",
 	Size = UDim2.new(1, -10, 0, 96), Position = UDim2.fromOffset(5, 46), TextWrapped = true, TextSize = 21, Parent = corpoEvento })
-local caixaPremios = novo("Frame", { Position = UDim2.fromOffset(0, 150), Size = UDim2.new(1, 0, 0, 92), BackgroundColor3 = COR.fundoClaro, Parent = corpoEvento }, { canto(12), borda(COR.ouro, 2) })
-rotulo({ Text = "🏆 PRÊMIOS", Size = UDim2.new(1, -16, 0, 26), Position = UDim2.fromOffset(8, 6), TextColor3 = COR.ouro, TextSize = 22, Parent = caixaPremios })
-rotulo({ Text = `🥇 $ {Loja.formatar(Evento.PREMIOS[1])}    🥈 $ {Loja.formatar(Evento.PREMIOS[2])}    🥉 $ {Loja.formatar(Evento.PREMIOS[3])}`,
-	Size = UDim2.new(1, -16, 0, 28), Position = UDim2.fromOffset(8, 34), TextColor3 = Color3.fromRGB(130, 230, 120), TextSize = 24, Parent = caixaPremios })
+local caixaPremios = Estilo.painel({ Position = UDim2.fromOffset(0, 150), Size = UDim2.new(1, 0, 0, 92), Parent = corpoEvento }, 10)
+icone(IMG.Trofeu, { Size = UDim2.fromOffset(26, 26), Position = UDim2.new(0.5, -70, 0, 6), Parent = caixaPremios })
+titulo({ Text = "PRÊMIOS", Size = UDim2.fromOffset(110, 26), Position = UDim2.new(0.5, -40, 0, 6), TextXAlignment = Enum.TextXAlignment.Left, TextSize = 22, Parent = caixaPremios })
+-- pódio: medalha desenhada e o prêmio de cada lugar
+for lugar, medalha in { IMG.Ouro, IMG.Prata, IMG.Bronze } do
+	local x = (lugar - 1) / 3
+	icone(medalha, { Size = UDim2.fromOffset(28, 28), Position = UDim2.new(x, 12, 0, 34), Parent = caixaPremios })
+	rotulo({ Text = "$ " .. Loja.formatar(Evento.PREMIOS[lugar]), Size = UDim2.new(1 / 3, -48, 0, 28), Position = UDim2.new(x, 44, 0, 34), TextXAlignment = Enum.TextXAlignment.Left,
+		TextColor3 = COR.dinheiro, TextSize = 24, Parent = caixaPremios })
+end
 rotulo({ Text = `quem tirar a espada pelo menos 1 vez: $ {Loja.formatar(Evento.PARTICIPACAO)}`, Size = UDim2.new(1, -16, 0, 22), Position = UDim2.fromOffset(8, 64),
 	TextColor3 = COR.apagado, TextSize = 18, Parent = caixaPremios })
 local textoPuxao = rotulo({ Text = "", Position = UDim2.fromOffset(0, 254), Size = UDim2.new(1, 0, 0, 28), TextSize = 22, Parent = corpoEvento })
@@ -773,26 +798,26 @@ end)
 local textoIniciar = botaoIniciar:FindFirstChildOfClass("TextLabel") :: TextLabel
 -- só no Studio: começa um evento agora para testar (o servidor também só aceita no Studio)
 if game:GetService("RunService"):IsStudio() then
-	botao({ Text = "🧪 TESTE: começar já", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, -4), Size = UDim2.fromOffset(116, 56), TextSize = 16,
+	botao({ Text = "TESTE: começar já", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, -4), Size = UDim2.fromOffset(116, 56), TextSize = 16,
 		Parent = corpoEvento }, COR.roxo, function()
 		acaoEvento:FireServer("testar")
 		fecharTodas()
 	end)
 end
 
-local botaoEvento, textoBotaoEvento = itemMenu(4, "⚔️", "Evento", COR.vermelho, function()
+local botaoEvento, textoBotaoEvento = itemMenu(4, IMG.Evento, "Evento", COR.vinho, function()
 	abrir("Evento")
 end)
 
 -- ------------------------------------------------------------------ classes (src/client/ClassesTela.luau)
-local corpoClasse = janela("Classe", "CLASSE", "🎲", COR.azul, Vector2.new(800, 560))
-local botaoClasse, textoBotaoClasse = itemMenu(5, "🎲", "Classe", COR.azul, function()
+local corpoClasse = janela("Classe", "CLASSES DO OLIMPO", IMG.Classe, Color3.fromRGB(110, 74, 40), Vector2.new(960, 620))
+local botaoClasse, textoBotaoClasse = itemMenu(5, IMG.Classe, "Classe", COR.azul, function()
 	abrir("Classe")
 end)
-itemMenu(6, "🎒", "Inventário", Color3.fromRGB(150, 100, 60), function()
+itemMenu(6, IMG.Inventario, "Inventário", Color3.fromRGB(150, 100, 60), function()
 	abrir("Inventario")
 end)
-require(script.Parent:WaitForChild("ClassesTela")).montar(corpoClasse, botaoClasse, textoBotaoClasse)
+require(script.Parent:WaitForChild("ClassesTela")).montar(corpoClasse, botaoClasse, textoBotaoClasse, fecharTodas)
 local trilhoEvento = novo("Frame", { Position = UDim2.new(0, 74, 1, -12), Size = UDim2.new(1, -86, 0, 6), BackgroundColor3 = Color3.fromRGB(40, 16, 14), Parent = botaoEvento }, { canto(3) })
 local barraEvento = novo("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = COR.ouro, Parent = trilhoEvento }, { canto(3) })
 textoBotaoEvento.Size = UDim2.new(1, -84, 0, 30)
@@ -830,11 +855,11 @@ local function atualizarEvento()
 		local xp = player:GetAttribute(Musculos.atributo(musculo))
 		total += Musculos.forca(if typeof(xp) == "number" then xp else 0)
 	end
-	textoPuxao.Text = `💪 Sua força: {Loja.formatar(math.floor(total))}  →  {math.floor(Evento.puxao(total))}% da espada por clique`
+	textoPuxao.Text = `Sua força: {Loja.formatar(math.floor(total))} · puxa {math.floor(Evento.puxao(total))}% da espada por clique`
 	if dentro then
 		textoHorario.Text = "Você já está no Coliseu!"
 	elseif aberto then
-		textoHorario.Text = "🔥 AO VIVO! Entradas fecham em " .. tempo((ate :: number) - agora)
+		textoHorario.Text = "AO VIVO! Entradas fecham em " .. tempo((ate :: number) - agora)
 	elseif fase == "preparar" or fase == "jogo" or fase == "resultado" then
 		textoHorario.Text = "Partida em andamento. Próximo em " .. tempo(proximo - agora)
 	else
@@ -877,13 +902,13 @@ novo("Wire", { SourceInstance = tocador, TargetInstance = saida, Parent = tela }
 local faixa = 1
 local tocando = true
 
-local caixaMusica = novo("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -16, 0, 12), Size = UDim2.fromOffset(380, 64),
-	BackgroundColor3 = COR.fundo, BackgroundTransparency = 0.1, Parent = raiz }, { canto(14), borda(COR.ouro, 2) })
-local disco = novo("Frame", { Position = UDim2.fromOffset(10, 10), Size = UDim2.fromOffset(44, 44), BackgroundColor3 = COR.verde, Parent = caixaMusica }, { canto(22) })
-rotulo({ Text = "🎵", Size = UDim2.fromScale(1, 1), TextSize = 26, Parent = disco })
+local caixaMusica = Estilo.painel({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -16, 0, 12), Size = UDim2.fromOffset(380, 64), Parent = raiz }, 12)
+local disco = novo("Frame", { Position = UDim2.fromOffset(10, 10), Size = UDim2.fromOffset(44, 44), BackgroundColor3 = COR.bronzeEscuro, Parent = caixaMusica },
+	{ canto(22), borda(COR.ouro, 1) })
+local lira = icone(IMG.Lira, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.86, 0.86), Parent = disco })
 local nomeFaixa = rotulo({ Text = "", Size = UDim2.fromOffset(170, 24), Position = UDim2.fromOffset(64, 8), TextXAlignment = Enum.TextXAlignment.Left, TextSize = 20, Parent = caixaMusica })
 local trilhoMusica = novo("Frame", { Position = UDim2.fromOffset(64, 40), Size = UDim2.fromOffset(170, 6), BackgroundColor3 = Color3.fromRGB(24, 18, 14), Parent = caixaMusica }, { canto(3) })
-local barraMusica = novo("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = COR.verde, Parent = trilhoMusica }, { canto(3) })
+local barraMusica = novo("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = COR.ouro, Parent = trilhoMusica }, { canto(3) })
 local botaoPlay: TextButton
 
 local function tocar()
@@ -907,13 +932,13 @@ local function alternarMusica()
 	else
 		tocador:Stop() -- o Stop do AudioPlayer pausa: o TimePosition fica onde parou
 	end
-	(botaoPlay:FindFirstChildOfClass("TextLabel") :: TextLabel).Text = if tocando then "II" else "▶"
+	(botaoPlay:FindFirstChildOfClass("ImageLabel") :: ImageLabel).Image = if tocando then IMG.Pausa else IMG.Seta
 end
-botao({ Text = "⏮", Size = UDim2.fromOffset(40, 40), Position = UDim2.new(1, -140, 0, 12), TextSize = 20, Parent = caixaMusica }, COR.fundoClaro, function()
+botao({ Icone = IMG.Proxima, Rotacao = 180, Size = UDim2.fromOffset(40, 40), Position = UDim2.new(1, -140, 0, 12), Parent = caixaMusica }, COR.fundoClaro, function()
 	trocar(-1)
 end)
-botaoPlay = botao({ Text = "II", Size = UDim2.fromOffset(44, 44), Position = UDim2.new(1, -96, 0, 10), TextSize = 22, Parent = caixaMusica }, COR.verde, alternarMusica)
-botao({ Text = "⏭", Size = UDim2.fromOffset(40, 40), Position = UDim2.new(1, -48, 0, 12), TextSize = 20, Parent = caixaMusica }, COR.fundoClaro, function()
+botaoPlay = botao({ Icone = IMG.Pausa, Size = UDim2.fromOffset(44, 44), Position = UDim2.new(1, -96, 0, 10), Parent = caixaMusica }, COR.bronze, alternarMusica)
+botao({ Icone = IMG.Proxima, Size = UDim2.fromOffset(40, 40), Position = UDim2.new(1, -48, 0, 12), TextSize = 20, Parent = caixaMusica }, COR.fundoClaro, function()
 	trocar(1)
 end)
 tocador.Ended:Connect(function()
@@ -923,11 +948,85 @@ task.spawn(function()
 	while true do
 		local total = tocador.TimeLength
 		barraMusica.Size = UDim2.fromScale(if total > 0 then math.clamp(tocador.TimePosition / total, 0, 1) else 0, 1)
-		disco.Rotation = if tocando then (disco.Rotation + 6) % 360 else disco.Rotation
+		-- a lira balança no ritmo (a lira de cabeça para baixo girando ficava estranha)
+		lira.Rotation = if tocando then math.sin(os.clock() * 4) * 8 else 0
 		task.wait(0.1)
 	end
 end)
 faixa = math.random(#FAIXAS)
 tocar()
+
+-- ------------------------------------------------------------------ ajustes (configurações)
+-- Só desta tela: a música, a vida no ambiente (borboletas, pássaros, pólen, plantas balançando:
+-- src/client/vida.client.luau lê o atributo local "AmbienteVivo") e as auras (src/client/auras.client.luau lê
+-- "AurasDesligadas"). Atributo posto pelo cliente no próprio jogador não vai para o servidor: nada aqui muda o jogo.
+local corpoConfig = janela("Config", "AJUSTES", IMG.Config, COR.azul, Vector2.new(560, 380))
+type Ajuste = { imagem: string, nome: string, descricao: string, ligado: () -> boolean, alternar: () -> () }
+local AJUSTES: { Ajuste } = {
+	{
+		imagem = IMG.Lira,
+		nome = "Música",
+		descricao = "As faixas do topo da tela.",
+		ligado = function()
+			return tocando
+		end,
+		alternar = alternarMusica,
+	},
+	{
+		imagem = IMG.Regen,
+		nome = "Vida no ambiente",
+		descricao = "Borboletas, pássaros, pólen, folhas caindo e plantas ao vento. Desligue em PC fraco.",
+		ligado = function()
+			return player:GetAttribute("AmbienteVivo") ~= false
+		end,
+		alternar = function()
+			player:SetAttribute("AmbienteVivo", if player:GetAttribute("AmbienteVivo") == false then nil else false)
+		end,
+	},
+	{
+		imagem = IMG.Raio,
+		nome = "Auras das classes",
+		descricao = "Os efeitos em volta dos personagens (o seu e o dos outros).",
+		ligado = function()
+			return player:GetAttribute("AurasDesligadas") ~= true
+		end,
+		alternar = function()
+			player:SetAttribute("AurasDesligadas", if player:GetAttribute("AurasDesligadas") == true then nil else true)
+		end,
+	},
+}
+for i, a in AJUSTES do
+	local linha = Estilo.painel({ Position = UDim2.fromOffset(0, (i - 1) * 92), Size = UDim2.new(1, 0, 0, 82), Parent = corpoConfig }, 10)
+	icone(a.imagem, { Size = UDim2.fromOffset(52, 52), Position = UDim2.fromOffset(12, 15), Parent = linha })
+	titulo({ Text = a.nome, Size = UDim2.new(1, -230, 0, 28), Position = UDim2.fromOffset(76, 10), TextXAlignment = Enum.TextXAlignment.Left, TextSize = 22, Parent = linha })
+	local d = rotulo({ Text = a.descricao, Size = UDim2.new(1, -230, 0, 34), Position = UDim2.fromOffset(76, 38), TextXAlignment = Enum.TextXAlignment.Left,
+		TextYAlignment = Enum.TextYAlignment.Top, TextColor3 = COR.apagado, Font = Estilo.FONTE_LEVE, TextSize = 15, Parent = linha })
+	d.TextWrapped = true
+	local chave: TextButton
+	local function pintar()
+		local on = a.ligado()
+		chave.BackgroundColor3 = if on then COR.verde else COR.vinho;
+		(chave:FindFirstChild("Texto") :: TextLabel).Text = if on then "LIGADO" else "DESLIGADO"
+	end
+	chave = botao({ Text = "LIGADO", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0), Size = UDim2.fromOffset(130, 46), TextSize = 18, Parent = linha },
+		COR.verde, function()
+			a.alternar()
+			pintar()
+		end)
+	pintar()
+	-- a música também muda pelo botão do topo, e as auras pelo painel dev: a chave acompanha
+	if i == 1 then
+		botaoPlay.Activated:Connect(pintar)
+	elseif i == 2 then
+		player:GetAttributeChangedSignal("AmbienteVivo"):Connect(pintar)
+	else
+		player:GetAttributeChangedSignal("AurasDesligadas"):Connect(pintar)
+	end
+end
+rotulo({ Text = "Os ajustes valem até você sair do jogo.", Position = UDim2.new(0, 0, 1, -22), Size = UDim2.new(1, 0, 0, 20), TextColor3 = COR.apagado,
+	Font = Estilo.FONTE_LEVE, TextSize = 14, Parent = corpoConfig })
+itemMenu(7, IMG.Config, "Ajustes", COR.azul, function()
+	abrir("Config")
+end)
 
 tela.Parent = player:WaitForChild("PlayerGui")

@@ -175,6 +175,9 @@ local function brilhos(mapa: Instance)
 end
 
 function Atmosfera.construir(mapa: Model)
+	-- vento leve vindo do oeste: a grama do Terrain balança e as partículas com WindAffectsDrift derivam
+	-- (as plantas e as borboletas são do cliente: src/client/vida.client.luau)
+	Workspace.GlobalWind = Vector3.new(6, 0, 2.5)
 	nuvens(mapa)
 	agua(mapa)
 	brilhos(mapa)

@@ -11,6 +11,7 @@ local Pesos = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Pes
 local Ambiente = require(script.Parent:WaitForChild("Ambiente"))
 local Atmosfera = require(script.Parent:WaitForChild("Atmosfera"))
 local Decoracao = require(script.Parent:WaitForChild("Decoracao"))
+local Jardins = require(script.Parent:WaitForChild("Jardins"))
 
 local Academia = {}
 
@@ -1018,6 +1019,7 @@ function Academia.construir(): { Estacao }
 	Templo.construir(mapa)
 	Ambiente.construir(mapa)
 	Decoracao.construir(mapa)
+	Jardins.construir(mapa)
 	Atmosfera.construir(mapa)
 	-- ALA OESTE (pesos livres): fileiras olhando para o norte, com a passagem para o pátio livre no meio (z -20 a 20).
 	-- Aparelho repetido ganha um número no nome (o modelo tem que ser único: a animação acha as peças pelo nome).

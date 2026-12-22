@@ -282,20 +282,17 @@ end
 
 local function aplicarGrupo(personagem: Model, estados: { Estado }, p: number, instantaneo: boolean?)
 	local info = TweenInfo.new(Config.TEMPO_CRESCER, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-	-- buff da classe (src/server/Classes.luau): músculos maiores e um pouco mais para fora (não afundam no corpo)
-	local dono = Players:GetPlayerFromCharacter(personagem)
-	local m = dono and dono:GetAttribute("ClasseTamanho")
-	local mult = if typeof(m) == "number" and m > 0 then m else 1
-	local fora = 1 + (mult - 1) * 0.35
+	-- o tamanho vem só do progresso do treino e da escala do corpo: a classe NÃO muda o tamanho dos músculos
+	-- (ela dava +buff% em tudo e empurrava as peças para fora; no Zeus, 1,8x: o bug dos músculos estranhos)
 	for _, e in estados do
 		for _, t in e.tween do
 			t:Cancel()
 		end
 		e.tween = {}
 		local s = e.parte.Size / e.parteBase -- quanto a parte do corpo está escalada em cada eixo
-		local tamanho = tamanhoEm(e.def, p) * s * mult
+		local tamanho = tamanhoEm(e.def, p) * s
 		local c0 = c0De(e.offset, p)
-		c0 = CFrame.new(c0.Position * s * fora) * c0.Rotation
+		c0 = CFrame.new(c0.Position * s) * c0.Rotation
 		if p > 0 then
 			e.peca.Transparency = 0
 		end
@@ -321,19 +318,6 @@ local function aplicarGrupo(personagem: Model, estados: { Estado }, p: number, i
 end
 
 local refazendo: { [Model]: boolean } = setmetatable({}, { __mode = "k" }) :: any
-
--- Refaz todos os músculos no progresso atual (a classe mudou: o tamanho mudou), animando.
-function Corpo.refazer(player: Player)
-	local personagem = player.Character
-	local porGrupo = personagem and pecasDe[personagem]
-	local progressos = personagem and progressoDe[personagem]
-	if not personagem or not porGrupo or not progressos then
-		return
-	end
-	for id, estados in porGrupo do
-		aplicarGrupo(personagem, estados, progressos[id] or 0, false)
-	end
-end
 
 -- Faz o músculo do grupo ir até o progresso (0 a 1), animando. "instantaneo" = sem animação (ao nascer).
 -- O corpo todo também cresce (mais em altura) conforme a média dos grupos.

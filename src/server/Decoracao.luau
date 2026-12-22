@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 
 local Pecas = require(script.Parent:WaitForChild("Pecas"))
+local Flora = require(script.Parent:WaitForChild("Flora"))
 local TemploMalhas = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("TemploMalhas")) :: { [string]: { centro: Vector3, tamanho: Vector3 } }
 local parte, enfeite = Pecas.parte, Pecas.enfeite
 local CHAO, BAIXO, CORES, VERTICAL = Pecas.CHAO, Pecas.BAIXO, Pecas.CORES, Pecas.VERTICAL
@@ -199,8 +200,13 @@ local function canteiro(pai: Instance, centro: Vector3, lx: number, lz: number)
 			table.insert(pontos, { -dx + k * dx / 3, 0 })
 		end
 	end
+	local malhas = { "FlorRosa", "FlorBranca", "FlorLilas", "FlorBranca2" }
 	for k, p in pontos do
 		local c = cf * CFrame.new(p[1], 1.2, p[2])
+		-- a moita realista (src/server/Flora.luau); sem ela, a de peças
+		if Flora.por(m, malhas[(k - 1) % #malhas + 1], c.Position - Vector3.new(0, 0.4, 0), 2.6, { giro = k * 1.7, sombra = false, afunda = 0 }) then
+			continue
+		end
 		oval(m, "Folhas", Vector3.new(2.6, 2, 2.2), c, SEBE:Lerp(Color3.fromRGB(120, 150, 70), 0.4), MT.Grass)
 		for f = 0, 2 do
 			local a = f * 2.1 + k

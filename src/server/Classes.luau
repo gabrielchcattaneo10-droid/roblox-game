@@ -3,7 +3,9 @@
 -- Só o servidor sorteia, gasta reroll e entrega compra. A tela pede pelo RemoteFunction "ClasseAcao":
 --   "rolar"            -> gasta 1 reroll e sorteia; devolve a classe nova (a tela anima até ela)
 --   "comprar", pacote  -> abre a compra do Developer Product (só se rerolls pagos são permitidos para ele)
--- Atributos do jogador (a tela lê): Classe, ClasseTamanho (o Corpo usa), Rerolls, RerollsPagosBloqueados.
+-- Atributos do jogador (a tela lê): Classe, Rerolls, RerollsPagosBloqueados. A classe dá atributos (força por
+-- repetição, estamina, regen: src/server/main.server.luau) e a aura (src/client/Auras.luau); NUNCA mexe no tamanho
+-- dos músculos ou do corpo (isso é só do treino: src/server/Corpo.luau).
 -- Rerolls pagos são "itens aleatórios pagos": o PolicyService diz se o país do jogador proíbe; aí a compra some
 -- da tela e o servidor recusa. As chances aparecem na tela antes da compra (regra da Roblox).
 
@@ -14,7 +16,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Classes"))
 local Dados = require(script.Parent:WaitForChild("Dados"))
-local Corpo = require(script.Parent:WaitForChild("Corpo"))
 local Economia = require(script.Parent:WaitForChild("Economia"))
 
 local Classes = {}
@@ -33,7 +34,7 @@ local bloqueado: { [Player]: boolean } = {}
 
 local function publicar(player: Player, perfil: Dados.Perfil)
 	player:SetAttribute("Classe", perfil.classe)
-	player:SetAttribute("ClasseTamanho", Config.multiplicador(perfil.classe))
+	player:SetAttribute("ClasseTamanho", nil) -- (atributo antigo: a classe mudava o tamanho dos músculos)
 	player:SetAttribute("Rerolls", perfil.rerolls)
 end
 
@@ -63,8 +64,6 @@ local function rolar(player: Player): (boolean, string?)
 	local classe = Config.sortear(rng:NextNumber())
 	perfil.classe = classe.id
 	publicar(player, perfil)
-	Corpo.refazer(player)
-	Economia.ajustar(player)
 	-- mítica, god e dev: o servidor inteiro fica sabendo (depois da animação do sorteio)
 	local raridade = Config.raridade(classe.raridade)
 	if raridade.ordem >= ANUNCIAR_A_PARTIR then
@@ -130,8 +129,6 @@ Economia.mudarClasse = function(player: Player, id: string)
 	end
 	perfil.classe = id
 	publicar(player, perfil)
-	Corpo.refazer(player)
-	Economia.ajustar(player)
 end
 
 -- rerolls pagos permitidos para este jogador? (na dúvida, não)
@@ -147,14 +144,12 @@ end
 function Classes.iniciar()
 	Dados.aoCarregar(function(player: Player, perfil: Dados.Perfil)
 		publicar(player, perfil)
-		Corpo.refazer(player)
 	end)
 	for _, player in Players:GetPlayers() do
 		task.spawn(conferirPolitica, player)
 		local perfil = Dados.obter(player)
 		if perfil then
 			publicar(player, perfil)
-			Corpo.refazer(player)
 		end
 	end
 	Players.PlayerAdded:Connect(conferirPolitica)

@@ -216,7 +216,8 @@ local function contarRepeticao(player: Player, perfil: Dados.Perfil, personagem:
 		mudarEstamina(player, folego - custoEstamina(relacao))
 	end
 	local ganhou = 0
-	local multiplicador = Economia.multiplicadorForca(player) -- acessórios com força e o buff "Força em dobro"
+	-- acessórios com força, o buff "Força em dobro" e o bônus da classe (src/shared/Classes.luau)
+	local multiplicador = Economia.multiplicadorForca(player) * ClassesConfig.multiplicador(perfil.classe)
 	for musculo, peso in exercicio.pesos do
 		local g = peso * Musculos.ganho(Musculos.forca(perfil.xp[musculo] or 0), relacao) * (if dourado then 2 else 1) * multiplicador
 		perfil.xp[musculo] = (perfil.xp[musculo] or 0) + g
@@ -364,7 +365,16 @@ end)
 Dados.iniciar()
 require(pasta:WaitForChild("Ranking")).iniciar() -- pergaminho dos mais fortes no vestíbulo
 require(pasta:WaitForChild("Evento")).iniciar() -- evento "Espada na Areia" no coliseu
-require(pasta:WaitForChild("Classes")).iniciar() -- classes sorteadas no reroll (buff no tamanho dos músculos)
+require(pasta:WaitForChild("Classes")).iniciar() -- classes sorteadas no reroll (bônus de força e estamina, aura)
+-- painel de desenvolvedor (F7, só UserIds autorizados; o servidor valida tudo): usa os mesmos caminhos do treino
+require(pasta:WaitForChild("Dev")).iniciar(function(player: Player)
+	local perfil = Dados.obter(player)
+	if perfil then
+		publicar(player, perfil)
+		atualizarCorpo(player)
+		mudarEstamina(player, estaminaMax(player))
+	end
+end)
 
 -- REGEN DE ESTAMINA: sem fazer repetição há DESCANSO segundos (mesmo parado no aparelho), recupera aos poucos;
 -- a próxima repetição para a recuperação e desconta normalmente
