@@ -90,6 +90,12 @@ function Estilo.novo(classe: string, props: { [string]: any }, filhos: { Instanc
 end
 local novo = Estilo.novo
 
+-- maiúsculas com acento (o upper do Luau só conhece letras sem acento: "Mítica" viraria "MíTICA")
+local ACENTOS = { ["á"] = "Á", ["â"] = "Â", ["ã"] = "Ã", ["é"] = "É", ["ê"] = "Ê", ["í"] = "Í", ["ó"] = "Ó", ["ô"] = "Ô", ["õ"] = "Õ", ["ú"] = "Ú", ["ç"] = "Ç" }
+function Estilo.maiusculas(t: string): string
+	return (t:upper():gsub(utf8.charpattern, ACENTOS))
+end
+
 function Estilo.canto(r: number): UICorner
 	return novo("UICorner", { CornerRadius = UDim.new(0, r) })
 end

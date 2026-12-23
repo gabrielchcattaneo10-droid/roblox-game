@@ -54,14 +54,49 @@ de novo e pôr o id novo no campo `icone` e aqui.
 
 ## Invocação de classe (a roleta)
 
-Desenhadas por `tools/icones/invocacao.py`, usadas em `src/client/ClassesTela.luau`. As brancas são tingidas pela tela
-na cor de cada raridade.
+Desenhadas por `tools/icones/invocacao.py`, a primeira versão. Só o brilho continua em uso (`src/client/Invocacao.luau`).
 
 | Imagem | Desenho | Arquivo | Imagem |
 |---|---|---|---|
 | Círculo de invocação | anéis, faixa de grega, 12 losangos e um sol de doze lados (branco) | circulo.png | rbxassetid://133588240834435 |
 | Brilho | brilho redondo macio (branco): o orbe e o miolo | brilho.png | rbxassetid://74075317831781 |
 | Verso da carta | mármore escuro, moldura de ouro e o templo | verso.png | rbxassetid://108965765924254 |
+
+### Círculos novos: três camadas por raridade
+
+Desenhados por `tools/icones/circulos.py`, prontos em `assets/invocacao/`. Já vêm na cor da raridade (miolo das linhas
+quase branco, halo colorido), então não precisam de `ImageColor3`. No círculo montado, a externa ocupa 100%, a média 73% e a interna
+45% do quadro.
+
+| Raridade | Cor | Inscrição da camada externa | Desenho |
+|---|---|---|---|
+| comum | bronze | ΝΟΥΣ ΥΓΙΗΣ ΕΝ ΣΩΜΑΤΙ ΥΓΙΕΙ (mente sã em corpo são) | aro de bronze com rebites, meandro |
+| rara | azul | ΓΝΩΘΙ ΣΑΥΤΟΝ (conhece-te a ti mesmo) | mapa das estrelas, luas, rosa dos ventos |
+| epica | roxo | ΠΥΡ ΑΕΙΖΩΟΝ (fogo sempre vivo) | anel de chamas, tridentes |
+| lendaria | ouro | ΚΛΕΟΣ ΑΦΘΙΤΟΝ (glória que não morre) | raios de sol, coroa de louros |
+| mitica | rubi | ΜΟΛΩΝ ΛΑΒΕ (venha pegar) | pontas de lança, oito escudos com lambda |
+| god | ouro e branco | ΤΑ ΔΕ ΠΑΝΤΑ ΟΙΑΚΙΖΕΙ ΚΕΡΑΥΝΟΣ (o raio governa tudo) | ouro, joias, relâmpagos correndo pelo anel |
+| dev | roxo intenso | ΠΡΩΤΙΣΤΑ ΧΑΟΣ ΓΕΝΕΤΟ (primeiro veio o Caos) | anel de pedra partido, argolas inclinadas, buraco negro |
+
+Ids das imagens (usados em `src/client/Invocacao.luau`):
+
+| Raridade | externa | media | interna |
+|---|---|---|---|
+| comum | `128746962251422` | `110591223727705` | `70526014594112` |
+| rara | `99368655716594` | `139663257141249` | `76059168060756` |
+| epica | `129316244189796` | `112888246976512` | `138233407998486` |
+| lendaria | `135661554030250` | `108566401086307` | `132466214252282` |
+| mitica | `134276392350087` | `113524593011931` | `127412820568671` |
+| god | `76402242231380` | `84444451851565` | `123215756895264` |
+| dev | `125719329539506` | `116425082536147` | `126237665634652` |
+
+Efeitos: raios `136563597646617`, feixe `109814833260167`, clarao `98764097917283`, onda `108315180390477`, faisca `96864786370172`, chama `120900217629336`, relampago1 `104371584556934`, relampago2 `82462308209857`, fragmentos `98284070524253`.
+
+Efeitos `fx_*` (brancos, para tingir): raios, feixe, clarao, onda, faisca, chama, relampago1, relampago2. `fx_fragmentos` é
+uma folha 2x2 de pedras, já com cor.
+
+Sons (`tools/sons/invocacao.py`, sintetizados, em `assets/invocacao/sons/`): inicio, acumulo, impacto e um revela_ por
+raridade. Ids: inicio `88882977625084`, acumulo `72956934234446`, impacto `139347676616417`, comum `126303872460168`, rara `99522616735229`, epica `83680613128967`, lendaria `108123882693311`, mitica `72041385527830`, god `109465924483060`, dev `129444934787989`. O trovão do Zeus é o que o jogo já usa (rbxassetid://9126099928).
 
 ## Interface (identidade OLYMPUS)
 
@@ -105,3 +140,22 @@ Paleta: mármore escuro, bronze, ouro; vinho nas ações especiais (fechar, even
 | Subir | evoluir | `rbxassetid://83976714743645` |
 | Marmore | textura de mármore escuro 256 px, emenda sem costura | `rbxassetid://139449028307032` |
 | Meandro | uma volta da grega, branca, repete em Tile | `rbxassetid://88776936334137` |
+
+## Tela de carregamento (Monte Olimpo)
+
+Cenário próprio em camadas, modelado e renderizado no Blender por `tools/carregamento/olimpo.py` (usa as estátuas de
+`assets/templo.glb`) e montado por `tools/carregamento/artes.py`; PNGs em `assets/carregamento`. O Roblox entrega cada
+imagem com no máximo 1024 px, por isso o templo vai em duas metades. Título em Cinzel (Google Fonts, licença OFL).
+Usadas em `src/first/TelaCarregamento.luau`.
+
+| Imagem | Id |
+| --- | --- |
+| ceu | 132970537510443 |
+| templo_e | 72610660102705 |
+| templo_d | 96753438676374 |
+| mar | 114469717191748 |
+| nuvem_a | 125320816299827 |
+| nuvem_b | 105443899709937 |
+| titulo | 92594817327353 |
+| simbolo | 85940991588372 |
+| folha | 74896233531970 |
