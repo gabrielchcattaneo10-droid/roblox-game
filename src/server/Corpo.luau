@@ -389,6 +389,15 @@ function Corpo.preparar(player: Player, personagem: Model)
 	end
 end
 
+-- os rivais das provas (src/server/Rivais.luau) usam o mesmo corpo: músculos escondidos, prontos para AtualizarMusculo
+function Corpo.prepararRival(personagem: Model)
+	criarMusculos(personagem)
+	personagem.Destroying:Once(function()
+		pecasDe[personagem] = nil
+		progressoDe[personagem] = nil
+	end)
+end
+
 Players.PlayerRemoving:Connect(function(player: Player)
 	if player.Character then
 		pecasDe[player.Character] = nil

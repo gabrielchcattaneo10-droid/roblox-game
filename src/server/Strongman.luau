@@ -18,6 +18,7 @@ local Barra = require(script.Parent:WaitForChild("Barra"))
 local Olimpo = require(script.Parent:WaitForChild("Olimpo"))
 local Marchas = require(script.Parent:WaitForChild("Marchas"))
 local Pecas = require(script.Parent:WaitForChild("Pecas"))
+local Salas = require(script.Parent:WaitForChild("Salas"))
 local Competicoes = require(script.Parent:WaitForChild("Competicoes")) :: any
 
 local Strongman = {}
@@ -27,15 +28,14 @@ local XS = ESTADIO.xs -- uma raia para cada atleta; cada prova tem a sua fileira
 local COLUNAS = { "Pedra", "Escudo", "Canga", "Coluna", "Pontos" }
 
 type Atleta = any
-local modelos: { Model } = {}
 local equilibrio: { [Player]: Atleta } = {}
 
 function Strongman.chegada(k: number): CFrame
 	return CFrame.new(XS[(k - 1) % #XS + 1], Complexo.Y, ESTADIO.espera)
 end
 
-function Strongman.montar(pai: Instance)
-	Competicoes.placa(pai, "Strongman", CFrame.new(306, Complexo.Y, 412) * CFrame.Angles(0, math.pi / 2, 0)) -- na praça, ao lado da entrada do Estádio
+function Strongman.montar()
+	Salas.registrar("Strongman", (Workspace:FindFirstChild("Complexo") :: Instance):FindFirstChild("ArenaStrongman") :: Model)
 	Olimpo.aoSinal("equilibrio", function(player: Player, lado: any)
 		local a = equilibrio[player]
 		if a and a.pede and (lado == 1 or lado == -1) then
@@ -50,15 +50,11 @@ function Strongman.montar(pai: Instance)
 	end)
 end
 
-local function limparModelos()
-	for _, m in modelos do
+function Strongman.limpar(s: any)
+	for _, m in s.modelos or {} do
 		m:Destroy()
 	end
-	table.clear(modelos)
-end
-function Strongman.limpar()
-	limparModelos()
-	table.clear(equilibrio)
+	s.modelos = {}
 end
 
 local function forcaDe(a: Atleta, exercicio: string): number
@@ -103,20 +99,16 @@ local function pontuar(s: any, k: number, unidade: string)
 end
 
 local function contagem(s: any, titulo: string, sub: string)
-	Competicoes.enviar(s, { t = "fase", titulo = titulo, sub = sub, ate = Workspace:GetServerTimeNow() + 6, prova = "Strongman" })
+	Competicoes.fase(s, titulo, sub, 6)
 	task.wait(3)
-	for k = 3, 1, -1 do
-		Competicoes.enviar(s, { t = "contagem", texto = tostring(k) })
-		task.wait(1)
-	end
-	Competicoes.enviar(s, { t = "contagem", texto = "JÁ!" })
+	Competicoes.contagem(s, "JÁ!")
 end
 
 local function montar(s: any, exercicio: string, kg: number, clique: (Atleta) -> ())
 	for _, a in s.atletas do
 		a.trabalho, a.quando = 0, 0
-		local estacao = Academia.montarProva(exercicio, `Prova{exercicio}{a.raia}`, XS[a.raia], ESTADIO.zs[exercicio], Complexo.Y - Pecas.CHAO)
-		table.insert(modelos, (estacao.prompt.Parent :: Instance).Parent :: Model)
+		local estacao = Academia.montarProva(exercicio, `Prova{exercicio}{s.sala}_{a.raia}`, XS[a.raia], ESTADIO.zs[exercicio], Complexo.Y - Pecas.CHAO + s.desloca.Y)
+		table.insert(s.modelos, (estacao.prompt.Parent :: Instance).Parent :: Model)
 		estacao.prova = function()
 			clique(a)
 		end
@@ -133,14 +125,18 @@ local function desmontar(s: any)
 		Barra.sairDe(a.player)
 	end
 	task.wait(0.4)
-	limparModelos()
+	Strongman.limpar(s)
 end
 
 -- repetições em TEMPO_REPS segundos: a repetição só conta se TERMINAR dentro do tempo
 local function repeticoes(s: any, k: number, exercicio: string, nome: string)
 	local kg = cargaDe(s, exercicio)
 	local valendo, fim = false, 0
-	montar(s, exercicio, kg, function(a: Atleta)
+	local rng = Random.new()
+	for _, a in s.atletas do
+		a.proxima = 0
+	end
+	local function repetir(a: Atleta)
 		if not valendo then
 			return
 		end
@@ -157,13 +153,26 @@ local function repeticoes(s: any, k: number, exercicio: string, nome: string)
 				end)
 			end
 		end
-	end)
+	end
+	montar(s, exercicio, kg, repetir)
 	contagem(s, `{nome}: {kg} kg`, `Clique para cada repetição ({Config.TEMPO_REPS} s)`)
 	fim = os.clock() + Config.TEMPO_REPS
 	valendo = true
-	Competicoes.enviar(s, { t = "fase", titulo = `{nome}: {kg} kg`, sub = "Repetições!", ate = Workspace:GetServerTimeNow() + Config.TEMPO_REPS, prova = "Strongman" })
+	Competicoes.fase(s, `{nome}: {kg} kg`, "Repetições!", Config.TEMPO_REPS)
 	while os.clock() < fim + 0.2 and #s.atletas > 0 do
 		task.wait(0.1)
+		-- os rivais: respiram um pouco entre uma repetição e outra, cada vez mais
+		for _, a in s.atletas do
+			if a.bot and os.clock() >= (a.proxima or 0) then
+				local antes = a.player:GetAttribute("UltimaRep")
+				repetir(a)
+				if a.player:GetAttribute("UltimaRep") ~= antes then
+					local lento = Pesos.dificuldade(kg / forcaDe(a, exercicio))
+					local cansado = 1 + a.trabalho * 0.12
+					a.proxima = os.clock() + TemposBarra[exercicio].REPETICAO * lento + rng:NextNumber(a.bot.pausa[1], a.bot.pausa[2]) * a.player.rival.ritmo * cansado
+				end
+			end
+		end
 	end
 	valendo = false
 	for _, a in s.atletas do
@@ -179,7 +188,7 @@ local function sustentar(s: any, k: number)
 	local kg = cargaDe(s, "EscudoAres")
 	montar(s, "EscudoAres", kg, function() end)
 	contagem(s, `Escudo de Ares: {kg} kg`, "Sustente! Corrija o lado que ele pender (A / D)")
-	Competicoes.enviar(s, { t = "fase", titulo = `Escudo de Ares: {kg} kg`, sub = "Sustente!", ate = Workspace:GetServerTimeNow() + Config.TEMPO_ESCUDO, prova = "Strongman" })
+	Competicoes.fase(s, `Escudo de Ares: {kg} kg`, "Sustente!", Config.TEMPO_ESCUDO)
 	local inicio = os.clock()
 	local rng = Random.new()
 	for _, a in s.atletas do
@@ -206,6 +215,11 @@ local function sustentar(s: any, k: number)
 					a.folego -= 18
 					Olimpo.enviar(a.player, "Prova", { t = "lado" })
 				elseif not a.pede and agora > a.proximo then
+					if a.bot then -- o rival corrige na hora, ou deixa pender (e isso custa caro)
+						a.folego += if rng:NextNumber() < a.bot.erro * 1.5 then -18 else 3
+						a.proximo = agora + rng:NextNumber(2, 3.6)
+						continue
+					end
 					a.pede = if rng:NextNumber() < 0.5 then -1 else 1
 					a.pedeAte = agora + 1.3 + math.min(a.player:GetNetworkPing() * 2, 0.35)
 					a.proximo = agora + rng:NextNumber(2, 3.6)
@@ -232,7 +246,9 @@ local function sustentar(s: any, k: number)
 		end
 		a.indice += a.trabalho * kg / 20
 	end
-	table.clear(equilibrio)
+	for _, a in s.atletas do
+		equilibrio[a.player] = nil
+	end
 	desmontar(s)
 	pontuar(s, k, "s")
 end
@@ -246,13 +262,16 @@ local function transporte(s: any, k: number)
 	for _, a in s.atletas do
 		-- a mesma carga pesa menos para o mais forte: o passo dele custa menos fôlego
 		local custo = 2.5 + 6 * kg / forcaDe(a, "ColunaHercules")
-		Marchas.comecar(a.player, "pista", a.raia, { { nome = "Pista dos heróis", ate = 400, custo = custo, recua = 0, folego = 14 } }, "canga")
+		Marchas.comecar(a.player, "pista", s.sala * 100 + a.raia, { { nome = "Pista dos heróis", ate = 400, custo = custo, recua = 0, folego = 14 } }, "canga")
 		a.trabalho, a.quando = 0, 0
 	end
 	contagem(s, `Canga: {kg} kg`, "Alterne esquerda e direita (A / D). Sem pressa!")
-	Competicoes.enviar(s, { t = "fase", titulo = `Canga: {kg} kg`, sub = "Carregue!", ate = Workspace:GetServerTimeNow() + Config.TEMPO_TRANSPORTE, prova = "Strongman" })
+	Competicoes.fase(s, `Canga: {kg} kg`, "Carregue!", Config.TEMPO_TRANSPORTE)
 	for _, a in s.atletas do
 		Marchas.valer(a.player, true)
+		if a.bot then
+			Marchas.piloto(a.player, a.bot, a.player.rival.ritmo)
+		end
 	end
 	local fim = os.clock() + Config.TEMPO_TRANSPORTE
 	while os.clock() < fim and #s.atletas > 0 do
@@ -264,12 +283,17 @@ local function transporte(s: any, k: number)
 		a.quando = if e then e.ultimo else 0
 		a.indice += a.trabalho * kg / 40
 		Marchas.parar(a.player)
-		Competicoes.levar(a.player, Strongman.chegada(a.raia))
+		Competicoes.levar(a.player, Strongman.chegada(a.raia) + s.desloca)
 	end
 	pontuar(s, k, "m")
 end
 
 function Strongman.rodar(s: any): { string }
+	s.modelos = {}
+	s.aoSair = function(a: Atleta)
+		equilibrio[a.player] = nil
+		Marchas.parar(a.player)
+	end
 	for k, a in s.atletas do
 		a.raia, a.pontos, a.indice, a.textos = k, 0, 0, {}
 	end

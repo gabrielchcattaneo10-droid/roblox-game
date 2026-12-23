@@ -1,5 +1,5 @@
 --!strict
--- POWERLIFTING na Palestra do Complexo Olímpico (uma fileira por levantamento: src/shared/Complexo.luau): agachamento, supino e terra, três tentativas em cada.
+-- POWERLIFTING na Palestra do Complexo Olímpico (uma plataforma por atleta, a mesma nos três levantamentos: src/shared/Complexo.luau): agachamento, supino e terra, três tentativas em cada.
 -- O servidor dá as ordens do juiz e mede o clique; a barra só sobe se a força de verdade do atleta permite
 -- (Pesos.forca) e a tentativa só vale com duas luzes brancas (src/shared/Competicoes.luau).
 
@@ -16,24 +16,46 @@ local Academia = require(script.Parent:WaitForChild("Academia"))
 local Barra = require(script.Parent:WaitForChild("Barra"))
 local Olimpo = require(script.Parent:WaitForChild("Olimpo"))
 local Pecas = require(script.Parent:WaitForChild("Pecas"))
+local Salas = require(script.Parent:WaitForChild("Salas"))
 local Competicoes = require(script.Parent:WaitForChild("Competicoes")) :: any
 
 local Powerlifting = {}
 
 local PALESTRA = Complexo.PALESTRA
-local XS = PALESTRA.xs -- uma raia para cada atleta
+local XS = PALESTRA.xs -- uma plataforma para cada atleta
 local COLUNAS = { "Agach.", "Supino", "Terra", "Total" }
 
 type Atleta = any
-local modelos: { Model } = {}
+local expostos: { Model } = {} -- os racks montados nas plataformas quando não há prova na arena de verdade
 local porPlayer: { [Player]: Atleta } = {}
 
 function Powerlifting.chegada(k: number): CFrame
 	return CFrame.new(XS[(k - 1) % #XS + 1], Complexo.Y, PALESTRA.preparo) -- a área de preparo
 end
 
-function Powerlifting.montar(pai: Instance)
-	Competicoes.placa(pai, "Powerlifting", CFrame.new(233, Complexo.Y, 421)) -- na praça, ao lado da entrada da Palestra
+local function apagar(lista: { Model })
+	for _, m in lista do
+		m:Destroy()
+	end
+	table.clear(lista)
+end
+local function montarEstacao(exercicio: string, nome: string, raia: number, desloca: Vector3, lista: { Model }): any
+	local estacao = Academia.montarProva(exercicio, nome, XS[raia], PALESTRA.z, Complexo.Y - Pecas.CHAO + PALESTRA.alto + desloca.Y)
+	table.insert(lista, (estacao.prompt.Parent :: Instance).Parent :: Model)
+	return estacao
+end
+-- a arena vazia também mostra o que se faz nela: um rack em cada plataforma
+local function expor()
+	if #expostos == 0 then
+		for raia = 1, #XS do
+			montarEstacao(if raia % 2 == 1 then "Agachamento" else "Supino", "Exposto" .. raia, raia, Vector3.zero, expostos)
+		end
+	end
+end
+
+function Powerlifting.montar()
+	Salas.registrar("Powerlifting", (Workspace:FindFirstChild("Complexo") :: Instance):FindFirstChild("ArenaPowerlifting") :: Model)
+	expor()
 	Olimpo.registrar("powerlifting", {
 		carga = function(player: Player, kg: any)
 			local a = porPlayer[player]
@@ -55,19 +77,24 @@ function Powerlifting.montar(pai: Instance)
 	})
 end
 
-local function limparModelos()
-	for _, m in modelos do
-		m:Destroy()
+function Powerlifting.limpar(s: any)
+	apagar(s.modelos or {})
+	if s.sala == 0 then
+		expor()
+		for raia = 1, #XS do
+			Competicoes.painel(s, raia, "", "", {})
+		end
 	end
-	table.clear(modelos)
-end
-function Powerlifting.limpar()
-	limparModelos()
-	table.clear(porPlayer)
 end
 
 -- espera a ordem k: o clique antes da hora ou tarde demais é luz vermelha
 local function ordem(s: any, a: Atleta, k: number, texto: string, espera: number): boolean
+	if a.bot then -- o rival obedece ao mesmo juiz: demora um pouco e às vezes erra
+		task.wait(espera + a.sorteio:NextNumber(0.2, 0.7))
+		local certa = a.sorteio:NextNumber() >= a.bot.erro
+		a.luzes[k] = certa
+		return certa
+	end
 	a.adiantado, a.clique = false, nil
 	a.aberta = nil
 	task.wait(espera)
@@ -84,12 +111,15 @@ local function ordem(s: any, a: Atleta, k: number, texto: string, espera: number
 	until a.clique or os.clock() - a.aberta > limite or not Competicoes.tem(s, a)
 	a.aberta = nil
 	local certa = a.clique ~= nil and not adiantado
+	a.luzes[k] = certa
 	Olimpo.enviar(a.player, "Prova", { t = "luz", k = k, certa = certa, adiantado = adiantado })
 	return certa
 end
 
 local function tentativa(s: any, a: Atleta, lev: any)
 	local player: Player = a.player
+	a.luzes = {}
+	Competicoes.painel(s, a.raia, a.nome, `{lev.nome}  {a.kg} kg`, {})
 	local tempos = TemposBarra[lev.exercicio]
 	local relacao = a.kg / a.forca
 	local lento = Pesos.dificuldade(relacao)
@@ -134,6 +164,7 @@ local function tentativa(s: any, a: Atleta, lev: any)
 		texto = texto or (if luzes < 2 then "Nula: faltaram luzes brancas" else "Nula: acima da sua força, só com três luzes")
 	end
 	a.acertou = valeu
+	Competicoes.painel(s, a.raia, nil, texto, if relacao > Config.LIMITE_LUZES[3] then { false, false, false } else a.luzes)
 	Olimpo.enviar(player, "Prova", { t = "resultado", ok = valeu, texto = texto })
 end
 
@@ -152,20 +183,27 @@ local function celulas(a: Atleta)
 end
 
 function Powerlifting.rodar(s: any): { string }
+	s.modelos = {}
+	s.aoSair = function(a: Atleta)
+		porPlayer[a.player] = nil
+	end
+	if s.sala == 0 then
+		apagar(expostos)
+	end
 	for k, a in s.atletas do
 		a.raia = k
 		a.melhores = {}
 		a.erros = 0
 		a.sorteio = Random.new()
 		porPlayer[a.player] = a
+		Competicoes.painel(s, k, a.nome, "Aquecendo", {})
 		celulas(a)
 	end
 	Competicoes.placar(s, COLUNAS)
 	for i, lev in Config.LEVANTAMENTOS do
 		-- os aparelhos deste levantamento, um por raia
 		for _, a in s.atletas do
-			local estacao = Academia.montarProva(lev.exercicio, `Prova{lev.exercicio}{a.raia}`, XS[a.raia], PALESTRA.zs[lev.exercicio], Complexo.Y - Pecas.CHAO)
-			table.insert(modelos, (estacao.prompt.Parent :: Instance).Parent :: Model)
+			local estacao = montarEstacao(lev.exercicio, `Prova{lev.exercicio}{s.sala}_{a.raia}`, a.raia, s.desloca, s.modelos)
 			estacao.prova = function()
 				if a.aberta then
 					a.clique = a.clique or os.clock()
@@ -180,7 +218,7 @@ function Powerlifting.rodar(s: any): { string }
 			a.minimo = 20
 			-- teto só para a barra não passar do que dá para montar; quem decide se sobe é a força
 			a.maximo = math.max(20, math.floor(a.forca * 1.3 / 5) * 5)
-			a.kg = math.clamp(math.floor(a.forca * 0.8 / 5) * 5, a.minimo, a.maximo)
+			a.kg = math.clamp(math.floor(a.forca * (if a.bot then a.bot.ousadia[1] else 0.8) / 5) * 5, a.minimo, a.maximo)
 			a.acertou = nil
 		end
 		task.wait(0.5) -- os aparelhos chegam nas telas
@@ -197,12 +235,14 @@ function Powerlifting.rodar(s: any): { string }
 				if n > 1 then
 					a.minimo = a.kg -- a carga não baixa
 					if a.acertou then
-						a.kg = math.min(a.maximo, a.kg + a.passo * 2)
+						-- (o rival sobe conforme a ousadia do nível dele; depois de errar, repete a carga)
+						local quer = if a.bot then math.floor(a.forca * a.bot.ousadia[n] / 5) * 5 else a.kg + a.passo * 2
+						a.kg = math.clamp(quer, a.kg, a.maximo)
 						Barra.pesoProva(a.player, a.kg)
 					end
 				end
-				a.escolhendo, a.confirmou = true, false
-				Olimpo.enviar(a.player, "Prova", { t = "fase", titulo = `{lev.nome}: {n}ª tentativa`, sub = "Escolha a carga", ate = ate, prova = "Powerlifting" })
+				a.escolhendo, a.confirmou = true, a.bot ~= nil
+				Olimpo.enviar(a.player, "Prova", { t = "fase", titulo = `{lev.nome}: {n}ª tentativa`, sub = "Escolha a carga", ate = ate, prova = "Powerlifting", modo = s.modo })
 				Olimpo.enviar(a.player, "Prova", { t = "carga", kg = a.kg, minimo = a.minimo, maximo = a.maximo, passo = a.passo, forca = math.floor(a.forca) })
 			end
 			repeat
@@ -217,7 +257,7 @@ function Powerlifting.rodar(s: any): { string }
 				a.escolhendo = false
 				-- quem acabou de entrar ainda está tirando a barra do suporte
 				local resta = TemposBarra[lev.exercicio].PRONTO - (os.clock() - a.entrou)
-				Olimpo.enviar(a.player, "Prova", { t = "fase", titulo = `{lev.nome}: {a.kg} kg`, sub = "Espere a ordem do juiz e clique", prova = "Powerlifting" })
+				Olimpo.enviar(a.player, "Prova", { t = "fase", titulo = `{lev.nome}: {a.kg} kg`, sub = "Espere a ordem do juiz e clique", prova = "Powerlifting", modo = s.modo })
 				faltam += 1
 				task.spawn(function()
 					task.wait(math.max(resta, 0))
@@ -248,11 +288,11 @@ function Powerlifting.rodar(s: any): { string }
 		for _, a in table.clone(s.atletas) do
 			Barra.sairDe(a.player)
 			if i < #Config.LEVANTAMENTOS then
-				Competicoes.levar(a.player, Powerlifting.chegada(a.raia))
+				Competicoes.levar(a.player, Powerlifting.chegada(a.raia) + s.desloca)
 			end
 		end
 		task.wait(0.4)
-		limparModelos()
+		apagar(s.modelos)
 	end
 	-- empate no total: menos tentativas erradas
 	Competicoes.classificar(s.atletas, function(x: Atleta, y: Atleta)

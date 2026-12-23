@@ -129,6 +129,40 @@ function Marchas.parar(player: Player)
 	end
 end
 
+-- o rival anda sozinho, com o mesmo motor: "nivel.marcha" = { segundos entre passos, fôlego em que para, fôlego em que
+-- volta a andar }. O erro do nível vira passos fora do ritmo (que custam mais fôlego).
+function Marchas.piloto(bot: any, nivel: any, ritmo: number)
+	local uso = usos[bot]
+	if not uso then
+		return
+	end
+	task.spawn(function()
+		local rng = Random.new()
+		local intervalo, para, volta = nivel.marcha[1] * ritmo, nivel.marcha[2], nivel.marcha[3]
+		local lado, descansando = 1, false
+		while usos[bot] == uso do
+			local e = uso.estado
+			local agora = os.clock()
+			if agora < e.caidoAte then
+				task.wait(0.1)
+				continue
+			end
+			if e.folego < para then
+				descansando = true
+			elseif e.folego >= math.min(volta, e.teto * 0.9) then
+				descansando = false
+			end
+			if descansando or not uso.valendo then
+				task.wait(0.1)
+				continue
+			end
+			Motor.passo(e, lado, agora, uso.trechos)
+			lado = -lado
+			task.wait(intervalo * (if rng:NextNumber() < nivel.erro then rng:NextNumber(0.6, 0.85) else rng:NextNumber(0.95, 1.15)))
+		end
+	end)
+end
+
 Olimpo.aoSinal("marcha", function(player: Player, lado: any)
 	local uso = usos[player]
 	local agora = os.clock()

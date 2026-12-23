@@ -16,6 +16,7 @@
 -- (IK de dois ossos). Funciona com as juntas do corpo novo (AnimationConstraint) e com Motor6D.
 -- No aparelho: clique (ou toque na tela) faz uma repetição; Espaço (pular) sai do aparelho.
 
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -585,7 +586,8 @@ local function comecar(personagem: Model, exercicio: string)
 		estado.manopla = { Right = md, Left = me }
 	end
 	ativos[personagem] = estado
-	local dono = Players:GetPlayerFromCharacter(personagem)
+	-- (os rivais das provas guardam UltimaRep e Falhou no próprio modelo)
+	local dono: Instance? = Players:GetPlayerFromCharacter(personagem) or (if personagem:HasTag("Rival") then personagem else nil)
 	if dono then
 		table.insert(estado.conexoes, dono:GetAttributeChangedSignal("Falhou"):Connect(function()
 			local valor = dono:GetAttribute("Falhou")
@@ -2028,6 +2030,12 @@ Players.PlayerAdded:Connect(aoEntrar)
 for _, player in Players:GetPlayers() do
 	aoEntrar(player)
 end
+for _, rival in CollectionService:GetTagged("Rival") do
+	vigiar(rival :: Model)
+end
+CollectionService:GetInstanceAddedSignal("Rival"):Connect(function(rival)
+	vigiar(rival :: Model)
+end)
 
 local function noAparelho(): boolean
 	local personagem = Players.LocalPlayer.Character

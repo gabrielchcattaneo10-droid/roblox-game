@@ -31,6 +31,37 @@ Roupas.ESTILOS = {
 		cinto = OURO,
 		materialCinto = Enum.Material.Metal,
 	},
+	-- as dos rivais das provas (src/shared/Eventos.luau)
+	{
+		id = "Rubra",
+		nome = "Tanga rubra",
+		pano = Color3.fromRGB(136, 36, 42),
+		materialPano = Enum.Material.Fabric,
+		barra = OURO,
+		materialBarra = Enum.Material.Metal,
+		cinto = OURO,
+		materialCinto = Enum.Material.Metal,
+	},
+	{
+		id = "Egeu",
+		nome = "Tanga do Egeu",
+		pano = Color3.fromRGB(46, 92, 142),
+		materialPano = Enum.Material.Fabric,
+		barra = OURO,
+		materialBarra = Enum.Material.Metal,
+		cinto = OURO,
+		materialCinto = Enum.Material.Metal,
+	},
+	{
+		id = "Bronze",
+		nome = "Tanga de bronze",
+		pano = Color3.fromRGB(92, 64, 44),
+		materialPano = Enum.Material.Fabric,
+		barra = Color3.fromRGB(166, 110, 56),
+		materialBarra = Enum.Material.Metal,
+		cinto = Color3.fromRGB(166, 110, 56),
+		materialCinto = Enum.Material.Metal,
+	},
 } :: { Estilo }
 
 Roupas.PADRAO = "Branca"

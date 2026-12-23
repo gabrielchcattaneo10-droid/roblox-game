@@ -2,6 +2,7 @@
 -- CORPOS nas provas: anima TODOS os atletas que estão marchando com carga (atributo Marcha do jogador, publicado por
 -- src/server/Marchas.luau) ou posando no palco (atributo Pose do personagem). Só aparência: quem manda é o servidor.
 
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -22,7 +23,7 @@ type Estado = {
 	mudou: number,
 	marchando: boolean,
 }
-local estados: { [Player]: Estado } = {}
+local estados: { [Instance]: Estado } = {} -- por jogador, ou pelo modelo do rival (os atributos ficam nele)
 
 -- POSES do palco, pelas poses obrigatórias do fisiculturismo. "corpo" são graus (x = para a frente / para trás,
 -- y = virar, z = para os lados); os braços vão por direção ou por onde fica o punho (src/client/Juntas.luau), sempre
@@ -43,32 +44,46 @@ local function dosDois(fn: (lado: number) -> ())
 	fn(-1)
 end
 local POSES: { [string]: Juntas.Quadros } = {
-	-- braços um pouco acima da linha do ombro, antebraços em pé e punhos dobrados (longe do rosto); uma perna à frente, na ponta do pé
+	-- FRONT DOUBLE BICEPS: braços na linha do ombro, antebraços em pé e um pouco para dentro, punhos dobrados; o peso numa
+	-- perna e a outra à frente e aberta, na ponta do pé, com a coxa virada para fora
 	DuploBiceps = montar({
-		corpo = { LowerTorso = G(0, 0, 0), UpperTorso = G(5, 0, 0), Head = G(-3, 0, 0), RightUpperLeg = G(2, -8, 9), LeftUpperLeg = G(20, 16, -10), LeftLowerLeg = G(-24, 0, 0), RightHand = G(35, 0, 0), LeftHand = G(35, 0, 0) },
-		ponta = { Left = 22 },
+		corpo = { LowerTorso = G(0, 0, 0), UpperTorso = G(6, 0, 0), Head = G(-4, 0, 0), RightUpperLeg = G(0, -10, 8), LeftUpperLeg = G(18, 24, -14), LeftLowerLeg = G(-26, 0, 0), RightHand = G(38, 0, 0), LeftHand = G(38, 0, 0) },
+		ponta = { Left = 24 },
 		bracos = function(p)
 			dosDois(function(lado)
-				Juntas.braco(p, lado, V(0.98, 0.14, -0.1), V(0.02, 1, -0.1))
+				Juntas.braco(p, lado, V(0.97, 0.2, -0.12), V(-0.14, 0.98, -0.08))
 			end)
 		end,
 	}),
-	-- punhos na cintura, cotovelos abertos e à frente: as costas abrem em V
+	-- BACK DOUBLE BICEPS: de costas para a plateia, os mesmos braços um pouco para trás (abre as costas); uma perna atrás,
+	-- na ponta do pé, para mostrar a panturrilha
+	DuploBicepsCostas = montar({
+		corpo = { LowerTorso = G(0, 178, 0), UpperTorso = G(9, 0, 0), Head = G(3, -24, 0), RightUpperLeg = G(2, -8, 7), LeftUpperLeg = G(-13, 10, -9), LeftLowerLeg = G(-22, 0, 0), RightHand = G(38, 0, 0), LeftHand = G(38, 0, 0) },
+		ponta = { Left = 34 },
+		bracos = function(p)
+			dosDois(function(lado)
+				Juntas.braco(p, lado, V(0.96, 0.22, 0.14), V(-0.16, 0.98, 0.06))
+			end)
+		end,
+	}),
+	-- FRONT LAT SPREAD: punhos na cintura, cotovelos bem abertos e à frente, ombros baixos; as costas abrem em V
 	Expansao = montar({
-		corpo = { UpperTorso = G(4, 0, 0), Head = G(-2, 0, 0), RightUpperLeg = G(2, -10, 10), LeftUpperLeg = G(2, 10, -10) },
+		corpo = { UpperTorso = G(6, 0, 0), Head = G(-3, 0, 0), RightUpperLeg = G(2, -12, 11), LeftUpperLeg = G(12, 18, -12), LeftLowerLeg = G(-16, 0, 0), RightHand = G(-20, 0, 0), LeftHand = G(-20, 0, 0) },
+		ponta = { Left = 14 },
 		bracos = function(p)
 			dosDois(function(lado)
-				Juntas.mao(p, lado, V(1.12, -0.42, -0.3), V(1, 0.1, -0.35))
+				Juntas.mao(p, lado, V(1.02, -0.36, -0.42), V(1, 0.05, -0.55))
 			end)
 		end,
 	}),
-	-- de lado: o braço da plateia dobrado em 90 graus, a outra mão segura o punho dele; a perna da frente na ponta do pé
+	-- SIDE CHEST: de lado, com o peito virado para a plateia; o braço da frente dobrado em 90 graus junto ao corpo, a outra
+	-- mão cruza e segura o punho; a perna da frente dobrada, na ponta do pé
 	PeitoLateral = montar({
-		corpo = { LowerTorso = G(0, 70, 0), UpperTorso = G(6, -12, 0), Head = G(0, -48, 0), RightUpperLeg = G(26, 0, 2), RightLowerLeg = G(-46, 0, 0), LeftUpperLeg = G(0, 0, -3) },
-		ponta = { Right = 30 },
+		corpo = { LowerTorso = G(0, 62, 0), UpperTorso = G(9, -18, 0), Head = G(0, -40, 0), RightUpperLeg = G(28, 0, 3), RightLowerLeg = G(-50, 0, 0), LeftUpperLeg = G(-2, 0, -4) },
+		ponta = { Right = 32 },
 		bracos = function(p)
-			Juntas.mao(p, 1, V(0.66, -0.02, -0.96), V(0.6, -0.8, 0.6))
-			Juntas.mao(p, -1, V(0.1, 0.02, -1.16), V(-0.8, -0.5, -0.1))
+			Juntas.mao(p, 1, V(0.62, 0, -1), V(0.75, -0.75, 0.5))
+			Juntas.mao(p, -1, V(-0.02, 0.06, -1.2), V(-0.9, -0.35, -0.2))
 		end,
 	}),
 	-- mãos atrás da cabeça, cotovelos altos e abertos; o tronco enrola e uma coxa vem à frente
@@ -81,12 +96,12 @@ local POSES: { [string]: Juntas.Quadros } = {
 			end)
 		end,
 	}),
-	-- inclinado à frente, os braços em arco e os punhos quase juntos diante do quadril
+	-- MOST MUSCULAR: inclinado à frente, os braços em arco com os cotovelos altos e os punhos diante do umbigo; pernas firmes
 	MaisMusculoso = montar({
-		corpo = { LowerTorso = G(-9, 0, 0), UpperTorso = G(-15, 0, 0), Head = G(17, 0, 0), RightUpperLeg = G(16, -10, 10), LeftUpperLeg = G(16, 10, -10), RightLowerLeg = G(-14, 0, 0), LeftLowerLeg = G(-14, 0, 0), RightHand = G(25, 0, 0), LeftHand = G(25, 0, 0) },
+		corpo = { LowerTorso = G(-8, 0, 0), UpperTorso = G(-17, 0, 0), Head = G(20, 0, 0), RightUpperLeg = G(17, -12, 11), LeftUpperLeg = G(17, 12, -11), RightLowerLeg = G(-16, 0, 0), LeftLowerLeg = G(-16, 0, 0), RightHand = G(30, 0, 0), LeftHand = G(30, 0, 0) },
 		bracos = function(p)
 			dosDois(function(lado)
-				Juntas.mao(p, lado, V(0.78, -0.12, -1.12), V(1, 0.4, 0.1))
+				Juntas.mao(p, lado, V(0.72, -0.02, -1.14), V(1, 0.55, 0.05))
 			end)
 		end,
 	}),
@@ -166,7 +181,7 @@ local function numero(i: Instance, nome: string, padrao: number): number
 	return if typeof(v) == "number" then v else padrao
 end
 
-local function soltar(player: Player)
+local function soltar(player: Instance)
 	local e = estados[player]
 	if e then
 		estados[player] = nil
@@ -176,11 +191,14 @@ local function soltar(player: Player)
 	end
 end
 Players.PlayerRemoving:Connect(soltar)
+CollectionService:GetInstanceRemovedSignal("Rival"):Connect(soltar)
 
 RunService.PreSimulation:Connect(function(dt: number)
 	local agora = os.clock()
-	for _, player in Players:GetPlayers() do
-		local personagem = player.Character
+	local todos: { Instance } = Players:GetPlayers() :: any
+	table.move(CollectionService:GetTagged("Rival"), 1, 100, #todos + 1, todos)
+	for _, player in todos do
+		local personagem = if player:IsA("Player") then player.Character else player :: Model
 		local marcha = player:GetAttribute("Marcha")
 		local posando = player:GetAttribute("Competindo") == "Fisiculturismo" and personagem ~= nil
 		local raiz = personagem and personagem:FindFirstChild("HumanoidRootPart")

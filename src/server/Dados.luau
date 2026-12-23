@@ -333,7 +333,11 @@ local function aoEntrar(player: Player)
 	end
 end
 
+-- (os rivais das provas, src/server/Rivais.luau, trazem o perfil deles: só a força, nunca salvo)
 function Dados.obter(player: Player): Perfil?
+	if type(player) == "table" then
+		return (player :: any).perfil
+	end
 	return perfis[player]
 end
 

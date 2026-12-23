@@ -1,6 +1,6 @@
 --!strict
--- COMPETIÇÕES do Olimpo: regras e números das três (o servidor roda em src/server/Competicoes.luau e em um arquivo
--- por prova; a tela é src/client/competicoes.client.luau). As regras estão em texto aqui e aparecem na janela.
+-- REGRAS das provas do Olimpo, iguais na prova individual e na competição oficial (as duas categorias, os horários e os
+-- rivais estão em Eventos.luau; quem roda é src/server/Competicoes.luau, com um arquivo por prova).
 --   Powerlifting    três levantamentos, três tentativas; ganha o maior TOTAL em quilos.
 --   Fisiculturismo  poses no palco; a nota sai só dos músculos de verdade e de fazer a pose pedida.
 --   Strongman       quatro provas diferentes com a mesma carga para todos; ganha a soma dos pontos.
@@ -13,16 +13,13 @@ local MusculosConfig = require(Shared:WaitForChild("MusculosConfig"))
 
 local Competicoes = {}
 
-Competicoes.INSCRICAO = 30 -- segundos entre alguém abrir e a prova começar
-Competicoes.PREMIOS = { 15000, 9000, 5000 } -- só com dois ou mais atletas
-Competicoes.PARTICIPACAO = 2000 -- quem termina com marca válida (uma vez a cada DESCANSO segundos)
-Competicoes.DESCANSO = 300
+Competicoes.PREPARO = 6 -- segundos entre chegar à arena e a prova individual começar
+Competicoes.PARTICIPACAO = 2000 -- competição oficial: quem termina com marca válida
 
-export type Prova = { id: string, nome: string, resumo: string, regras: { string }, maximo: number }
+export type Prova = { id: string, regras: { string } }
 Competicoes.LISTA = {
 	{
-		id = "Powerlifting", nome = "Powerlifting", maximo = 4,
-		resumo = "Agachamento, supino e levantamento terra. Três tentativas em cada. Vence o maior total.",
+		id = "Powerlifting",
 		regras = {
 			"Escolha a carga de cada tentativa. Depois de acertar ou errar, a carga não pode baixar.",
 			"O juiz dá três ordens. Clique (ou E) logo depois de cada uma: cada ordem certa acende uma luz branca.",
@@ -31,23 +28,30 @@ Competicoes.LISTA = {
 		},
 	},
 	{
-		id = "Fisiculturismo", nome = "Fisiculturismo", maximo = 5,
-		resumo = "Cinco poses no palco. A nota vem do seu corpo e da execução das poses.",
+		id = "Fisiculturismo",
 		regras = {
 			"Volume (40): o tamanho médio dos músculos. Simetria (20): quanto os grupos estão no mesmo nível.",
 			"Proporção (15): equilíbrio entre parte de cima e pernas, e entre frente e costas.",
 			"Poses (25): os músculos que cada pose mostra, vezes a execução (acertar a pose e ser rápido).",
-			"Cada um disputa na categoria do seu desenvolvimento. Nada é sorteado: a tabela mostra cada nota.",
+			"Três juízes dão a nota, cada um com o seu olhar. No campeonato, cada atleta disputa na categoria do seu físico.",
 		},
 	},
 	{
-		id = "Strongman", nome = "Strongman", maximo = 4,
-		resumo = "Pedra de Atlas, Escudo de Ares, transporte da canga e Coluna de Hércules.",
+		id = "Strongman",
 		regras = {
 			"A carga é a mesma para todos: 60% da força do atleta mais fraco em cada prova.",
 			"Pedra e Coluna: repetições em 45 segundos. Escudo: tempo sustentando. Transporte: metros em 40 segundos.",
 			"Em cada prova, o 1º lugar leva tantos pontos quantos forem os atletas, o 2º um a menos, e assim por diante.",
 			"O recorde usa o índice (carga vezes trabalho de cada prova), que compara dias diferentes.",
+		},
+	},
+	{
+		id = "Escadaria",
+		regras = {
+			"Todos carregam o mesmo mundo de pedra e saem do mesmo degrau. Força, classe e itens não contam.",
+			"Alterne esquerda e direita (A / D) no ritmo. Rápido demais, o fôlego acaba e você cai.",
+			"Pare nos patamares para respirar: neles não se escorrega.",
+			"Vale a maior altura alcançada em dois minutos. A escada não tem fim.",
 		},
 	},
 } :: { Prova }
@@ -79,12 +83,13 @@ end
 -- ---------------------------------------------------------------------------------------------- fisiculturismo
 export type Pose = { id: string, nome: string, grupos: { string } }
 Competicoes.POSES = {
-	{ id = "DuploBiceps", nome = "Duplo bíceps", grupos = { "Biceps", "Triceps", "Ombros", "Antebracos" } },
-	{ id = "Expansao", nome = "Expansão dorsal", grupos = { "Costas", "Ombros", "Triceps" } },
+	{ id = "DuploBiceps", nome = "Duplo bíceps de frente", grupos = { "Biceps", "Triceps", "Ombros", "Antebracos" } },
+	{ id = "DuploBicepsCostas", nome = "Duplo bíceps de costas", grupos = { "Costas", "Biceps", "Ombros", "Panturrilhas" } },
+	{ id = "Expansao", nome = "Expansão de frente", grupos = { "Costas", "Ombros", "Triceps" } },
 	{ id = "PeitoLateral", nome = "Peito de lado", grupos = { "Peitoral", "Biceps", "Panturrilhas" } },
-	{ id = "AbdomenCoxa", nome = "Abdômen e coxa", grupos = { "Abdomen", "Quadriceps" } },
 	{ id = "MaisMusculoso", nome = "Mais musculoso", grupos = { "Ombros", "Peitoral", "Antebracos", "Abdomen" } },
 	{ id = "TricepsLateral", nome = "Tríceps de lado", grupos = { "Triceps", "Posteriores", "Gluteos" } },
+	{ id = "AbdomenCoxa", nome = "Abdômen e coxa", grupos = { "Abdomen", "Quadriceps" } },
 } :: { Pose }
 Competicoes.POSES_POR_ID = {} :: { [string]: Pose }
 for _, p in Competicoes.POSES do
@@ -171,6 +176,38 @@ function Competicoes.notaFinal(corpo: Corpo, poses: number): number
 	return 0.4 * corpo.volume + 0.2 * corpo.simetria + 0.15 * corpo.proporcao + 0.25 * poses
 end
 
+-- OS JUÍZES: cada um pesa os critérios do seu jeito, e a média dos três é exatamente a nota final
+Competicoes.JUIZES = {
+	{ nome = "Ares", olhar = "o volume", volume = 0.55, simetria = 0.1, proporcao = 0.1, poses = 0.25 },
+	{ nome = "Atena", olhar = "a harmonia", volume = 0.25, simetria = 0.35, proporcao = 0.25, poses = 0.15 },
+	{ nome = "Apolo", olhar = "a apresentação", volume = 0.4, simetria = 0.15, proporcao = 0.1, poses = 0.35 },
+}
+export type Parecer = { nome: string, nota: number, texto: string }
+function Competicoes.pareceres(corpo: Corpo, poses: number): { Parecer }
+	local fraco, forte = nil, nil
+	for _, g in MusculosConfig.GRUPOS do
+		if not fraco or corpo.grupos[g.id] < corpo.grupos[fraco] then
+			fraco = g.id
+		end
+		if not forte or corpo.grupos[g.id] > corpo.grupos[forte] then
+			forte = g.id
+		end
+	end
+	local function nome(id: string): string
+		return MusculosConfig.POR_ID[id].nome:lower()
+	end
+	local textos = {
+		Ares = if corpo.volume < 20 then "Falta músculo. Volte ao ferro." else `Ponto forte: {nome(forte :: string)}. Ponto fraco: {nome(fraco :: string)}.`,
+		Atena = if corpo.volume < 1 then "Ainda não há o que comparar." elseif corpo.simetria < 70 then `Corpo desigual: treine {nome(fraco :: string)}.` elseif corpo.proporcao < 80 then "Equilibre a parte de cima com as pernas." else "Linhas em harmonia.",
+		Apolo = if poses >= 0.75 * corpo.volume then "Poses firmes e no tempo certo." elseif poses >= 0.4 * corpo.volume then "Arme a pose mais depressa." else "Preste atenção na pose pedida.",
+	}
+	local lista = {}
+	for _, j in Competicoes.JUIZES do
+		table.insert(lista, { nome = j.nome, texto = textos[j.nome], nota = j.volume * corpo.volume + j.simetria * corpo.simetria + j.proporcao * corpo.proporcao + j.poses * poses })
+	end
+	return lista
+end
+
 -- --------------------------------------------------------------------------------------------------- strongman
 Competicoes.CARGA_STRONGMAN = 0.6
 Competicoes.TEMPO_REPS = 45
@@ -196,6 +233,11 @@ do
 		igual[m] = 300
 	end
 	local corpo = Competicoes.avaliar(igual)
+	local soma = 0
+	for _, p in Competicoes.pareceres(corpo, 40) do
+		soma += p.nota / #Competicoes.JUIZES
+	end
+	assert(math.abs(soma - Competicoes.notaFinal(corpo, 40)) < 1e-6, "Competicoes: a média dos juízes é a nota final")
 	assert(corpo.simetria > 80 and corpo.proporcao > 85 and corpo.volume > 30 and corpo.volume < 100, "Competicoes: corpo equilibrado")
 end
 

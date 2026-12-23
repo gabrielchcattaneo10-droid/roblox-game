@@ -15,7 +15,7 @@ local Escadaria = require(Shared:WaitForChild("Escadaria"))
 local Marcha = require(Shared:WaitForChild("Marcha"))
 local Loja = require(Shared:WaitForChild("Loja"))
 local Estilo = require(script.Parent:WaitForChild("Estilo"))
-local COR, IMG, novo, rotulo, botao = Estilo.COR, Estilo.IMG, Estilo.novo, Estilo.rotulo, Estilo.botao
+local COR, IMG, novo, rotulo, titulo, botao = Estilo.COR, Estilo.IMG, Estilo.novo, Estilo.rotulo, Estilo.titulo, Estilo.botao
 
 local pedido = ReplicatedStorage:WaitForChild("OlimpoAcao") :: RemoteFunction
 local sinal = ReplicatedStorage:WaitForChild("OlimpoSinal") :: RemoteEvent
@@ -54,8 +54,8 @@ end
 local textoFase = Estilo.titulo({ Text = "", Size = UDim2.new(1, -130, 0, 34), Position = UDim2.fromOffset(65, 6), TextSize = 26, Parent = topo })
 local textoSub = rotulo({ Text = "", Size = UDim2.new(1, -130, 0, 28), Position = UDim2.fromOffset(65, 44), TextSize = 21, Parent = topo })
 local ateFase, subFase = 0, ""
-local botaoSair = botao({ Text = "Sair da prova", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 176), Size = UDim2.fromOffset(170, 40), TextSize = 18, Visible = false, Parent = raiz }, COR.vinho, function()
-	pedir(if player:GetAttribute("Competindo") == "Escadaria" then "escadaria" else "competicoes", "sair")
+local botaoSair = botao({ Text = "Sair da prova", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(0.5, -272, 0, 106), Size = UDim2.fromOffset(170, 40), TextSize = 18, Visible = false, Parent = raiz }, COR.vinho, function()
+	pedir("competicoes", "sair")
 end)
 
 -- texto grande no meio: contagem, ordem do juiz, resultado
@@ -117,7 +117,7 @@ local function tabela(pai: Instance, colunas: { string }, linhas: { any }, largu
 		end
 	end
 end
-local placar = novo("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -16, 0, 470), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = COR.fundo,
+local placar = novo("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -16, 0, 168), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = COR.fundo,
 	BackgroundTransparency = 0.08, Visible = false, Parent = raiz }, {
 	Estilo.canto(10), Estilo.borda(COR.bronze, 3),
 	novo("UIPadding", { PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8), PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8) }),
@@ -177,21 +177,58 @@ for k = 1, 3 do
 end
 
 -- ------------------------------------------------------------------ fisiculturismo: escolher a pose
-local poses = Estilo.painel({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -24), Size = UDim2.fromOffset(660, 170), Visible = false, Parent = raiz }, 12)
+local poses = Estilo.painel({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -24), Size = UDim2.fromOffset(872, 164), Visible = false, Parent = raiz }, 12)
 local textoPose = Estilo.titulo({ Text = "", Size = UDim2.new(1, -30, 0, 36), Position = UDim2.fromOffset(15, 10), TextSize = 26, Parent = poses })
 local escolheu = true
+local function posar(p: any)
+	if escolheu then
+		return
+	end
+	escolheu = true
+	local ok, r = pedir("fisiculturismo", "pose", p.id)
+	if ok then
+		mostrarGrande(if r.certa then `Execução {r.execucao}%` else "Pose errada", if r.certa then COR.ouro else VERMELHA, 1.6, 64)
+		poses.Visible = false
+	end
+end
 for k, p in Config.POSES do
-	botao({ Text = `{k}  {p.nome}`, Size = UDim2.fromOffset(204, 48), Position = UDim2.fromOffset(16 + ((k - 1) % 3) * 212, 54 + ((k - 1) // 3) * 54), TextSize = 19, Parent = poses }, COR.fundoClaro, function()
-		if escolheu then
-			return
-		end
-		escolheu = true
-		local ok, r = pedir("fisiculturismo", "pose", p.id)
-		if ok then
-			mostrarGrande(if r.certa then `Execução {r.execucao}%` else "Pose errada", if r.certa then COR.ouro else VERMELHA, 1.6, 64)
-			poses.Visible = false
-		end
+	botao({ Text = `{k}  {p.nome}`, Size = UDim2.fromOffset(204, 44), Position = UDim2.fromOffset(16 + ((k - 1) % 4) * 212, 54 + ((k - 1) // 4) * 50), TextSize = 18, Parent = poses }, COR.fundoClaro, function()
+		posar(p)
 	end).Name = "Pose" .. k
+end
+
+-- a câmera do palco: de frente, na altura do peito, com todos os atletas no quadro
+local cameraDoPalco = false
+local function camera(centro: Vector3?, largura: number)
+	local c = Workspace.CurrentCamera
+	if not c then
+		return
+	end
+	if centro then
+		cameraDoPalco = true
+		c.CameraType = Enum.CameraType.Scriptable
+		c.FieldOfView = 40
+		local proporcao = c.ViewportSize.X / math.max(c.ViewportSize.Y, 1)
+		local dist = math.max(17, (largura + 4) / 2 / (math.tan(math.rad(20)) * proporcao))
+		TweenService:Create(c, TweenInfo.new(1.2, Enum.EasingStyle.Quad), { CFrame = CFrame.lookAt(centro + Vector3.new(0, 4.6, dist), centro + Vector3.new(0, 1.9, 0)) }):Play()
+	elseif cameraDoPalco then
+		cameraDoPalco = false
+		c.CameraType = Enum.CameraType.Custom
+		c.FieldOfView = 70
+	end
+end
+
+-- o parecer dos três juízes
+local juizes = Estilo.painel({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -24), Size = UDim2.fromOffset(780, 176), Visible = false, Parent = raiz }, 12)
+local cartoes: { { nota: TextLabel, texto: TextLabel } } = {}
+for k, j in Config.JUIZES do
+	local x = 16 + (k - 1) * 252
+	titulo({ Text = Estilo.maiusculas(j.nome), Position = UDim2.fromOffset(x, 12), Size = UDim2.fromOffset(150, 28), TextXAlignment = Enum.TextXAlignment.Left, TextSize = 23, Parent = juizes })
+	rotulo({ Text = `julga {j.olhar}`, Position = UDim2.fromOffset(x, 40), Size = UDim2.fromOffset(150, 20), TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = COR.apagado, TextSize = 15, Parent = juizes })
+	cartoes[k] = {
+		nota = titulo({ Text = "", Position = UDim2.fromOffset(x + 150, 14), Size = UDim2.fromOffset(84, 44), TextXAlignment = Enum.TextXAlignment.Right, TextSize = 36, Parent = juizes }),
+		texto = rotulo({ Text = "", Position = UDim2.fromOffset(x, 72), Size = UDim2.fromOffset(234, 88), TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, TextWrapped = true, TextSize = 18, Parent = juizes }),
+	}
 end
 
 -- ------------------------------------------------------------------ marcha (Escadaria e canga) e equilíbrio do escudo
@@ -236,24 +273,20 @@ UserInputService.InputBegan:Connect(function(entrada: InputObject)
 	end
 	if marcha.Visible and TECLAS[entrada.KeyCode] then
 		passo(TECLAS[entrada.KeyCode])
-	elseif poses.Visible and entrada.KeyCode.Value >= Enum.KeyCode.One.Value and entrada.KeyCode.Value <= Enum.KeyCode.Six.Value then
+	elseif poses.Visible and entrada.KeyCode.Value >= Enum.KeyCode.One.Value and entrada.KeyCode.Value <= Enum.KeyCode.Seven.Value then
 		local p = Config.POSES[entrada.KeyCode.Value - Enum.KeyCode.One.Value + 1]
-		if p and not escolheu then
-			escolheu = true
-			local ok, r = pedir("fisiculturismo", "pose", p.id)
-			if ok then
-				mostrarGrande(if r.certa then `Execução {r.execucao}%` else "Pose errada", if r.certa then COR.ouro else VERMELHA, 1.6, 64)
-				poses.Visible = false
-			end
+		if p then
+			posar(p)
 		end
 	end
 end)
 
 local function esconderTudo()
-	for _, f in { topo, botaoSair, grande, placar, podio, carga, caixaLuzes, poses, marcha } do
+	for _, f in { topo, botaoSair, grande, placar, podio, carga, caixaLuzes, poses, marcha, juizes } do
 		(f :: GuiObject).Visible = false
 	end
 	dadosCarga = nil
+	camera(nil, 0)
 	tela.Enabled = false
 end
 
@@ -278,7 +311,7 @@ sinal.OnClientEvent:Connect(function(nome: string, d: any)
 		podio.Visible = false
 		textoFase.Text = d.titulo
 		subFase, ateFase = d.sub or "", d.ate or 0
-		botaoSair.Visible = d.pode_sair == true
+		botaoSair.Visible = true
 		carga.Visible = false
 		caixaLuzes.Visible = d.prova == "Powerlifting"
 	elseif d.t == "placar" then
@@ -311,7 +344,14 @@ sinal.OnClientEvent:Connect(function(nome: string, d: any)
 		textoPose.Text = `Pose {d.rodada} de {d.total}:  {Estilo.maiusculas(d.nome)}`
 		textoFase.Text = "Fisiculturismo"
 		subFase, ateFase = "Faça a pose pedida", d.ate
-		botaoSair.Visible = false
+	elseif d.t == "camera" then
+		camera(d.centro, d.largura)
+	elseif d.t == "juizes" then
+		poses.Visible, juizes.Visible = false, true
+		for k, j in d.lista do
+			cartoes[k].nota.Text = string.format("%.1f", j.nota)
+			cartoes[k].texto.Text = j.texto
+		end
 	elseif d.t == "lado" then
 		proximoLado = d.lado or 0
 		if d.lado then
@@ -319,7 +359,7 @@ sinal.OnClientEvent:Connect(function(nome: string, d: any)
 		end
 	elseif d.t == "podio" then
 		poses.Visible, carga.Visible, placar.Visible, caixaLuzes.Visible, botaoSair.Visible = false, false, false, false, false
-		topo.Visible = false
+		topo.Visible, juizes.Visible = false, false
 		tituloPodio.Text = Estilo.maiusculas(d.titulo)
 		podio.Size = UDim2.fromOffset(math.max(640, 200 + #d.colunas * 92 + 270), 60)
 		tabela(listaPodio, d.colunas, d.linhas, 200, 92, true)

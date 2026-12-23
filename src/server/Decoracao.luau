@@ -128,6 +128,7 @@ local function estatua(pai: Instance, nome: string, titulo: string?, cf: CFrame,
 	escultura(m, nome, cf * CFrame.new(0, alto, 0), escala, cor)
 end
 
+Decoracao.escultura = escultura
 Decoracao.estatua = estatua -- (o Complexo Olímpico usa as mesmas)
 
 ---------------------------------------------------------------------------------------------------------------

@@ -11,6 +11,7 @@
 --     para a gravidade mandar.
 -- No fim, cada osso gira para apontar para os pontos (o osso de cima para o meio, o de baixo para a bainha).
 
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
@@ -133,6 +134,13 @@ for _, player in Players:GetPlayers() do
 	aoEntrar(player)
 end
 Players.PlayerAdded:Connect(aoEntrar)
+-- os rivais das provas (src/server/Rivais.luau)
+CollectionService:GetInstanceAddedSignal("Rival"):Connect(function(rival)
+	aoNascer(rival :: Model)
+end)
+CollectionService:GetInstanceRemovedSignal("Rival"):Connect(function(rival)
+	estados[rival :: Model] = nil
+end)
 
 local MEMBROS = { "RightUpperLeg", "LeftUpperLeg", "RightLowerLeg", "LeftLowerLeg" }
 

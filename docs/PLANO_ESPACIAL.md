@@ -9,8 +9,9 @@ Medido no mapa montado em 23/12/2026. Norte = -Z. Nada daqui foi construído ain
 | Academia (templo) | x -110..110, z até 176 | 0 | `src/server/Templo.luau` |
 | Via sacra | x -13..13, z 176..500 | -15 | `Templo.luau` |
 | Coliseu (Espada na Areia) | fim da via sacra | -15 | `Coliseu.luau` |
-| Complexo Olímpico | x 190..446, z 278..512 | -15 | `src/shared/Complexo.luau` |
+| Complexo Olímpico | x 190..446, z 226..512 | -15 | `src/shared/Complexo.luau` |
 | Alameda do complexo | x 13..190, z 389..401 | -15 | `Complexo.ALAMEDA` |
+| Cópias das arenas (quando a de verdade está ocupada) | 700 acima do complexo; Escadaria a cada 900 em x | - | `src/server/Salas.luau` |
 | Arena da Escadaria | 6000, 300, 0 (nas nuvens) | 300 | `src/shared/Escadaria.luau` |
 
 ## Regra para toda área nova
@@ -41,7 +42,7 @@ Guildas e Bênçãos dividem a alameda oeste: planejar as duas juntas, mesmo que
 
 **Bênçãos.** Um altar por deus em meia-lua; uma bênção ativa por vez, conquistada em desafio. Não vale em competição: as provas leem só o perfil de força e a Escadaria não lê nada do jogador.
 
-**Ambiente.** Primeiro reduzir: o mapa tem 19.806 peças e 97 luzes. Juntar enfeites repetidos em malhas e apagar luzes distantes antes de acrescentar qualquer coisa.
+**Ambiente.** Primeiro reduzir: o mapa tem 21.768 peças e 104 luzes. Juntar enfeites repetidos em malhas e apagar luzes distantes antes de acrescentar qualquer coisa.
 
 **Polimento.** Celular (botões das provas e janela Olimpo), sons das provas, câmera do pódio, teste com jogadores reais.
 

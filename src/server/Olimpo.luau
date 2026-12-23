@@ -33,7 +33,7 @@ function Olimpo.aoSinal(sistema: string, fn: (player: Player, a: any, b: any) ->
 	sinais[sistema] = fn
 end
 function Olimpo.enviar(player: Player, nome: string, dados: any)
-	if player.Parent then
+	if type(player) ~= "table" and player.Parent then -- (os rivais das provas não têm tela)
 		sinal:FireClient(player, nome, dados)
 	end
 end

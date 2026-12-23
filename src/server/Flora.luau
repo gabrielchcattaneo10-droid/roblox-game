@@ -29,6 +29,17 @@ function Flora.tem(nome: string): boolean
 	return pasta ~= nil and pasta:FindFirstChild(nome) ~= nil
 end
 
+-- quanto o pé do tronco fica acima do pivô: na Oliveira o pivô está abaixo dele, e a árvore flutuava
+local function vaoDoTronco(m: Model): number
+	local tronco = m:FindFirstChild("Trunk", true)
+	if not tronco or not tronco:IsA("BasePart") then
+		return 0
+	end
+	local cf, t = m:GetPivot():ToObjectSpace(tronco.CFrame), tronco.Size
+	local meia = (math.abs(cf.RightVector.Y) * t.X + math.abs(cf.UpVector.Y) * t.Y + math.abs(cf.LookVector.Y) * t.Z) / 2
+	return math.max(cf.Y - meia, 0)
+end
+
 function Flora.por(pai: Instance, nome: string, pos: Vector3, altura: number, opcoes: Opcoes?): Model?
 	local molde = pasta and pasta:FindFirstChild(nome)
 	if not molde or not molde:IsA("Model") then
@@ -38,7 +49,7 @@ function Flora.por(pai: Instance, nome: string, pos: Vector3, altura: number, op
 	local m = molde:Clone()
 	local original = (molde:GetAttribute("Altura") :: number?) or 1
 	m:ScaleTo(altura / original)
-	m:PivotTo(CFrame.new(pos - Vector3.new(0, o.afunda or 0.3, 0)) * CFrame.Angles(0, o.giro or 0, 0))
+	m:PivotTo(CFrame.new(pos - Vector3.new(0, (o.afunda or 0.3) + vaoDoTronco(m), 0)) * CFrame.Angles(0, o.giro or 0, 0))
 	local sombra = if o.sombra == nil then altura > 8 else o.sombra
 	for _, d in m:GetDescendants() do
 		if d:IsA("BasePart") then
