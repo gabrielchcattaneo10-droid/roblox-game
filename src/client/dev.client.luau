@@ -1,8 +1,9 @@
 --!strict
 -- PAINEL DE DESENVOLVEDOR (tecla F7). Só monta para quem o servidor marcou com o atributo "Dev" (src/server/Dev.luau,
 -- por UserId); mesmo assim, quem decide e valida tudo é o servidor: esta tela só pede.
--- Massa, força e dinheiro vão para os dados de verdade; a classe é aplicada de verdade. "Só prévia" mostra a aura
--- de uma classe só nesta tela (atributo local AuraPrevia, src/client/auras.client.luau), sem trocar a classe.
+-- Massa, força e dinheiro vão para os dados de verdade; a classe é aplicada de verdade. "Ver aura"
+-- mostra a aura de uma classe só nesta tela (atributo local AuraPrevia, src/client/auras.client.luau) e "Ver
+-- invocação" toca a animação do reroll (src/client/Invocacao.luau); nenhum dos dois troca a classe nem gasta reroll.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -12,6 +13,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Classes = require(Shared:WaitForChild("Classes"))
 local MusculosConfig = require(Shared:WaitForChild("MusculosConfig"))
 local Estilo = require(script.Parent:WaitForChild("Estilo"))
+local Invocacao = require(script.Parent:WaitForChild("Invocacao"))
 local COR = Estilo.COR
 local novo, canto, borda, rotulo, botao = Estilo.novo, Estilo.canto, Estilo.borda, Estilo.rotulo, Estilo.botao
 
@@ -143,28 +145,33 @@ textoResetar = bResetar:FindFirstChildWhichIsA("TextLabel")
 -- ------------------------------------------------------------------ classes e auras
 local porLinha = 3
 local linhasClasse = math.ceil(#Classes.LISTA / porLinha)
-local sClasses = secao("CLASSES (aplica de verdade)", 30 + 42 + linhasClasse * 34 + 4)
-local soPrevia = false
-local bPrevia: TextButton
-local bAuras: TextButton
+local sClasses = secao("CLASSES", 30 + 80 + linhasClasse * 34 + 4)
 local function textoDe(b: TextButton): TextLabel
 	return b:FindFirstChildWhichIsA("TextLabel") :: TextLabel
 end
+-- o que o clique numa classe faz
+local MODOS = { { id = "aplicar", nome = "Aplicar" }, { id = "aura", nome = "Ver aura" }, { id = "invocacao", nome = "Ver invocação" } }
+local modo = "aplicar"
+local botoesModo: { [string]: TextButton } = {}
+local bAuras: TextButton
 local function atualizarBotoes()
-	textoDe(bPrevia).Text = if soPrevia then "Só prévia: SIM" else "Só prévia: NÃO"
-	bPrevia.BackgroundColor3 = if soPrevia then COR.roxo else COR.fundo
+	for id, b in botoesModo do
+		b.BackgroundColor3 = if id == modo then COR.roxo else COR.fundo
+	end
 	local desligadas = player:GetAttribute("AurasDesligadas") == true
 	textoDe(bAuras).Text = if desligadas then "Auras: DESLIGADAS" else "Auras: LIGADAS"
 	bAuras.BackgroundColor3 = if desligadas then COR.vermelho else COR.verde
 end
-bPrevia = botao({ Text = "", Size = UDim2.new(0.5, -6, 0, 34), Position = UDim2.new(0, 3, 0, 28), TextSize = 16, Parent = sClasses }, COR.fundo, function()
-	soPrevia = not soPrevia
-	if not soPrevia then
-		player:SetAttribute("AuraPrevia", nil)
-	end
-	atualizarBotoes()
-end)
-bAuras = botao({ Text = "", Size = UDim2.new(0.5, -6, 0, 34), Position = UDim2.new(0.5, 3, 0, 28), TextSize = 16, Parent = sClasses }, COR.verde, function()
+for k, m in MODOS do
+	botoesModo[m.id] = botao({ Text = m.nome, Size = UDim2.new(1 / 3, -6, 0, 34), Position = UDim2.new((k - 1) / 3, 3, 0, 28), TextSize = 16, Parent = sClasses }, COR.fundo, function()
+		modo = m.id
+		if modo ~= "aura" then
+			player:SetAttribute("AuraPrevia", nil)
+		end
+		atualizarBotoes()
+	end)
+end
+bAuras = botao({ Text = "", Size = UDim2.new(1, -6, 0, 34), Position = UDim2.new(0, 3, 0, 68), TextSize = 16, Parent = sClasses }, COR.verde, function()
 	player:SetAttribute("AurasDesligadas", if player:GetAttribute("AurasDesligadas") == true then nil else true)
 	atualizarBotoes()
 end)
@@ -172,14 +179,18 @@ atualizarBotoes()
 for k, c in Classes.LISTA do
 	local col, lin = (k - 1) % porLinha, (k - 1) // porLinha
 	local r = Classes.raridade(c.raridade)
-	local b = botao({ Text = c.nome, Size = UDim2.new(1 / porLinha, -6, 0, 30), Position = UDim2.new(col / porLinha, 3, 0, 72 + lin * 34), TextSize = 13, Parent = sClasses },
+	local b = botao({ Text = c.nome, Size = UDim2.new(1 / porLinha, -6, 0, 30), Position = UDim2.new(col / porLinha, 3, 0, 110 + lin * 34), TextSize = 13, Parent = sClasses },
 		r.cor:Lerp(COR.fundo, 0.45), function()
-		if soPrevia then
+		if modo == "invocacao" then
+			tela.Enabled = false -- o painel sai da frente e volta no CONTINUAR
+			Invocacao.animar(c.id, function()
+				tela.Enabled = true
+			end, player.PlayerGui:FindFirstChild("Interface") :: ScreenGui?)
+		elseif modo == "aura" then
 			player:SetAttribute("AuraPrevia", c.id)
 			status.Text = `Prévia local da aura: {c.nome}`
 			status.TextColor3 = COR.roxo
 		else
-			player:SetAttribute("AuraPrevia", nil)
 			pedir("classe", c.id)
 		end
 	end)

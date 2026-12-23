@@ -40,6 +40,9 @@ Pesos.EXERCICIOS = {
 	LevantamentoTerra = { minimo = 20, passo = 10, padrao = 60, inicio = 60 },
 	Arremesso = { minimo = 20, passo = 10, padrao = 40, inicio = 35 },
 	RemadaCurvada = { minimo = 20, passo = 10, padrao = 40, inicio = 40 },
+	PedraAtlas = { minimo = 20, passo = 10, padrao = 60, inicio = 50 }, -- pedra: cresce com o peso (Pesos.raioPedra)
+	EscudoAres = { minimo = 10, passo = 5, padrao = 40, inicio = 25 }, -- o escudo cresce com o peso (Pesos.raioEscudo)
+	ColunaHercules = { minimo = 40, passo = 10, padrao = 120, inicio = 45 }, -- os tambores ficam mais compridos
 	DesenvolvimentoBarra = { minimo = 20, passo = 10, padrao = 40, inicio = 30 },
 	RemadaMaquina = { minimo = 10, passo = 10, padrao = 40, inicio = 35 },
 	-- tatame: anilhas em cima da barriga (- e +)
@@ -100,6 +103,29 @@ function Pesos.montar(porLado: number): { number }
 		end
 	end
 	return lista
+end
+
+-- raio da pedra (studs, corpo de escala 1). Cresce com a raiz cúbica do peso (como uma pedra de verdade: o dobro
+-- do peso não é o dobro da largura), do mínimo aos 20 kg até o máximo; dali para cima só o peso aumenta.
+Pesos.PEDRA_MINIMO, Pesos.PEDRA_MAXIMO = 0.55, 1.3
+Pesos.PEDRA_KG_MAXIMO = 5000
+function Pesos.raioPedra(kg: number): number
+	local function lado(k: number): number
+		return k ^ (1 / 3)
+	end
+	local f = (lado(kg) - lado(20)) / (lado(Pesos.PEDRA_KG_MAXIMO) - lado(20))
+	return Pesos.PEDRA_MINIMO + (Pesos.PEDRA_MAXIMO - Pesos.PEDRA_MINIMO) * math.clamp(f, 0, 1)
+end
+
+-- 0 (kg mínimo) a 1 (kgMaximo ou mais), pela raiz cúbica: o tamanho dos equipamentos mitológicos
+function Pesos.fracao(kg: number, minimo: number, kgMaximo: number): number
+	return math.clamp((kg ^ (1 / 3) - minimo ^ (1 / 3)) / (kgMaximo ^ (1 / 3) - minimo ^ (1 / 3)), 0, 1)
+end
+function Pesos.raioEscudo(kg: number): number
+	return 1.7 + 0.8 * Pesos.fracao(kg, 10, 2500)
+end
+function Pesos.tamborColuna(kg: number): number -- comprimento de cada lado
+	return 1.9 + 1.4 * Pesos.fracao(kg, 40, 5000)
 end
 
 function Pesos.somar(lista: { number }): number

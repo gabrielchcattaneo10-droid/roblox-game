@@ -364,6 +364,9 @@ end)
 
 Dados.iniciar()
 require(pasta:WaitForChild("Ranking")).iniciar() -- pergaminho dos mais fortes no vestíbulo
+require(pasta:WaitForChild("Recordes")).iniciar() -- recordes e temporadas (Hall da Fama)
+require(pasta:WaitForChild("Competicoes")).iniciar() -- powerlifting, fisiculturismo e strongman
+require(pasta:WaitForChild("Escadaria")).iniciar() -- evento mundial na montanha ao norte
 require(pasta:WaitForChild("Evento")).iniciar() -- evento "Espada na Areia" no coliseu
 require(pasta:WaitForChild("Classes")).iniciar() -- classes sorteadas no reroll (bônus de força e estamina, aura)
 -- painel de desenvolvedor (F7, só UserIds autorizados; o servidor valida tudo): usa os mesmos caminhos do treino

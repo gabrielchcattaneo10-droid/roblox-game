@@ -13,6 +13,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Loja = require(Shared:WaitForChild("Loja"))
 local Missoes = require(Shared:WaitForChild("Missoes"))
 local Evento = require(Shared:WaitForChild("Evento"))
+local Provas = require(Shared:WaitForChild("Competicoes"))
 local Musculos = require(Shared:WaitForChild("Musculos"))
 local MusculosConfig = require(Shared:WaitForChild("MusculosConfig"))
 
@@ -136,7 +137,7 @@ local function janela(nome: string, textoTitulo: string, imagem: string, cor: Co
 end
 
 -- ------------------------------------------------------------------ menu da esquerda e dinheiro
-local menu = novo("Frame", { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 16, 0.5, 0), Size = UDim2.fromOffset(230, 620), BackgroundTransparency = 1, Parent = raiz }, {
+local menu = novo("Frame", { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 16, 0.5, 0), Size = UDim2.fromOffset(230, 690), BackgroundTransparency = 1, Parent = raiz }, {
 	novo("UIListLayout", { Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder, VerticalAlignment = Enum.VerticalAlignment.Center }),
 })
 
@@ -807,6 +808,68 @@ end
 
 local botaoEvento, textoBotaoEvento = itemMenu(4, IMG.Evento, "Evento", COR.vinho, function()
 	abrir("Evento")
+end)
+
+-- ------------------------------------------------------------------ Olimpo: as competições e a Escadaria
+-- Cada cartão mostra a situação da prova e leva para ela. Quem confere tudo é o servidor (OlimpoAcao).
+local corpoOlimpo = janela("Olimpo", "PROVAS DO OLIMPO", IMG.Trofeu, COR.ouro, Vector2.new(780, 560))
+local acaoOlimpo = ReplicatedStorage:WaitForChild("OlimpoAcao") :: RemoteFunction
+local function pedirOlimpo(sistema: string, acao: string, id: string?)
+	fecharTodas()
+	local ok, certo, texto = pcall(function()
+		return acaoOlimpo:InvokeServer(sistema, acao, id)
+	end)
+	if ok and typeof(texto) == "string" then
+		aviso(texto, if certo then COR.verde else COR.vermelho)
+	end
+end
+type Cartao = { id: string, situacao: TextLabel }
+local cartoes: { Cartao } = {}
+local function cartaoProva(ordem: number, id: string, nome: string, resumo: string, cor: Color3, textoIr: string, aoEntrar: () -> (), aoIr: () -> ())
+	local q = novo("Frame", { Position = UDim2.fromOffset(0, (ordem - 1) * 116), Size = UDim2.new(1, 0, 0, 108), BackgroundColor3 = COR.fundoClaro, Parent = corpoOlimpo }, { canto(10) })
+	novo("Frame", { Position = UDim2.fromOffset(6, 12), Size = UDim2.new(0, 5, 1, -24), BackgroundColor3 = cor, BorderSizePixel = 0, Parent = q }, { canto(2) })
+	titulo({ Text = nome, Size = UDim2.new(1, -230, 0, 30), Position = UDim2.fromOffset(22, 8), TextXAlignment = Enum.TextXAlignment.Left, TextSize = 25, Parent = q })
+	rotulo({ Text = resumo, Size = UDim2.new(1, -230, 0, 40), Position = UDim2.fromOffset(22, 38), TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = true, TextColor3 = COR.apagado, TextSize = 16, Parent = q })
+	local situacao = rotulo({ Text = "", Size = UDim2.new(1, -230, 0, 22), Position = UDim2.fromOffset(22, 80), TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = COR.ouro, TextSize = 18, Parent = q })
+	botao({ Text = "PARTICIPAR", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 10), Size = UDim2.fromOffset(180, 46), TextSize = 21, Parent = q }, COR.verde, aoEntrar)
+	botao({ Text = textoIr, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 62), Size = UDim2.fromOffset(180, 36), TextSize = 17, Parent = q }, COR.bronze, aoIr)
+	table.insert(cartoes, { id = id, situacao = situacao })
+end
+cartaoProva(1, "Escadaria", "ESCADARIA DO OLIMPO", "Evento especial numa arena nas nuvens. O mesmo peso para todos: quem sobe mais alto?", COR.ouro, "Ir ao Portal", function()
+	pedirOlimpo("escadaria", "entrar")
+end, function()
+	pedirOlimpo("competicoes", "assistir", "Portal")
+end)
+for k, p in Provas.LISTA do
+	cartaoProva(k + 1, p.id, p.nome:upper(), p.resumo, COR.vinho, "Assistir", function()
+		pedirOlimpo("competicoes", "entrar", p.id)
+	end, function()
+		pedirOlimpo("competicoes", "assistir", p.id)
+	end)
+end
+itemMenu(4, IMG.Trofeu, "Olimpo", COR.ouro, function()
+	abrir("Olimpo")
+end)
+task.spawn(function()
+	while true do
+		task.wait(0.5)
+		if janelas.Olimpo.aberta then
+			local agora = Workspace:GetServerTimeNow()
+			local function resta(ate: any): string
+				local s = if typeof(ate) == "number" then math.max(0, math.ceil(ate - agora)) else 0
+				return string.format("%d:%02d", s // 60, s % 60)
+			end
+			for _, c in cartoes do
+				if c.id == "Escadaria" then
+					local fase, ate = Workspace:GetAttribute("EscadariaFase"), Workspace:GetAttribute("EscadariaAte")
+					c.situacao.Text = if fase == "inscricao" then `Aberta! Largada em {resta(ate)}` elseif fase == "fechado" then `Subida mundial em {resta(ate)}, ou abra a sua agora` else "Subida em andamento"
+				else
+					local ate = Workspace:GetAttribute("Inscricao_" .. c.id)
+					c.situacao.Text = if ate then `Inscrições abertas: começa em {resta(ate)}` elseif Workspace:GetAttribute("Prova_" .. c.id) then "Prova em andamento" else "Livre: seja o primeiro a se inscrever"
+				end
+			end
+		end
+	end
 end)
 
 -- ------------------------------------------------------------------ classes (src/client/ClassesTela.luau)

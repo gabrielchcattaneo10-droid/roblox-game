@@ -61,6 +61,13 @@ local Tempos: { [string]: Tempos } = {
 	LevantamentoTerra = tempos({ PEGAR = 1.0, SEGURAR = 0.4, TIRAR = 0.1, DESCER = 1.0, EMBAIXO = 0.3, SUBIR = 0.9 }),
 	RemadaCurvada = tempos({ PEGAR = 1.0, SEGURAR = 0.3, TIRAR = 1.8, DESCER = 0.5, EMBAIXO = 0.15, SUBIR = 0.7 }),
 	Arremesso = tempos({ PEGAR = 1.0, SEGURAR = 0.5, TIRAR = 0.1, DESCER = 6.5, EMBAIXO = 0, SUBIR = 0 }),
+	-- pedra de Atlas: PEGAR = ajusta os pés na frente da pedra; a repetição inteira fica no DESCER (as fases dela
+	-- estão em src/client/PedraAtlas.luau)
+	PedraAtlas = tempos({ PEGAR = 0.9, SEGURAR = 0, TIRAR = 0.1, DESCER = 4.2, EMBAIXO = 0, SUBIR = 0 }),
+	-- equipamentos mitológicos: o escudo é DESCER = empurra, EMBAIXO = sustenta, SUBIR = volta para o peito; a
+	-- coluna é uma repetição inteira no DESCER (chão, ombros, acima da cabeça, sustenta, chão)
+	EscudoAres = tempos({ PEGAR = 0.9, SEGURAR = 0.3, TIRAR = 0.9, DESCER = 0.7, EMBAIXO = 0.5, SUBIR = 0.7 }),
+	ColunaHercules = tempos({ PEGAR = 1.0, SEGURAR = 0.5, TIRAR = 0.1, DESCER = 6, EMBAIXO = 0, SUBIR = 0 }),
 	-- rack: como o agachamento, mas a barra fica na frente dos ombros; DESCER = empurra para cima da cabeça
 	DesenvolvimentoBarra = tempos({ PEGAR = 0.9, SEGURAR = 0.5, TIRAR = 2.4, DESCER = 0.7, EMBAIXO = 0.15, SUBIR = 0.8 }),
 	RemadaMaquina = tempos({ PEGAR = 0.7, SEGURAR = 0.2, TIRAR = 0.5, DESCER = 0.6, EMBAIXO = 0.15, SUBIR = 0.8 }),

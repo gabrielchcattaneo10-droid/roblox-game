@@ -128,6 +128,8 @@ local function estatua(pai: Instance, nome: string, titulo: string?, cf: CFrame,
 	escultura(m, nome, cf * CFrame.new(0, alto, 0), escala, cor)
 end
 
+Decoracao.estatua = estatua -- (o Complexo Olímpico usa as mesmas)
+
 ---------------------------------------------------------------------------------------------------------------
 -- FONTE redonda: borda de mármore, a água e uma taça no meio (ou o que a função "meio" puser lá)
 local function fonte(pai: Instance, centro: Vector3, raio: number, borda: number): Model
@@ -356,6 +358,14 @@ local function camara(pai: Instance)
 	end
 	for _, graus in { 79, 57.5 } do
 		escultura(m, "Anfora", lugar(graus, 32), 1.2)
+	end
+end
+
+Decoracao.canteiro = canteiro
+-- tochas em cima de mármore claro estouram o brilho: aqui o fogo ilumina menos
+function Decoracao.acalmarLuz(m: Instance)
+	for _, l in m:QueryDescendants("PointLight") do
+		(l :: PointLight).Brightness *= 0.45
 	end
 end
 

@@ -3,6 +3,7 @@
 -- esplanada) fica em Templo.luau, os móveis em Ambiente.luau e as estátuas, fontes e jardins em Decoracao.luau e as nuvens, a água e os brilhos em Atmosfera.luau; a
 -- posição de cada aparelho, em Academia.construir.
 
+local AssetService = game:GetService("AssetService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
@@ -28,6 +29,8 @@ export type Estacao = {
 	pe: Vector3?, -- máquinas em pé: onde ele fica
 	deitado: boolean?, -- de bruços no apoio (mesa flexora)
 	continuo: boolean?, -- esteira: conta sozinho enquanto ele corre (sem clique); o peso é a velocidade
+	prova: ((player: Player) -> ())?, -- aparelho de competição: recebe os cliques do atleta (src/server/Barra.luau)
+	kgProva: number?,
 	costas: boolean?, -- deitado de costas no apoio (tatame), com a cabeça para "olhar"
 }
 
@@ -1001,6 +1004,270 @@ local function placasPeito(nucleo: BasePart, kg: number)
 	end
 end
 
+-- PEDRA DE ATLAS: um chão de terra batida com borda de pedra e a rocha no meio. A "Barra" é a esfera (medida e
+-- contato); por cima dela vai a malha de rocha (tools/pedra/pedra.py) assim que carrega.
+local MALHA_PEDRA = "rbxassetid://97671226671935"
+local function tamanhoDaPedra(pedra: BasePart, kg: number, escala: number)
+	local chao = pedra:GetAttribute("Chao") :: Vector3
+	local raio = Pesos.raioPedra(kg) * escala
+	local cf = CFrame.new(chao + Vector3.yAxis * raio) * CFrame.Angles(0.4, 0.7, 0)
+	pedra.Size = Vector3.one * raio * 2
+	pedra.CFrame = cf
+	pedra:SetAttribute("Lugar", cf) -- a animação lê daqui (e devolve a pedra para cá)
+	-- mais pesada = rocha mais escura e densa
+	local cor = Color3.fromRGB(186, 176, 160):Lerp(Color3.fromRGB(112, 106, 104), math.clamp((raio / escala - Pesos.PEDRA_MINIMO) / (Pesos.PEDRA_MAXIMO - Pesos.PEDRA_MINIMO), 0, 1))
+	pedra.Color = cor
+	local malha = pedra:FindFirstChild("Rocha")
+	if malha and malha:IsA("BasePart") then
+		malha.Size = pedra.Size
+		malha.Color = cor
+	end
+end
+
+local function construirPedra(mapa: Model, nome: string, cx: number, cz: number): Estacao
+	local m = Instance.new("Model")
+	m.Name = nome
+	m.Parent = mapa
+	local topo = CHAO + 0.2
+	local base = parte({ Name = "Plataforma", Size = Vector3.new(8, 0.2, 8), CFrame = CFrame.new(cx, CHAO + 0.1, cz), Color = Color3.fromRGB(214, 180, 136), Material = Enum.Material.Ground }, m)
+	-- borda de blocos de pedra, um pouco desiguais
+	local sorteio = Random.new(11)
+	for lado = 0, 3 do
+		for i = -2, 2 do
+			local cf = CFrame.new(cx, CHAO, cz) * CFrame.Angles(0, lado * math.pi / 2, 0) * CFrame.new(i * 1.68, 0.17 + sorteio:NextNumber(0, 0.05), 4.05)
+			enfeite({ Name = "Borda", Size = Vector3.new(1.6, 0.36, sorteio:NextNumber(0.5, 0.62)), CFrame = cf * CFrame.Angles(0, sorteio:NextNumber(-0.03, 0.03), 0), Color = Color3.fromRGB(176, 168, 152), Material = Enum.Material.Limestone }, m)
+		end
+	end
+	local chao = Vector3.new(cx, topo, cz - 0.9)
+	local pedra = parte({ Name = "Barra", Shape = Enum.PartType.Ball, Size = Vector3.one * 1.8, Position = chao, Material = Enum.Material.Rock, CanCollide = false }, m)
+	pedra:SetAttribute("Chao", chao)
+	task.spawn(function()
+		local ok, malha = pcall(function()
+			return AssetService:CreateMeshPartAsync(MALHA_PEDRA)
+		end)
+		if not ok then
+			warn(`[Academia] a malha da pedra não carregou, fica a esfera: {malha}`)
+			return
+		end
+		malha.Name = "Rocha"
+		malha.Anchored, malha.CanCollide, malha.CanQuery, malha.Massless = false, false, false, true
+		malha.Material = Enum.Material.Rock
+		malha.Size, malha.Color, malha.CFrame = pedra.Size, pedra.Color, pedra.CFrame
+		local solda = Instance.new("Weld")
+		solda.Part0, solda.Part1 = pedra, malha
+		solda.Parent = malha
+		malha.Parent = pedra
+		pedra.Transparency = 1
+	end)
+	local poste = enfeite({ Name = "PostePlaca", Size = Vector3.new(0.2, 2.6, 0.2), CFrame = CFrame.new(cx - 3.2, topo + 1.3, cz + 3.4), Color = CORES.metal, Material = Enum.Material.Metal }, m)
+	local placa = enfeite({ Name = "Placa", Size = Vector3.new(2.6, 0.7, 0.08), CFrame = CFrame.new(cx - 3.2, poste.Position.Y + 1.6, cz + 3.4), Color = CORES.ouro, Material = Enum.Material.Metal }, m)
+	Pecas.texto(placa, Enum.NormalId.Back, "Pedra de Atlas", Color3.fromRGB(60, 35, 20))
+	luminaria(m, Vector3.new(cx, CHAO + 11, cz))
+	return {
+		exercicio = "PedraAtlas",
+		prompt = criarPrompt(m, Vector3.new(cx, CHAO + 3, cz + 1), "Pedra de Atlas"),
+		barra = pedra,
+		apoio = base,
+		rack = CFrame.new(chao),
+		pe = chao + Vector3.new(0, 0, 1.2), -- a animação acerta o passo pelo tamanho da pedra e do corpo
+		olhar = Vector3.new(0, 0, -1),
+	}
+end
+
+-- placa com o nome num poste de bronze, no canto de trás
+local function placaDe(m: Model, cx: number, cz: number, nome: string)
+	local poste = enfeite({ Name = "PostePlaca", Size = Vector3.new(0.2, 2.6, 0.2), CFrame = CFrame.new(cx, CHAO + 1.5, cz), Color = CORES.metal, Material = Enum.Material.Metal }, m)
+	local placa = enfeite({ Name = "Placa", Size = Vector3.new(3, 0.7, 0.08), CFrame = CFrame.new(cx, poste.Position.Y + 1.6, cz), Color = CORES.ouro, Material = Enum.Material.Metal }, m)
+	Pecas.texto(placa, Enum.NormalId.Back, nome, Color3.fromRGB(60, 35, 20))
+end
+
+-- piso de pedra com filete de ouro, onde ficam os equipamentos mitológicos
+local function pisoMitico(m: Model, cx: number, cz: number, largura: number, fundo: number): Part
+	enfeite({ Name = "Filete", Size = Vector3.new(largura + 0.5, 0.16, fundo + 0.5), CFrame = CFrame.new(cx, CHAO + 0.08, cz), Color = CORES.ouro, Material = Enum.Material.Metal }, m)
+	return parte({ Name = "Plataforma", Size = Vector3.new(largura, 0.2, fundo), CFrame = CFrame.new(cx, CHAO + 0.1, cz), Color = Color3.fromRGB(96, 88, 84), Material = Enum.Material.Slate }, m)
+end
+
+-- ESCUDO DE ARES: a "Barra" é a barra de bronze atrás do escudo (onde as mãos seguram); o escudo inteiro é preso
+-- nela e aumenta com o peso. Parado, fica em pé num pedestal de pedra.
+local PEDESTAL_ESCUDO = 1
+local function tamanhoDoEscudo(barra: BasePart, kg: number, escala: number)
+	for _, filho in barra:GetChildren() do
+		if filho.Name == "Escudo" then
+			filho:Destroy()
+		end
+	end
+	local r = Pesos.raioEscudo(kg) * escala
+	local pe = barra:GetAttribute("Pe") :: Vector3
+	local cf = CFrame.new(pe + Vector3.new(0, r, 0))
+	barra.CFrame = cf
+	barra:SetAttribute("Lugar", cf) -- a animação lê daqui
+	local vinho, bronze, escuro = Color3.fromRGB(120, 24, 28), Color3.fromRGB(176, 116, 58), Color3.fromRGB(88, 56, 32)
+	local deitado = CFrame.Angles(0, math.pi / 2, 0) -- cilindro com o eixo no Z (de frente)
+	local function disco(raio: number, grossura: number, z: number, cor: Color3, material: Enum.Material)
+		presa(barra, { Name = "Escudo", Shape = Enum.PartType.Cylinder, Size = Vector3.new(grossura, raio * 2, raio * 2), Color = cor, Material = material }, CFrame.new(0, 0, z) * deitado)
+	end
+	disco(r, 0.16, -0.5, escuro, Enum.Material.Metal)
+	disco(r * 0.97, 0.2, -0.56, bronze, Enum.Material.Metal)
+	disco(r * 0.84, 0.2, -0.61, vinho, Enum.Material.SmoothPlastic)
+	disco(r * 0.5, 0.2, -0.66, bronze, Enum.Material.Metal)
+	disco(r * 0.42, 0.2, -0.7, escuro, Enum.Material.Metal)
+	presa(barra, { Name = "Escudo", Shape = Enum.PartType.Ball, Size = Vector3.one * r * 0.42, Color = CORES.ouro, Material = Enum.Material.Metal }, CFrame.new(0, 0, -0.76))
+	-- raios de lança em volta do centro e cravos na borda
+	for k = 0, 7 do
+		local giro = CFrame.Angles(0, 0, k * math.pi / 4)
+		presa(barra, { Name = "Escudo", Size = Vector3.new(0.12 * r, r * 0.34, 0.1), Color = CORES.ouro, Material = Enum.Material.Metal }, CFrame.new(0, 0, -0.7) * giro * CFrame.new(0, r * 0.65, 0))
+		presa(barra, { Name = "Escudo", Size = Vector3.new(0.17 * r, 0.17 * r, 0.1), Color = CORES.ouro, Material = Enum.Material.Metal }, CFrame.new(0, 0, -0.7) * giro * CFrame.new(0, r * 0.76, 0) * CFrame.Angles(0, 0, math.pi / 4))
+	end
+	for k = 0, 15 do
+		presa(barra, { Name = "Escudo", Shape = Enum.PartType.Ball, Size = Vector3.one * 0.12 * r, Color = CORES.ouro, Material = Enum.Material.Metal }, CFrame.new(0, 0, -0.64) * CFrame.Angles(0, 0, (k + 0.5) * math.pi / 8) * CFrame.new(0, r * 0.905, 0))
+	end
+	-- os braços de ferro que prendem a barra no escudo (por fora das mãos e no meio)
+	for _, x in { -1, 0, 1 } do
+		presa(barra, { Name = "Escudo", Size = Vector3.new(0.14, 0.16, 0.5), Color = escuro, Material = Enum.Material.Metal }, CFrame.new(x * (barra.Size.X / 2 - 0.08), 0, -0.24))
+	end
+end
+
+local function construirEscudo(mapa: Model, nome: string, cx: number, cz: number): Estacao
+	local m = Instance.new("Model")
+	m.Name = nome
+	m.Parent = mapa
+	local topo = CHAO + 0.2
+	local base = pisoMitico(m, cx, cz, 8, 8)
+	local zEscudo = cz - 1.6
+	local pedra = Color3.fromRGB(196, 184, 162)
+	parte({ Name = "Pedestal", Size = Vector3.new(2.6, PEDESTAL_ESCUDO, 1.1), CFrame = CFrame.new(cx, topo + PEDESTAL_ESCUDO / 2, zEscudo - 0.55), Color = pedra, Material = Enum.Material.Limestone }, m)
+	for _, s in { -1, 1 } do -- os calços que não deixam ele rolar
+		enfeite({ Name = "Calco", Size = Vector3.new(0.5, 0.5, 1), CFrame = CFrame.new(cx + s * 1.05, topo + PEDESTAL_ESCUDO + 0.12, zEscudo - 0.55) * CFrame.Angles(0, 0, s * 0.6), Color = pedra, Material = Enum.Material.Limestone }, m)
+	end
+	-- duas lanças cruzadas atrás, a marca do deus da guerra
+	for _, s in { -1, 1 } do
+		local lanca = CFrame.new(cx, topo + 3.2, cz - 3.6) * CFrame.Angles(0, 0, s * math.rad(28))
+		enfeite({ Name = "Lanca", Shape = Enum.PartType.Cylinder, Size = Vector3.new(7, 0.16, 0.16), CFrame = lanca * Pecas.VERTICAL, Color = CORES.madeiraEscura, Material = Enum.Material.Wood }, m)
+		enfeite({ Name = "Ponta", Size = Vector3.new(0.34, 0.34, 0.08), CFrame = lanca * CFrame.new(0, 3.6, 0) * CFrame.Angles(0, 0, math.pi / 4), Color = CORES.cromado, Material = Enum.Material.Metal }, m)
+	end
+	local barra = parte({ Name = "Barra", Shape = Enum.PartType.Cylinder, Size = Vector3.new(3.4, 0.24, 0.24), CFrame = CFrame.new(cx, topo + 3, zEscudo), Color = CORES.metal, Material = Enum.Material.Metal, CanCollide = false }, m)
+	barra:SetAttribute("Pe", Vector3.new(cx, topo + PEDESTAL_ESCUDO, zEscudo))
+	placaDe(m, cx - 3.3, cz + 3.3, "Escudo de Ares")
+	luminaria(m, Vector3.new(cx, CHAO + 11, cz))
+	return {
+		exercicio = "EscudoAres",
+		prompt = criarPrompt(m, Vector3.new(cx, CHAO + 3, cz + 1), "Escudo de Ares"),
+		barra = barra,
+		apoio = base,
+		rack = barra.CFrame,
+		pe = Vector3.new(cx, topo, zEscudo + 1.35),
+		olhar = Vector3.new(0, 0, -1),
+	}
+end
+
+-- COLUNA DE HÉRCULES: uma coluna dórica deitada; no meio, o eixo de bronze onde as mãos seguram. Os tambores de
+-- cada lado ficam mais compridos com o peso (o raio não muda: ela descansa sempre na mesma altura).
+local RAIO_COLUNA, INICIO_COLUNA = 0.95, 2.15
+local function tamboresDaColuna(barra: BasePart, kg: number)
+	for _, filho in barra:GetChildren() do
+		if filho.Name == "Tambor" then
+			filho:Destroy()
+		end
+	end
+	local c = Pesos.tamborColuna(kg)
+	barra.Size = Vector3.new((INICIO_COLUNA + c) * 2 - 0.3, barra.Size.Y, barra.Size.Z)
+	local marmore, sombra = Color3.fromRGB(236, 226, 206), Color3.fromRGB(196, 184, 162)
+	for _, lado in { -1, 1 } do
+		local function cil(x: number, comprimento: number, raio: number, cor: Color3, material: Enum.Material)
+			presa(barra, { Name = "Tambor", Shape = Enum.PartType.Cylinder, Size = Vector3.new(comprimento, raio * 2, raio * 2), Color = cor, Material = material }, CFrame.new(lado * x, 0, 0))
+		end
+		cil(INICIO_COLUNA + 0.09, 0.18, RAIO_COLUNA * 0.98, CORES.ouro, Enum.Material.Metal)
+		cil(INICIO_COLUNA + 0.18 + (c - 0.5) / 2, c - 0.5, RAIO_COLUNA * 0.86, marmore, Enum.Material.Marble)
+		-- caneluras: réguas em volta do fuste
+		for k = 0, 11 do
+			presa(barra, { Name = "Tambor", Size = Vector3.new(c - 0.52, 0.14, 0.2), Color = sombra, Material = Enum.Material.Marble, CastShadow = false },
+				CFrame.new(lado * (INICIO_COLUNA + 0.18 + (c - 0.5) / 2), 0, 0) * CFrame.Angles(k * math.pi / 6, 0, 0) * CFrame.new(0, RAIO_COLUNA * 0.84, 0))
+		end
+		-- capitel de um lado, base do outro
+		cil(INICIO_COLUNA + c - 0.22, 0.2, RAIO_COLUNA * 0.94, marmore, Enum.Material.Marble)
+		presa(barra, { Name = "Tambor", Size = Vector3.new(0.24, RAIO_COLUNA * 1.42, RAIO_COLUNA * 1.42), Color = marmore, Material = Enum.Material.Marble }, CFrame.new(lado * (INICIO_COLUNA + c - 0.02), 0, 0) * CFrame.Angles(math.pi / 4, 0, 0))
+	end
+end
+
+local function construirColuna(mapa: Model, nome: string, cx: number, cz: number): Estacao
+	local m = Instance.new("Model")
+	m.Name = nome
+	m.Parent = mapa
+	local topo = CHAO + 0.2
+	local base = pisoMitico(m, cx, cz, 12, 8)
+	local zBarra = cz - 0.4
+	for _, s in { -1, 1 } do -- berço de areia onde os tambores batem
+		enfeite({ Name = "Berco", Size = Vector3.new(3.7, 0.05, 2.6), CFrame = CFrame.new(cx + s * 3.9, topo + 0.02, zBarra), Color = Color3.fromRGB(206, 172, 120), Material = Enum.Material.Sand }, m)
+	end
+	for _, s in { -1, 1 } do -- as colunas partidas de onde ela veio
+		for k, h in { 2.6, 1.5 } do
+			enfeite({ Name = "Ruina", Shape = Enum.PartType.Cylinder, Size = Vector3.new(h, 1.5, 1.5), CFrame = CFrame.new(cx + s * (3.4 + k * 1), topo + h / 2, cz - 3.2 + k * 0.2) * CFrame.Angles(0, 0, s * 0.03) * Pecas.VERTICAL, Color = Color3.fromRGB(226, 214, 192), Material = Enum.Material.Marble, CanCollide = true }, m)
+		end
+	end
+	local barra = parte({ Name = "Barra", Shape = Enum.PartType.Cylinder, Size = Vector3.new(7, 0.28, 0.28), CFrame = CFrame.new(cx, topo + RAIO_COLUNA, zBarra), Color = CORES.metal, Material = Enum.Material.Metal, CanCollide = false }, m)
+	barra:SetAttribute("Coluna", true)
+	placaDe(m, cx - 5.2, cz + 3.3, "Coluna de Hércules")
+	luminaria(m, Vector3.new(cx, CHAO + 11, cz))
+	return {
+		exercicio = "ColunaHercules",
+		prompt = criarPrompt(m, Vector3.new(cx, CHAO + 3, cz + 1), "Coluna de Hércules"),
+		barra = barra,
+		apoio = base,
+		rack = barra.CFrame,
+		pe = Vector3.new(cx, topo, zBarra + 0.35),
+		olhar = Vector3.new(0, 0, -1),
+	}
+end
+
+-- Aparelho de competição: igual ao do salão, montado só para a prova (quem monta também apaga: o modelo é
+-- estacao.prompt.Parent.Parent). "sobe" = altura do piso em relação ao do templo.
+function Academia.montarProva(exercicio: string, nome: string, cx: number, cz: number, sobe: number?): Estacao
+	local mapa = Workspace:FindFirstChild("Academia") :: Model
+	local e: Estacao
+	if exercicio == "Supino" then
+		e = construirSupino(mapa, nome, cx, cz)
+	elseif exercicio == "Agachamento" then
+		e = construirAgachamento(mapa, nome, cx, cz)
+	elseif exercicio == "PedraAtlas" then
+		e = construirPedra(mapa, nome, cx, cz)
+	elseif exercicio == "EscudoAres" then
+		e = construirEscudo(mapa, nome, cx, cz)
+	elseif exercicio == "ColunaHercules" then
+		e = construirColuna(mapa, nome, cx, cz)
+	else
+		e = construirPlataforma(mapa, nome, exercicio, exercicio, cx, cz)
+	end
+	e.prompt.Enabled = false
+	local dy = Vector3.new(0, sobe or 0, 0)
+	if dy.Y ~= 0 then
+		local m = mapa:FindFirstChild(nome) :: Model
+		for _, p in m:GetDescendants() do
+			if p:IsA("BasePart") and p.Anchored then
+				p.CFrame += dy
+			end
+		end
+		for _, atributo in { "Pe", "Chao" } do
+			local v = e.barra:GetAttribute(atributo)
+			if typeof(v) == "Vector3" then
+				e.barra:SetAttribute(atributo, v + dy)
+			elseif typeof(v) == "number" then
+				e.barra:SetAttribute(atributo, v + dy.Y)
+			end
+		end
+		local lugar = e.barra:GetAttribute("Lugar")
+		if typeof(lugar) == "CFrame" then
+			e.barra:SetAttribute("Lugar", lugar + dy)
+		end
+		if e.rack then
+			e.rack += dy
+		end
+		if e.pe then
+			e.pe += dy
+		end
+	end
+	return e
+end
+
 function Academia.construir(): { Estacao }
 	local antigo = Workspace:FindFirstChild("Academia")
 	if antigo then
@@ -1042,10 +1309,14 @@ function Academia.construir(): { Estacao }
 		-- PÁTIO: levantamento terra, arremesso e os tatames do abdominal, ao ar livre
 		construirPlataforma(mapa, "LevantamentoTerra", "LevantamentoTerra", "Levantamento terra", -110, -38),
 		construirPlataforma(mapa, "LevantamentoTerra2", "LevantamentoTerra", "Levantamento terra", -124, -38),
+		construirPedra(mapa, "PedraAtlas", -134.6, -38),
 		construirPlataforma(mapa, "Arremesso", "Arremesso", "Arremesso", -110, 38),
 		construirPlataforma(mapa, "Arremesso2", "Arremesso", "Arremesso", -124, 38),
 		construirTatame(mapa, "AbdominalSolo", -182, -38),
 		construirTatame(mapa, "AbdominalSolo2", -192, -38),
+		-- os equipamentos mitológicos (a Pedra de Atlas fica do outro lado do pátio)
+		construirColuna(mapa, "ColunaHercules", -176, 36),
+		construirEscudo(mapa, "EscudoAres", -192, 36),
 		-- ALA LESTE, parte sul: remadas
 		construirPlataforma(mapa, "RemadaCurvada", "RemadaCurvada", "Remada curvada", 47, 36),
 		construirPlataforma(mapa, "RemadaCurvada2", "RemadaCurvada", "Remada curvada", 63, 36),
@@ -1105,7 +1376,7 @@ end
 
 -- Mostra o peso no aparelho: anilhas na barra (a lista de um lado, ou montada para chegar em "kg"), o tamanho dos
 -- halteres ou o pino na pilha. Sem "kg", volta para o peso de quando ninguém está usando.
-function Academia.mostrarPeso(estacao: Estacao, kg: number?, lista: { number }?)
+function Academia.mostrarPeso(estacao: Estacao, kg: number?, lista: { number }?, escala: number?)
 	local config = Pesos.EXERCICIOS[estacao.exercicio]
 	local m = estacao.barra.Parent
 	if not config or not m or estacao.kgFixo or estacao.continuo then
@@ -1114,7 +1385,13 @@ function Academia.mostrarPeso(estacao: Estacao, kg: number?, lista: { number }?)
 	local total = kg or config.padrao
 	local pilha = m:FindFirstChild("Pilha")
 	local pesoBarra = estacao.barra:GetAttribute("PesoBarra")
-	if estacao.barra:GetAttribute("PlacasPeito") then
+	if estacao.barra:GetAttribute("Chao") then
+		tamanhoDaPedra(estacao.barra, total, escala or 1) -- a pedra acompanha o tamanho de quem levanta
+	elseif estacao.barra:GetAttribute("Pe") then
+		tamanhoDoEscudo(estacao.barra, total, escala or 1)
+	elseif estacao.barra:GetAttribute("Coluna") then
+		tamboresDaColuna(estacao.barra, total)
+	elseif estacao.barra:GetAttribute("PlacasPeito") then
 		placasPeito(estacao.barra, total)
 	elseif typeof(pesoBarra) == "number" then
 		anilhas(estacao.barra, lista or Pesos.montar((total - pesoBarra) / 2))

@@ -21,6 +21,7 @@ local Dados = require(script.Parent:WaitForChild("Dados"))
 local Economia = require(script.Parent:WaitForChild("Economia"))
 local Ranking = require(script.Parent:WaitForChild("Ranking"))
 local Pecas = require(script.Parent:WaitForChild("Pecas"))
+local Recordes = require(script.Parent:WaitForChild("Recordes"))
 
 local Evento = {}
 
@@ -275,6 +276,10 @@ local function premiar()
 			end
 			if k == 1 then
 				Economia.contarDiaria(item.player, "vencerEvento")
+				if #lista >= 2 then -- vitória no Coliseu só conta com adversário
+					Recordes.somar(item.player, "Coliseu", 1)
+					Recordes.contar(item.player, "vitoriaColiseu")
+				end
 			end
 		end
 		table.insert(podio, { nome = item.player.DisplayName, pontos = item.p.pontos, premio = premio, id = item.player.UserId })
@@ -375,6 +380,10 @@ local function entrar(player: Player)
 	local humanoid = personagem and personagem:FindFirstChildOfClass("Humanoid")
 	local raiz = raizDe(player)
 	if not personagem or not humanoid or humanoid.Health <= 0 or not raiz then
+		return
+	end
+	if player:GetAttribute("Competindo") then
+		Economia.notificar(player, "Termine a prova primeiro", Color3.fromRGB(255, 120, 90))
 		return
 	end
 	if personagem:GetAttribute("Exercicio") or personagem:GetAttribute("Aparelho") or raiz.Anchored then

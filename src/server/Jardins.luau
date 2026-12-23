@@ -326,7 +326,7 @@ local function viaSacra(pai: Instance, rng: Random)
 	local m = modelo(pai, "FloresDaVia")
 	for _, lado in LADOS do
 		for z = 376, 416, 20 do
-			macico(m, Vector3.new(lado * 29, GRAMA_BAIXA, z), 3, 5, if (z // 20) % 2 == 0 then "lilas" else "branco", rng)
+			macico(m, Vector3.new(lado * 29, GRAMA_BAIXA, if lado > 0 and z == 396 then 406 else z), 3, 5, if (z // 20) % 2 == 0 then "lilas" else "branco", rng)
 		end
 		-- na chegada (perto do arco), palmeiras pequenas e flores
 		Templo.palmeira(m, Vector3.new(lado * 32, GRAMA_BAIXA, 352), 16, lado)
@@ -358,6 +358,9 @@ local function beiradas(pai: Instance, rng: Random)
 	local m = modelo(pai, "Beiradas")
 	for _, lado in LADOS do
 		for _, z in { -160, -120, 60, 128, 222, 300, 372 } do
+			if lado > 0 and z >= 300 then
+				continue -- (ali é o Complexo Olímpico)
+			end
 			local y = if z > 176 then GRAMA_BAIXA else GRAMA_ALTA
 			rochedo(m, Vector3.new(lado * rng:NextNumber(229, 234), y - 1, z + rng:NextNumber(-8, 8)), rng:NextNumber(5, 8), Vector3.new(-lado, 0, 0), rng)
 		end

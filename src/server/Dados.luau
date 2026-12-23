@@ -7,6 +7,7 @@ local DataStoreService = game:GetService("DataStoreService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
 
 local Musculos = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Musculos"))
 local Loja = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Loja"))
@@ -27,6 +28,13 @@ export type Perfil = {
 	classe: string?, -- id da classe (src/shared/Classes.luau); nil = ainda não rolou
 	rerolls: number,
 	recibos: { string }, -- últimas compras com Robux já entregues (não entregar duas vezes)
+	recordes: { [string]: number }, -- melhor marca de cada categoria (src/shared/Recordes.luau)
+	contadores: { [string]: number }, -- quantas vezes fez cada coisa (desafios das bênçãos, conquistas)
+	bencaos: { [string]: number }, -- nível de cada bênção conquistada (src/shared/Bencaos.luau)
+	bencao: string?, -- a bênção em uso
+	guilda: string?, -- id da guilda (src/server/Guildas.luau)
+	visuais: { [string]: boolean }, -- peças de personalização desbloqueadas (src/shared/Visuais.luau)
+	visual: { [string]: string }, -- peça usada em cada lugar do corpo
 }
 
 local VERSAO = 3
@@ -73,7 +81,8 @@ local function perfilPadrao(): Perfil
 	for _, musculo in Musculos.LISTA do
 		xp[musculo] = 0
 	end
-	return { versao = VERSAO, xp = xp, dinheiro = 0, itens = {}, equipados = {}, ocultos = {}, niveis = {}, diarias = { dia = -1, feitas = {} }, folego = 0, rerolls = Classes.REROLLS_INICIAIS, recibos = {} }
+	return { versao = VERSAO, xp = xp, dinheiro = 0, itens = {}, equipados = {}, ocultos = {}, niveis = {}, diarias = { dia = -1, feitas = {} }, folego = 0, rerolls = Classes.REROLLS_INICIAIS, recibos = {},
+		recordes = {}, contadores = {}, bencaos = {}, visuais = {}, visual = {} }
 end
 
 -- Converte o que veio do DataStore em um perfil válido (e migra versões antigas).
@@ -121,6 +130,35 @@ local function sanear(dado: any): Perfil
 		for _, id in dado.recibos do
 			if type(id) == "string" then
 				table.insert(perfil.recibos, id)
+			end
+		end
+	end
+	for _, campo in { "recordes", "contadores", "bencaos" } do
+		if type(dado[campo]) == "table" then
+			for id, valor in dado[campo] do
+				if type(id) == "string" and valido(valor) then
+					(perfil :: any)[campo][id] = valor
+				end
+			end
+		end
+	end
+	if type(dado.bencao) == "string" and perfil.bencaos[dado.bencao] then
+		perfil.bencao = dado.bencao
+	end
+	if type(dado.guilda) == "string" then
+		perfil.guilda = dado.guilda
+	end
+	if type(dado.visuais) == "table" then
+		for id, tem in dado.visuais do
+			if type(id) == "string" and tem == true then
+				perfil.visuais[id] = true
+			end
+		end
+	end
+	if type(dado.visual) == "table" then
+		for lugar, id in dado.visual do
+			if type(lugar) == "string" and type(id) == "string" and perfil.visuais[id] then
+				perfil.visual[lugar] = id
 			end
 		end
 	end
@@ -213,6 +251,10 @@ local function salvar(player: Player, liberarTrava: boolean): boolean
 	if not ds or not perfil or not podeSalvar[player] then
 		return false
 	end
+	-- só no Studio: Workspace.SemSalvar = true testa competições e desafios sem mexer no progresso salvo
+	if RunService:IsStudio() and Workspace:GetAttribute("SemSalvar") then
+		return true
+	end
 	local copia = {
 		versao = VERSAO,
 		xp = table.clone(perfil.xp),
@@ -226,6 +268,13 @@ local function salvar(player: Player, liberarTrava: boolean): boolean
 		classe = perfil.classe,
 		rerolls = perfil.rerolls,
 		recibos = table.clone(perfil.recibos),
+		recordes = table.clone(perfil.recordes),
+		contadores = table.clone(perfil.contadores),
+		bencaos = table.clone(perfil.bencaos),
+		bencao = perfil.bencao,
+		guilda = perfil.guilda,
+		visuais = table.clone(perfil.visuais),
+		visual = table.clone(perfil.visual),
 		trava = if liberarTrava then nil else { servidor = game.JobId, tempo = os.time() },
 	}
 	local dono = true

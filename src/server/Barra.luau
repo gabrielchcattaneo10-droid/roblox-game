@@ -46,6 +46,7 @@ type Uso = {
 	promptLigado: boolean, -- como o prompt do aparelho estava (fica desligado enquanto ele treina)
 	kg: number?, -- peso escolhido (src/shared/Pesos.luau)
 	lento: number, -- quanto a repetição demora mais com esse peso (1 = normal)
+	lentoRep: number, -- o "lento" da repetição em andamento (trocar o peso no meio só vale para a próxima)
 	mudouPeso: number,
 }
 local usos: { [BasePart]: Uso } = {} -- por apoio (banco ou plataforma)
@@ -111,6 +112,19 @@ local function aplicarPeso(uso: Uso, kg: number?, lista: { number }?)
 		personagem:SetAttribute("Dificuldade", fixo / forca)
 		return
 	end
+	if uso.estacao.prova then
+		-- prova (src/server/Competicoes.luau): o peso é o da tentativa; não mexe no que ele usa no treino
+		local pesoDaBarra = uso.estacao.barra:GetAttribute("PesoBarra")
+		local kgProva = math.max(uso.estacao.kgProva or config.minimo, config.minimo)
+		local pronta = if typeof(pesoDaBarra) == "number" then Pesos.montar(math.max(0, (kgProva - pesoDaBarra) / 2)) else nil
+		uso.kg = kgProva
+		uso.lento = (Pesos.dificuldade(kgProva / forca))
+		Academia.mostrarPeso(uso.estacao, kgProva, pronta, personagem:GetScale())
+		personagem:SetAttribute("EmProva", true)
+		personagem:SetAttribute("Peso", kgProva)
+		personagem:SetAttribute("Dificuldade", kgProva / forca)
+		return
+	end
 	local maximo = Pesos.maximo(exercicio, forca)
 	local minhas = escolhas[uso.player] or {}
 	escolhas[uso.player] = minhas
@@ -135,7 +149,7 @@ local function aplicarPeso(uso: Uso, kg: number?, lista: { number }?)
 		minhas[exercicio] = novo
 		if novo ~= uso.kg then
 			uso.kg = novo
-			Academia.mostrarPeso(uso.estacao, novo)
+			Academia.mostrarPeso(uso.estacao, novo, nil, personagem:GetScale())
 		end
 	end
 	uso.lento = (Pesos.dificuldade(novo / forca))
@@ -186,6 +200,7 @@ local function sair(apoio: BasePart)
 		personagem:SetAttribute("Anilhas", nil)
 		personagem:SetAttribute("Dificuldade", nil)
 		personagem:SetAttribute("Aparelho", nil)
+		personagem:SetAttribute("EmProva", nil)
 	end
 end
 
@@ -279,6 +294,7 @@ local function entrar(player: Player, estacao: any): boolean
 		promptLigado = estacao.prompt.Enabled,
 		kg = nil,
 		lento = 1,
+		lentoRep = 1,
 		mudouPeso = 0,
 	}
 	apoioDe[player] = apoio
@@ -315,12 +331,13 @@ function Barra.usar(player: Player, estacao: any): boolean
 		uso.ultima = agora
 		-- ainda pegando / tirando a barra do suporte, ou no meio da repetição anterior: não conta (na esteira
 		-- quem marca o ritmo é o laço lá embaixo, pela velocidade)
-		local meio = not estacao.continuo and agora - uso.ultimaRep < tempos.REPETICAO * uso.lento - 0.15
+		local meio = not estacao.continuo and agora - uso.ultimaRep < tempos.REPETICAO * uso.lentoRep - 0.15
 		if agora - uso.entrouEm < tempos.PRONTO - 0.15 or meio then
 			return false
 		end
 		uso.ultimaRep = agora
 		aplicarPeso(uso, uso.kg) -- a força cresce com o treino: o mesmo peso vai ficando mais fácil
+		uso.lentoRep = uso.lento
 		return true
 	end
 	local personagem = player.Character
@@ -331,8 +348,48 @@ function Barra.usar(player: Player, estacao: any): boolean
 	if apoioDe[player] then
 		return false -- já está em outro aparelho
 	end
+	if player:GetAttribute("Competindo") then
+		Barra.avisar(player, "Termine a prova primeiro")
+		return false
+	end
 	entrar(player, estacao)
 	return false -- a primeira vez só se posiciona, segura e tira a barra
+end
+
+-- PROVAS: quem manda é a competição (entra, muda o peso, faz ou falha a repetição). "estacao.prova" recebe cada
+-- clique do atleta. Sem ganho de força nem gasto de estamina: a prova só mede.
+function Barra.entrarProva(player: Player, estacao: any, kg: number): boolean
+	local antes = apoioDe[player]
+	if antes then
+		sair(antes)
+	end
+	estacao.kgProva = kg
+	return entrar(player, estacao)
+end
+function Barra.pesoProva(player: Player, kg: number)
+	local apoio = apoioDe[player]
+	local uso = apoio and usos[apoio]
+	if uso and uso.estacao.prova then
+		uso.estacao.kgProva = kg
+		aplicarPeso(uso)
+	end
+end
+-- começa a repetição se já dá (terminou a anterior); devolve quanto ela dura
+function Barra.repProva(player: Player): number?
+	local apoio = apoioDe[player]
+	local uso = apoio and usos[apoio]
+	if not uso or not uso.estacao.prova or not Barra.usar(player, uso.estacao) then
+		return nil
+	end
+	player:SetAttribute("UltimaRep", `{uso.estacao.exercicio}:{os.clock()}`)
+	return TemposBarra[uso.estacao.exercicio].REPETICAO * uso.lentoRep
+end
+function Barra.falhaProva(player: Player)
+	local apoio = apoioDe[player]
+	local uso = apoio and usos[apoio]
+	if uso then
+		player:SetAttribute("Falhou", `{uso.estacao.exercicio}:{os.clock()}`)
+	end
 end
 
 function Barra.livre(apoio: BasePart): boolean
@@ -360,7 +417,7 @@ end
 
 evento.OnServerEvent:Connect(function(player: Player)
 	local apoio = apoioDe[player]
-	if apoio then
+	if apoio and not usos[apoio].estacao.prova then
 		sair(apoio)
 	end
 end)
@@ -369,7 +426,7 @@ eventoPeso.OnServerEvent:Connect(function(player: Player, direcao: unknown)
 	local apoio = apoioDe[player]
 	local uso = apoio and usos[apoio]
 	local config = uso and Pesos.EXERCICIOS[uso.estacao.exercicio]
-	if not uso or not config or (direcao ~= 1 and direcao ~= -1) or os.clock() - uso.mudouPeso < 0.1 then
+	if not uso or uso.estacao.prova or not config or (direcao ~= 1 and direcao ~= -1) or os.clock() - uso.mudouPeso < 0.1 then
 		return
 	end
 	uso.mudouPeso = os.clock()
@@ -379,7 +436,7 @@ end)
 eventoAnilhas.OnServerEvent:Connect(function(player: Player, acao: unknown, kg: unknown)
 	local apoio = apoioDe[player]
 	local uso = apoio and usos[apoio]
-	if not uso or os.clock() - uso.mudouPeso < 0.08 then
+	if not uso or uso.estacao.prova or os.clock() - uso.mudouPeso < 0.08 then
 		return
 	end
 	local exercicio = uso.estacao.exercicio
@@ -414,7 +471,9 @@ end)
 eventoRep.OnServerEvent:Connect(function(player: Player)
 	local apoio = apoioDe[player]
 	local uso = apoio and usos[apoio]
-	if uso and Barra.aoRepetir and not uso.estacao.continuo then -- na esteira o clique não faz nada
+	if uso and uso.estacao.prova then
+		uso.estacao.prova(player)
+	elseif uso and Barra.aoRepetir and not uso.estacao.continuo then -- na esteira o clique não faz nada
 		Barra.aoRepetir(player, uso.estacao)
 	end
 end)
@@ -450,7 +509,7 @@ task.spawn(function()
 	while true do
 		task.wait(2)
 		for apoio, uso in usos do
-			if os.clock() - uso.ultima > TEMPO_PARADO then
+			if not uso.estacao.prova and os.clock() - uso.ultima > TEMPO_PARADO then
 				sair(apoio)
 			end
 		end

@@ -519,6 +519,9 @@ local function magnesio(pai: Instance, pos: Vector3)
 	cilindro(m, "Po", 0.1, 1.3, emPe(pos + Vector3.new(0, 3.06, 0)), Color3.fromRGB(245, 245, 240), M.Sand)
 end
 
+-- (a área de preparo das competições usa os mesmos)
+Ambiente.arvoreAnilhas, Ambiente.magnesio, Ambiente.bancoPedra = arvoreAnilhas, magnesio, bancoPedra
+
 local function pesosLivres(pai: Instance)
 	local m = modelo(pai, "PesosLivres")
 	tatame(m, Vector3.new(-57, CHAO, 63), 40, 60)
@@ -1316,8 +1319,8 @@ function Ambiente.construir(mapa: Model)
 	tatame(m, Vector3.new(-186, CHAO, -38), 28, 12)
 	-- (o corpo da estátua vem do Roblox: não segura o mapa)
 	task.spawn(pensador, m, CFrame.new(-200, CHAO, 0) * CFrame.Angles(0, -math.pi / 2, 0))
-	for _, x in { -176, -190 } do
-		bancoPedra(m, CFrame.new(x, CHAO, 40))
+	for _, z in { -14, 14 } do -- (o lado sul do pátio é da Coluna de Hércules e do Escudo de Ares: Academia.luau)
+		bancoPedra(m, CFrame.new(-190, CHAO, z) * CFrame.Angles(0, math.pi / 2, 0))
 	end
 	bancoPedra(m, CFrame.new(-152, CHAO, 26))
 	bancoPedra(m, CFrame.new(-152, CHAO, -26))

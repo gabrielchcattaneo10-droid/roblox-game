@@ -104,7 +104,7 @@ eventoPegar.OnServerEvent:Connect(function(player: Player, par: unknown)
 	if typeof(par) ~= "Instance" or not pares or par.Parent ~= pares or not par:IsA("Model") then
 		return
 	end
-	if segurando[player] or pegando[player] or dono[par] or Barra.estaNoAparelho(player) then
+	if segurando[player] or pegando[player] or dono[par] or Barra.estaNoAparelho(player) or player:GetAttribute("Competindo") then
 		return
 	end
 	local personagem = player.Character

@@ -16,6 +16,7 @@
 local Forma = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("ColiseuForma"))
 local Pecas = require(script.Parent:WaitForChild("Pecas"))
 local Templo = require(script.Parent:WaitForChild("Templo"))
+local Complexo = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Complexo"))
 
 local M = Enum.Material
 local TAU = math.pi * 2
@@ -368,7 +369,7 @@ local function campo(pai: Instance)
 		-- em volta do largo, menos na chegada da via sacra (ao norte)
 		local t = k / 34 * TAU
 		local x, z = 215 * math.cos(t), 192 * math.sin(t)
-		if not (z < 0 and math.abs(x) < 45) then
+		if not (z < 0 and math.abs(x) < 45) and not Complexo.dentro(C.X + x, C.Z + z, 10) then
 			Templo.cipreste(m, C + Vector3.new(x + rng:NextNumber(-7, 7), -1, z + rng:NextNumber(-7, 7)), rng:NextNumber(36, 54))
 		end
 	end

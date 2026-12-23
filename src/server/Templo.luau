@@ -11,6 +11,7 @@
 --   pátio       x -224..-82  z -70..70    (a oeste, a céu aberto, com pórticos ao norte e ao sul)
 --   câmara      centro (150, 0), raio 36  (a leste, redonda, com cúpula; corredor de x 81 a 116)
 --   mirante     x -96..96    z -160..-117 (ao norte, com as esteiras)
+--   complexo    x 190..446   z 278..512   (competições: src/shared/Complexo.luau; platô aberto na colina a leste)
 --
 -- Os aparelhos olham sempre para o norte (-Z): as animações dependem disso.
 
@@ -20,6 +21,7 @@ local Workspace = game:GetService("Workspace")
 local Pecas = require(script.Parent:WaitForChild("Pecas"))
 local Mural = require(script.Parent:WaitForChild("Mural"))
 local Flora = require(script.Parent:WaitForChild("Flora"))
+local Complexo = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Complexo"))
 local CHAO, BAIXO, W, D, ALTURA = Pecas.CHAO, Pecas.BAIXO, Pecas.W, Pecas.D, Pecas.ALTURA
 local CORES = Pecas.CORES
 local VERTICAL = Pecas.VERTICAL
@@ -605,6 +607,11 @@ end
 local function relevo(x: number, z: number): (number, boolean)
 	local dx, dz = math.max(math.abs(x) - TERRA.x, 0), math.max(TERRA.z1 - z, z - TERRA.z2, 0)
 	local d = math.sqrt(dx * dx + dz * dz)
+	if x > 0 then -- o platô das competições também é chão plano: as colinas começam em volta dele
+		local r = Complexo.REGIAO
+		local cx, cz = math.max(r.x1 - x, x - r.x2 - 6, 0), math.max(r.z1 - 6 - z, z - r.z2 - 6, 0)
+		d = math.min(d, math.sqrt(cx * cx + cz * cz))
+	end
 	local base = -16 * suave((z - (TERRA.degrau - 8)) / (8 + d * 0.8))
 	local colina = suave(d / 105) * (40 + 34 * math.noise(x / 95, z / 95, 7.3)) + math.min(d / 25, 1) * 5 * math.noise(x / 28, z / 28, 2.1)
 	local h = base + colina
@@ -660,14 +667,20 @@ local function monte(pai: Instance)
 	faixa(-x - f, x + f, z1 - f, z1)
 	faixa(-x - f, x + f, z2, z2 + f)
 	faixa(-x - f, -x, z1, z2)
-	faixa(x, x + f, z1, z2)
+	faixa(x, Complexo.REGIAO.x2 + 6 + f, z1, z2) -- (a leste vai mais longe: passa do platô)
 
 	-- parede invisível na beirada de tudo
+	local c = Complexo.REGIAO
 	for _, info in {
 		{ Vector3.new(2 * x, 120, 2), Vector3.new(0, 40, z1 + 4) },
 		{ Vector3.new(2 * x, 120, 2), Vector3.new(0, 40, z2 - 4) },
 		{ Vector3.new(2, 120, z2 - z1), Vector3.new(-(x - 4), 40, (z1 + z2) / 2) },
-		{ Vector3.new(2, 120, z2 - z1), Vector3.new(x - 4, 40, (z1 + z2) / 2) },
+		-- a leste a parede contorna o platô das competições
+		{ Vector3.new(2, 120, c.z1 - z1), Vector3.new(x - 4, 40, (z1 + c.z1) / 2) },
+		{ Vector3.new(2, 120, z2 - c.z2), Vector3.new(x - 4, 40, (c.z2 + z2) / 2) },
+		{ Vector3.new(2, 120, c.z2 - c.z1), Vector3.new(c.x2, 40, (c.z1 + c.z2) / 2) },
+		{ Vector3.new(c.x2 - x + 4, 120, 2), Vector3.new((c.x2 + x - 4) / 2, 40, c.z1) },
+		{ Vector3.new(c.x2 - x + 4, 120, 2), Vector3.new((c.x2 + x - 4) / 2, 40, c.z2) },
 	} do
 		parte({ Name = "Limite", Size = info[1], CFrame = CFrame.new(info[2]), Transparency = 1, CanQuery = false }, pai)
 	end
@@ -1091,7 +1104,13 @@ local function esplanada(mapa: Instance)
 	local v = modelo(mapa, "ViaSacra")
 	piso(v, -12, 12, 340, 447, y - 0.02, nil, ARENITO)
 	for _, lado in LADOS do
-		bloco(v, "MeioFio", lado * 12, lado * 13.4, y - 2, y + 0.45, 351, 439, MARMORE)
+		if lado < 0 then
+			bloco(v, "MeioFio", -12, -13.4, y - 2, y + 0.45, 351, 439, MARMORE)
+		else -- a leste abre para a alameda do Complexo Olímpico
+			local a = Complexo.ALAMEDA
+			bloco(v, "MeioFio", 12, 13.4, y - 2, y + 0.45, 351, a.z - a.meia, MARMORE)
+			bloco(v, "MeioFio", 12, 13.4, y - 2, y + 0.45, a.z + a.meia, 439, MARMORE)
+		end
 	end
 	juntas(v, -12, 12, 340, 440, y, 8)
 	arco(v, CFrame.new(0, BAIXO, 344), 22, 16)
@@ -1122,7 +1141,7 @@ Templo.LIVRE = { -- { x1, x2, z1, z2 } em |x| (vale para os dois lados)
 	{ 186, 214, -34, 34 }, -- palmeiras atrás da câmara
 }
 -- onde ficam os templos e ruínas ao longe (src/server/Jardins.luau): as colinas abrem clareira em volta
-Templo.DISTANTES = { Vector3.new(90, 0, -300), Vector3.new(-335, 0, 140), Vector3.new(340, 0, 470), Vector3.new(-120, 0, -315), Vector3.new(345, 0, 60) }
+Templo.DISTANTES = { Vector3.new(90, 0, -300), Vector3.new(-335, 0, 140), Vector3.new(500, 0, 560), Vector3.new(-120, 0, -315), Vector3.new(345, 0, 60) }
 local function livre(pos: Vector3): boolean
 	for _, d in Templo.DISTANTES do
 		if ((pos - d) * Vector3.new(1, 0, 1)).Magnitude < 34 then
@@ -1156,6 +1175,11 @@ local function bosque(mapa: Instance)
 		-- perto da academia (|x| < 150): só oliveiras; para a beirada, a escala sobe até 1,35
 		local borda = math.clamp((math.abs(pos.X) - 140) / 90, 0, 1)
 		escala *= 1 + borda * 0.35 + rng:NextNumber(-0.08, 0.12)
+		-- (depois dos sorteios: tirar as daqui não muda o lugar das outras)
+		if Complexo.dentro(pos.X, pos.Z, 12) then
+			rng:NextNumber() -- (a altura)
+			return
+		end
 		if not colina and borda == 0 then
 			oliveira(m, pos, rng:NextNumber(24, 30) * escala, giro)
 		elseif tipo < 0.36 then
@@ -1196,6 +1220,8 @@ local function bosque(mapa: Instance)
 	end
 end
 Templo.relevo = relevo
+-- as competições usam a mesma arquitetura
+Templo.coluna, Templo.viga, Templo.arco, Templo.grade = coluna, viga, arco, grade
 
 local function tochas(mapa: Instance)
 	for _, lado in LADOS do
@@ -1210,7 +1236,9 @@ local function tochas(mapa: Instance)
 		tocha(mapa, Vector3.new(PATIO.x1 + 12, CHAO, lado * 50))
 		tocha(mapa, Vector3.new(CAMARA.x - 27, CHAO, lado * 15), 0.6) -- (fraca: fica colada nas estátuas)
 		tocha(mapa, Vector3.new(lado * 23, CHAO, -150))
-		tocha(mapa, Vector3.new(lado * 16.5, BAIXO - 1, 395)) -- (fora do meio-fio: no gramado, 1 abaixo do piso)
+		if lado < 0 then -- (fora do meio-fio: no gramado, 1 abaixo do piso; a leste ali começa a alameda do complexo)
+			tocha(mapa, Vector3.new(-16.5, BAIXO - 1, 395))
+		end
 	end
 end
 

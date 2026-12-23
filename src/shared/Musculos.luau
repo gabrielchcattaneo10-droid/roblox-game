@@ -73,6 +73,11 @@ Musculos.EXERCICIOS = {
 		Trapezio = 0.6, DeltoideAnterior = 0.8, DeltoideLateral = 0.6, TricepsLongo = 0.4, TricepsLateral = 0.4,
 		GastrocnemioMedial = 0.3, GastrocnemioLateral = 0.3, Abdomen = 0.3,
 	} },
+	-- pedra gigante abraçada do chão até o peito
+	PedraAtlas = { nome = "Pedra de Atlas", pesos = {
+		Gluteo = 1, BicepsFemoral = 0.8, Semitendinoso = 0.8, Trapezio = 0.7, TrapezioSuperior = 0.5, Dorsal = 0.7,
+		VastoLateral = 0.6, VastoMedial = 0.5, BicepsLongo = 0.5, BicepsCurto = 0.5, FlexoresAntebraco = 0.8, Abdomen = 0.5,
+	} },
 	AbdominalSolo = { nome = "Abdominal com anilha", pesos = {
 		Abdomen = 1, Obliquos = 0.6, RetoFemoral = 0.3,
 	} },
@@ -95,6 +100,17 @@ Musculos.EXERCICIOS = {
 		Soleo = 0.5, GastrocnemioMedial = 0.45, GastrocnemioLateral = 0.45, TibialAnterior = 0.3,
 		VastoLateral = 0.3, VastoMedial = 0.3, RetoFemoral = 0.3, BicepsFemoral = 0.3, Semitendinoso = 0.3,
 		Gluteo = 0.35, Abdomen = 0.1,
+	} },
+	-- equipamentos mitológicos (src/client/EscudoAres.luau e COLUNA em barra.client.luau)
+	EscudoAres = { nome = "Escudo de Ares", pesos = { -- empurrar e sustentar na frente: ombros e braços
+		DeltoideAnterior = 1, DeltoideLateral = 0.6, TricepsLateral = 0.6, TricepsLongo = 0.5, TricepsMedial = 0.6,
+		PeitoralClavicular = 0.5, TrapezioSuperior = 0.4, ExtensoresAntebraco = 0.5, Abdomen = 0.4, Obliquos = 0.3,
+	} },
+	ColunaHercules = { nome = "Coluna de Hércules", pesos = { -- do chão até acima da cabeça: o corpo inteiro
+		Gluteo = 0.8, RetoFemoral = 0.6, VastoLateral = 0.6, VastoMedial = 0.6, BicepsFemoral = 0.6, Semitendinoso = 0.6, Adutores = 0.4,
+		Trapezio = 0.8, TrapezioSuperior = 0.9, Dorsal = 0.6, DeltoideAnterior = 0.8, DeltoideLateral = 0.7,
+		TricepsLateral = 0.5, TricepsLongo = 0.5, TricepsMedial = 0.5, FlexoresAntebraco = 0.7, Braquiorradial = 0.5,
+		Abdomen = 0.5, Obliquos = 0.5,
 	} },
 } :: { [string]: Exercicio }
 

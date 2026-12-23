@@ -52,6 +52,9 @@ local function nuvens(mapa: Instance)
 	for i = 1, n do
 		local a = (i + rng:NextNumber(-0.3, 0.3)) / n * math.pi * 2
 		local centro = Vector3.new(math.cos(a) * rng:NextNumber(560, 700), rng:NextNumber(-6, 26), 314 + math.sin(a) * rng:NextNumber(830, 960))
+		if centro.X > 0 then -- a leste as colinas vão mais longe (o platô do Complexo Olímpico): as nuvens recuam junto
+			centro += Vector3.new(170 * math.clamp(1.4 - math.abs(centro.Z - 395) / 400, 0, 1), 0, 0)
+		end
 		local t = rng:NextNumber(0.8, 1.3)
 		local aoLongo = Vector3.new(-math.sin(a), 0, math.cos(a))
 		for k = -2, 2 do
