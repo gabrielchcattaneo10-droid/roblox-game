@@ -40,6 +40,7 @@ export type Perfil = {
 	presentes: { dia: number, passo: number, semanas: number }, -- presentes diários: último dia, casa (0 a 7) e semanas completas
 	tutorial: boolean, -- já terminou o tutorial guiado (src/server/Tutorial.luau)
 	premios: { [string]: boolean }, -- prêmios que só se recebe uma vez (comunidade)
+	codigos: { [string]: boolean }, -- códigos de prêmio já usados (src/server/Codigos.luau)
 	visuais: { [string]: boolean }, -- peças de personalização desbloqueadas (src/shared/Visuais.luau)
 	visual: { [string]: string }, -- peça usada em cada lugar do corpo (a de um Game Pass não está em "visuais")
 }
@@ -90,7 +91,7 @@ local function perfilPadrao(): Perfil
 	end
 	return { versao = VERSAO, xp = xp, dinheiro = 0, itens = {}, equipados = {}, ocultos = {}, niveis = {}, diarias = { dia = -1, feitas = {} }, folego = 0, rerolls = Classes.REROLLS_INICIAIS, recibos = {},
 		recordes = {}, contadores = {}, bencaos = {}, visuais = {}, visual = {}, invocacoes = Bencaos.INVOCACOES_INICIAIS, impulsos = {},
-		presentes = { dia = -1, passo = 0, semanas = 0 }, premios = {}, tutorial = false }
+		presentes = { dia = -1, passo = 0, semanas = 0 }, premios = {}, codigos = {}, tutorial = false }
 end
 
 -- Converte o que veio do DataStore em um perfil válido (e migra versões antigas).
@@ -176,6 +177,13 @@ local function sanear(dado: any): Perfil
 	end
 	if type(dado.premios) == "table" then
 		perfil.premios.comunidade = dado.premios.comunidade == true or nil
+	end
+	if type(dado.codigos) == "table" then
+		for codigo, usado in dado.codigos do
+			if type(codigo) == "string" and usado == true then
+				perfil.codigos[codigo] = true
+			end
+		end
 	end
 	if type(dado.bencao) == "string" and perfil.bencaos[dado.bencao] then
 		perfil.bencao = dado.bencao
@@ -314,6 +322,7 @@ local function salvar(player: Player, liberarTrava: boolean): boolean
 		impulsos = table.clone(perfil.impulsos),
 		presentes = table.clone(perfil.presentes),
 		premios = table.clone(perfil.premios),
+		codigos = table.clone(perfil.codigos),
 		tutorial = perfil.tutorial,
 		trava = if liberarTrava then nil else { servidor = game.JobId, tempo = os.time() },
 	}

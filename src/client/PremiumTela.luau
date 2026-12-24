@@ -516,13 +516,69 @@ function PremiumTela.montar(corpo: Frame, pedir: (string, string) -> (), aviso: 
 		texto({ Text = "Missões rápidas a cada 10 minutos, missões diárias na recepção, provas, Espada na Areia e o presente de cada dia.", Position = UDim2.fromOffset(94, 42), Size = UDim2.new(1, -200, 0, 44), Parent = c })
 	end
 
+	-- ================================================================ códigos
+	local codigo: { certo: boolean, mensagem: string, premio: Premium.Conteudo? }? = nil -- resposta da última tentativa
+	local digitado = ""
+	local enviando = false
+	function paginas.Codigos()
+		vertical()
+		cabecalho("CÓDIGOS", "Digite um código para ganhar prêmios. Cada código vale uma vez por jogador e pode ter prazo.", 1)
+		local linhas = if codigo and codigo.premio then Premium.linhas(codigo.premio) else {}
+		local c = cartao(area, UDim2.new(1, 0, 0, 118 + #linhas * 36), COR.ouro, 2)
+		local caixa = novo("TextBox", { Text = digitado, PlaceholderText = "Escreva o código aqui", PlaceholderColor3 = COR.apagado, ClearTextOnFocus = false, Position = UDim2.fromOffset(14, 16),
+			Size = UDim2.new(1, -216, 0, 52), BackgroundColor3 = COR.fundo, TextColor3 = COR.texto, Font = Estilo.FONTE, TextSize = 24, ClipsDescendants = true, Parent = c }, { canto(8), borda(COR.bronze, 2) }) :: TextBox
+		caixa:GetPropertyChangedSignal("Text"):Connect(function()
+			digitado = string.sub(caixa.Text, 1, 40)
+			if caixa.Text ~= digitado then
+				caixa.Text = digitado
+			end
+		end)
+		local function resgatar()
+			if enviando then
+				return
+			end
+			enviando = true
+			local remoto = ReplicatedStorage:WaitForChild("CodigoAcao") :: RemoteFunction
+			local ok, certo, mensagem, premio = pcall(remoto.InvokeServer, remoto, digitado)
+			enviando = false
+			codigo = { certo = ok and certo == true, mensagem = if ok and typeof(mensagem) == "string" then mensagem else "Não deu certo. Tente de novo.", premio = if ok and certo then premio else nil }
+			if ok and certo then
+				digitado = ""
+			end
+			if abaAtual == "Codigos" then
+				mostrar("Codigos")
+			end
+		end
+		botao({ Text = "RESGATAR", Position = UDim2.new(1, -190, 0, 16), Size = UDim2.fromOffset(176, 52), TextSize = 22, Parent = c }, COR.verde, resgatar)
+		caixa.FocusLost:Connect(function(enter: boolean)
+			if enter then
+				resgatar()
+			end
+		end)
+		if codigo then
+			rotulo({ Text = codigo.mensagem, Position = UDim2.fromOffset(16, 80), Size = UDim2.new(1, -32, 0, 24), TextXAlignment = ESQUERDA, TextColor3 = if codigo.certo then COR.dinheiro else COR.laranja, TextSize = 19, Parent = c })
+		end
+		for k, linha in linhas do
+			icone(linha.icone, { Position = UDim2.fromOffset(16, 76 + k * 36), Size = UDim2.fromOffset(30, 30), Parent = c })
+			rotulo({ Text = linha.texto, Position = UDim2.fromOffset(54, 80 + k * 36), Size = UDim2.new(1, -70, 0, 22), TextXAlignment = ESQUERDA, TextSize = 18, Parent = c })
+		end
+		-- (as regras da Roblox não deixam mostrar o endereço aqui dentro; apontar para a página do jogo, sim)
+		local s = cartao(area, UDim2.new(1, 0, 0, 112), COR.roxo, 3)
+		icone(IMG.Comunidade, { Position = UDim2.fromOffset(16, 16), Size = UDim2.fromOffset(80, 80), Parent = s })
+		titulo({ Text = "Onde encontrar códigos", Position = UDim2.fromOffset(112, 16), Size = UDim2.new(1, -126, 0, 28), TextXAlignment = ESQUERDA, TextSize = 21, Parent = s })
+		texto({ Text = "Entre no nosso servidor da comunidade: lá saem códigos, novidades e respostas para as suas dúvidas. O link fica na página do jogo.", Position = UDim2.fromOffset(112, 48), Size = UDim2.new(1, -126, 0, 48), Parent = s })
+	end
+
 	-- ================================================================ abas
 	local function visivel(aba: string): boolean
-		return aba == "Classes" or aba == "Permanentes" or aba == "Bencaos" or #daAba(aba) > 0
+		return aba == "Classes" or aba == "Permanentes" or aba == "Bencaos" or aba == "Codigos" or #daAba(aba) > 0
 	end
 	mostrar = function(aba: string)
 		if aba ~= "Bencaos" then
 			resultado, confirmando = nil, false
+		end
+		if aba ~= "Codigos" then
+			codigo = nil
 		end
 		local mesma = aba == abaAtual
 		local onde = area.CanvasPosition
@@ -536,7 +592,7 @@ function PremiumTela.montar(corpo: Frame, pedir: (string, string) -> (), aviso: 
 		area.CanvasPosition = if mesma then onde else Vector2.zero
 	end
 	for ordem, aba in Premium.ABAS do
-		botoes[aba.id] = botao({ Text = aba.nome, Icone = aba.icone, TamanhoIcone = 36, Size = UDim2.new(1, 0, 0, 54), LayoutOrder = ordem, TextSize = 19, Parent = trilho }, COR.fundoClaro, function()
+		botoes[aba.id] = botao({ Text = aba.nome, Icone = aba.icone, TamanhoIcone = 36, Size = UDim2.new(1, 0, 0, 48), LayoutOrder = ordem, TextSize = 19, Parent = trilho }, COR.fundoClaro, function()
 			mostrar(aba.id)
 		end)
 		local t = botoes[aba.id]:FindFirstChild("Texto") :: TextLabel

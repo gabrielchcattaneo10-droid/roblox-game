@@ -491,6 +491,22 @@ acessorio.barra_dupla_o_raio_bordado_nas_costas_e_corrente,,"Loja do Marquinho, 
 acessorio.l_fina_com_a_grega_de_ouro_na_barra_e_o_raio_den,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Lã fina com a grega de ouro na barra e o raio dentro do círculo.,Fine wool with the gold meander on the hem and the lightning inside a circle.
 acessorio.mais_longo_a_guia_de_zeus_com_o_raio_nas_garras_,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Mais longo: a águia de Zeus com o raio nas garras e estrelas bordadas.,Longer: the eagle of Zeus with lightning in its claws and embroidered stars.
 acessorio.a_noite_descendo_pela_barra_franja_de_ouro_e_os_,,"Loja do Marquinho, inventário, acessórios e buffs permanentes","A noite descendo pela barra, franja de ouro e os broches acesos.","Night falling down the hem, a gold fringe and glowing brooches."
+codigos.c_digos,,Aba Códigos da loja,Códigos,Codes
+codigos.c_digos_2,,Aba Códigos da loja,CÓDIGOS,CODES
+codigos.digite_um_c_digo_para_ganhar_pr_mios_cada_c_digo,,Aba Códigos da loja,Digite um código para ganhar prêmios. Cada código vale uma vez por jogador e pode ter prazo.,Enter a code to earn rewards. Each code works once per player and may expire.
+codigos.escreva_o_c_digo_aqui,,Aba Códigos da loja,Escreva o código aqui,Type the code here
+codigos.c_digo_resgatado_,,Aba Códigos da loja,Código resgatado!,Code redeemed!
+codigos.esse_c_digo_n_o_existe_confira_se_digitou_certo_,,Aba Códigos da loja,Esse código não existe. Confira se digitou certo.,That code doesn't exist. Check your spelling.
+codigos.esse_c_digo_expirou_,,Aba Códigos da loja,Esse código expirou.,That code has expired.
+codigos.voc_j_usou_esse_c_digo_,,Aba Códigos da loja,Você já usou esse código.,You already used that code.
+codigos.digite_um_c_digo_primeiro_,,Aba Códigos da loja,Digite um código primeiro.,Enter a code first.
+codigos.calma_tente_de_novo_em_um_instante_,,Aba Códigos da loja,Calma! Tente de novo em um instante.,Slow down! Try again in a moment.
+codigos.os_c_digos_est_o_fora_do_ar_tente_daqui_a_pouco_,,Aba Códigos da loja,Os códigos estão fora do ar. Tente daqui a pouco.,Codes are down right now. Try again soon.
+codigos.n_o_deu_certo_tente_de_novo_,,Aba Códigos da loja,Não deu certo. Tente de novo.,That didn't work. Try again.
+codigos.onde_encontrar_c_digos,,Aba Códigos da loja,Onde encontrar códigos,Where to find codes
+codigos.entre_no_nosso_servidor_da_comunidade_l_saem_c_d,,Aba Códigos da loja,"Entre no nosso servidor da comunidade: lá saem códigos, novidades e respostas para as suas dúvidas. O link fica na página do jogo.","Join our community server for codes, news and answers to your questions. The link is on the game page."
+tutorial.correr,,Recepcionista: tutorial e missões diárias,Correr,Run
+tutorial.segure_shift_para_correr_no_celular_toque_no_bot,,Recepcionista: tutorial e missões diárias,"Segure Shift para correr. No celular, toque no botão ao lado do pulo; no controle, aperte o analógico esquerdo.","Hold Shift to run. On mobile, tap the button next to jump; on a controller, press the left stick."
 tutorial._oi_bem_vindo_academia_quer_aprender_como_tudo_f,,Recepcionista: tutorial e missões diárias,"""Oi! Bem-vindo à academia. Quer aprender como tudo funciona ou ver as missões de hoje?""","""Hi! Welcome to the gym. Do you want to learn how everything works or see today's quests?"""
 tutorial.fazer_o_tutorial,,Recepcionista: tutorial e missões diárias,Fazer o tutorial,Take the tutorial
 tutorial.guia_da_academia,,Recepcionista: tutorial e missões diárias,Guia da academia,Gym guide
@@ -571,7 +587,6 @@ exercicio.guardar_halteres,,"Nomes de exercícios, aparelhos e o painel de trein
 exercicio.banco_ajust_vel,,"Nomes de exercícios, aparelhos e o painel de treino",Banco ajustável,Adjustable bench
 exercicio.banco,,"Nomes de exercícios, aparelhos e o painel de treino",Banco,Bench
 exercicio.esteira,,"Nomes de exercícios, aparelhos e o painel de treino",Esteira,Treadmill
-exercicio.correr,,"Nomes de exercícios, aparelhos e o painel de treino",Correr,Run
 exercicio.supino,,"Nomes de exercícios, aparelhos e o painel de treino",Supino,Bench press
 exercicio.supino_reto,,"Nomes de exercícios, aparelhos e o painel de treino",Supino reto,Flat bench press
 exercicio.supino_inclinado,,"Nomes de exercícios, aparelhos e o painel de treino",Supino inclinado,Incline press

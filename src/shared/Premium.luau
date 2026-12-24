@@ -43,6 +43,7 @@ Premium.ABAS = {
 	{ id = "Musicas", nome = "Músicas", icone = "rbxassetid://83482748540604" },
 	{ id = "Permanentes", nome = "Permanentes", icone = "rbxassetid://74686866277250" },
 	{ id = "Moedas", nome = "Dinheiro", icone = "rbxassetid://138401699539222" },
+	{ id = "Codigos", nome = "Códigos", icone = "rbxassetid://140408713644012" },
 }
 
 Premium.IMPULSOS = {

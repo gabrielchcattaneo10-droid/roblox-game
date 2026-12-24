@@ -516,7 +516,23 @@ Lã fina com a grega de ouro na barra e o raio dentro do círculo. => Fine wool 
 Mais longo: a águia de Zeus com o raio nas garras e estrelas bordadas. => Longer: the eagle of Zeus with lightning in its claws and embroidered stars.
 A noite descendo pela barra, franja de ouro e os broches acesos. => Night falling down the hem, a gold fringe and glowing brooches.
 
+[codigos] Aba Códigos da loja
+^Códigos => Codes
+Digite um código para ganhar prêmios. Cada código vale uma vez por jogador e pode ter prazo. => Enter a code to earn rewards. Each code works once per player and may expire.
+Escreva o código aqui => Type the code here
+Código resgatado! => Code redeemed!
+Esse código não existe. Confira se digitou certo. => That code doesn't exist. Check your spelling.
+Esse código expirou. => That code has expired.
+Você já usou esse código. => You already used that code.
+Digite um código primeiro. => Enter a code first.
+Calma! Tente de novo em um instante. => Slow down! Try again in a moment.
+Os códigos estão fora do ar. Tente daqui a pouco. => Codes are down right now. Try again soon.
+Não deu certo. Tente de novo. => That didn't work. Try again.
+Onde encontrar códigos => Where to find codes
+Entre no nosso servidor da comunidade: lá saem códigos, novidades e respostas para as suas dúvidas. O link fica na página do jogo. => Join our community server for codes, news and answers to your questions. The link is on the game page.
 [tutorial] Recepcionista: tutorial e missões diárias
+Correr => Run
+Segure Shift para correr. No celular, toque no botão ao lado do pulo; no controle, aperte o analógico esquerdo. => Hold Shift to run. On mobile, tap the button next to jump; on a controller, press the left stick.
 "Oi! Bem-vindo à academia. Quer aprender como tudo funciona ou ver as missões de hoje?" => "Hi! Welcome to the gym. Do you want to learn how everything works or see today's quests?"
 Fazer o tutorial => Take the tutorial
 Guia da academia => Gym guide

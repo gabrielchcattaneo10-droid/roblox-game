@@ -450,6 +450,7 @@ montarInventario()
 local PAGINAS_TUTORIAL = {
 	{ IMG.Classe, "Bem-vindo ao Olympus!", "Aqui você treina, fica forte e o seu corpo cresce de verdade: cada músculo aparece conforme você treina ele." },
 	{ IMG.Marquinho, "Treinando", "Chegue perto de um aparelho e segure E. No aparelho, clique (ou toque na tela) para cada repetição e aperte Espaço para sair. Quanto mais pesado, mais força você ganha, mas ninguém avisa o seu limite: se passar dele, a repetição falha." },
+	{ IMG.Proxima, "Correr", "Segure Shift para correr. No celular, toque no botão ao lado do pulo; no controle, aperte o analógico esquerdo." },
 	{ IMG.Estamina, "Estamina", "Cada repetição gasta estamina. Pare um pouco para recuperar, ou corra na esteira: correr também aumenta a sua estamina máxima." },
 	{ IMG.Missoes, "Missões", "O painel da direita tem as missões rápidas: trocam a cada 10 minutos. Aqui na recepção ficam as missões diárias: só suas, bem mais difíceis e com prêmios enormes. Trocam todo dia." },
 	{ IMG.Presente, "Presentes e bênçãos", "Todo dia há um presente esperando no menu Presentes. Alguns trazem invocações: use na aba Bênçãos da Loja para receber o favor de um deus do Olimpo." },

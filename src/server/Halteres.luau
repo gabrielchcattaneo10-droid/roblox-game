@@ -25,6 +25,7 @@ local LONGE = 1.9 -- do meio do par até a raiz de quem pega (escala 1)
 local DISTANCIA_RACK = 10 -- até o par, para poder pegar
 local DISTANCIA_BANCO = 8
 local VELOCIDADE = 16 -- andar normal do Roblox
+local CORRER = 1.6 -- vezes a velocidade de andar (src/client/correr.client.luau)
 -- exercícios do banco ajustável e o ângulo do encosto de cada um
 local BANCO: { [string]: number } = { RoscaDireta = 90, SupinoHalteres = 0, SupinoInclinado = 35 }
 
@@ -42,6 +43,11 @@ eventoBanco.Parent = ReplicatedStorage
 local eventoRosca = Instance.new("RemoteEvent")
 eventoRosca.Name = "RoscaLivre"
 eventoRosca.Parent = ReplicatedStorage
+-- CORRER: a tela diz se ele quer correr; vale fora das provas
+local eventoCorrer = Instance.new("RemoteEvent")
+eventoCorrer.Name = "Correr"
+eventoCorrer.Parent = ReplicatedStorage
+local correndo: { [Player]: boolean } = {}
 local REPETICAO_LIVRE = 1.3 -- s de uma rosca (a mesma animação da tela)
 
 local Halteres = {}
@@ -72,11 +78,12 @@ function Halteres.ajustarVelocidade(player: Player)
 	end
 	local par = segurando[player]
 	local relacao = if par then (par:GetAttribute("Kg") :: number) / forcaMaxima(player) else 0
-	-- (na prova ou no evento quem manda na velocidade é a prova)
-	if player:GetAttribute("Competindo") or player:GetAttribute("NoEvento") then
+	-- (no evento quem manda na velocidade é o evento)
+	if player:GetAttribute("NoEvento") then
 		return
 	end
-	humanoid.WalkSpeed = VELOCIDADE * math.clamp(1.15 - 0.9 * relacao, 0.25, 1) * (1 + Efeitos.bencao(player, "velocidade") / 100) -- (bênção de Hermes)
+	local corrida = if correndo[player] and not player:GetAttribute("Competindo") then CORRER else 1
+	humanoid.WalkSpeed = VELOCIDADE * corrida * math.clamp(1.15 - 0.9 * relacao, 0.25, 1) * (1 + Efeitos.bencao(player, "velocidade") / 100) -- (bênção de Hermes)
 end
 
 -- devolve tudo que é dele (sem animação): os halteres voltam para o lugar no rack em cada tela
@@ -229,9 +236,16 @@ end
 ligarRack()
 
 local function aoEntrar(player: Player)
+	player.DevEnableMouseLock = false -- (a trava de câmera da Roblox usa o mesmo Shift do correr)
 	player.CharacterRemoving:Connect(function()
 		soltar(player)
 	end)
+	-- entrou ou saiu de prova correndo: volta para a velocidade certa
+	for _, atributo in { "Competindo", "NoEvento" } do
+		player:GetAttributeChangedSignal(atributo):Connect(function()
+			Halteres.ajustarVelocidade(player)
+		end)
+	end
 end
 Players.PlayerAdded:Connect(aoEntrar)
 for _, player in Players:GetPlayers() do
@@ -241,6 +255,12 @@ Players.PlayerRemoving:Connect(function(player: Player)
 	soltar(player)
 	pegando[player] = nil
 	ultimaRosca[player] = nil
+	correndo[player] = nil
+end)
+
+eventoCorrer.OnServerEvent:Connect(function(player: Player, quer: unknown)
+	correndo[player] = quer == true or nil
+	Halteres.ajustarVelocidade(player)
 end)
 
 eventoRosca.OnServerEvent:Connect(function(player: Player)

@@ -409,6 +409,7 @@ require(pasta:WaitForChild("Compras")).iniciar() -- loja de Robux: recibos, pass
 require(pasta:WaitForChild("Bencaos"))
 require(pasta:WaitForChild("Impulsos"))
 require(pasta:WaitForChild("Presentes"))
+require(pasta:WaitForChild("Codigos"))
 Tutorial.iniciar()
 -- painel de desenvolvedor (F7, só UserIds autorizados; o servidor valida tudo): usa os mesmos caminhos do treino
 require(pasta:WaitForChild("Dev")).iniciar(function(player: Player)

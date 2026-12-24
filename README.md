@@ -122,7 +122,7 @@ medidas está no começo do arquivo). O norte é -Z e todos os aparelhos olham p
   desenvolvimento, supinos, roscas, Scott, halteres e bancos) e ala leste com as máquinas de pilha e as remadas
 - **Pátio dos Deuses** (oeste, a céu aberto): oliveira, Pensador, levantamento terra, arremesso e abdominal
 - **Tutorial guiado** (`src/shared/Tutorial.luau`): obrigatório na primeira vez, com setas no chão; dá para refazer na recepção
-- **Loja do menu**: ofertas, impulsos, bênçãos, classes, visuais, permanentes e dinheiro (`docs/MONETIZACAO.md`). **Presentes**: um por dia. Lançamento: `docs/LANCAMENTO.md` e `docs/DIVULGACAO.md`. Texto novo na tela precisa de uma linha em `src/shared/Textos.luau` (inglês)
+- **Loja do menu**: ofertas, impulsos, bênçãos, classes, visuais, permanentes e dinheiro (`docs/MONETIZACAO.md`). **Presentes**: um por dia. Códigos e Discord: `docs/DISCORD.md`. Lançamento: `docs/LANCAMENTO.md` e `docs/DIVULGACAO.md`. Texto novo na tela precisa de uma linha em `src/shared/Textos.luau` (inglês)
 - **Câmara das Relíquias** (leste, a cúpula dourada): a loja do Marquinho
 - **Mirante** (norte): as 14 esteiras
 
