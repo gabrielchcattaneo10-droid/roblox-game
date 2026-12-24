@@ -454,7 +454,7 @@ local function facePorta(mapa: Model, face: CFrame, altura: number)
 	local fatias = 12
 	for k = 0, fatias - 1 do
 		local a = (k + 0.5) / fatias * math.pi
-		bloco("Luneta", Vector3.new(2 * r * math.tan(math.pi / fatias / 2) + 0.05, r, 0.1), cx + r / 2 * math.cos(a), cy + r / 2 * math.sin(a), zp - 0.1 - k * 0.006, MADEIRA_ALMOFADA, W_, a - math.pi / 2) -- (perto do meio todas se cruzam: cada uma num plano)
+		bloco("Luneta", Vector3.new(2 * r * math.tan(math.pi / fatias / 2) + 0.05, r, 0.1), cx + r / 2 * math.cos(a), cy + r / 2 * math.sin(a), zp - 0.13, MADEIRA_ALMOFADA, M.SmoothPlastic, a - math.pi / 2) -- (todas se cruzam: cor lisa, no mesmo plano a emenda não aparece)
 	end
 	for k = 1, fatias - 1 do
 		local a = k / fatias * math.pi
@@ -1233,7 +1233,9 @@ local function tochas(mapa: Instance)
 		tocha(mapa, Vector3.new(lado * 47.5, CHAO - 7.2, PORTICO + 30)) -- pé da escadaria
 		tocha(mapa, Vector3.new(lado * 58, BAIXO, 336))
 		tocha(mapa, Vector3.new(PATIO.x2 - 5, CHAO, lado * 21))
-		tocha(mapa, Vector3.new(PATIO.x1 + 12, CHAO, lado * 50))
+		if lado < 0 then -- (ao sul os braseiros do Complexo dos Heróis já iluminam)
+			tocha(mapa, Vector3.new(PATIO.x1 + 12, CHAO, lado * 50))
+		end
 		tocha(mapa, Vector3.new(CAMARA.x - 27, CHAO, lado * 15), 0.6) -- (fraca: fica colada nas estátuas)
 		tocha(mapa, Vector3.new(lado * 23, CHAO, -150))
 		if lado < 0 then -- (fora do meio-fio: no gramado, 1 abaixo do piso; a leste ali começa a alameda do complexo)

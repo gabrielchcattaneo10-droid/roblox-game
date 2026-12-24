@@ -12,6 +12,8 @@ local TweenService = game:GetService("TweenService")
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Classes"))
 local Estilo = require(script.Parent:WaitForChild("Estilo"))
 local Invocacao = require(script.Parent:WaitForChild("Invocacao"))
+local Robux = require(script.Parent:WaitForChild("Robux"))
+local Premium = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Premium"))
 local novo, canto, borda = Estilo.novo, Estilo.canto, Estilo.borda
 
 local player = Players.LocalPlayer
@@ -213,7 +215,7 @@ function ClassesTela.montar(corpo: Frame, botaoMenu: TextButton, textoMenu: Text
 	textoMenu.Size = UDim2.new(1, -84, 0, 30)
 	textoMenu.Position = UDim2.fromOffset(74, 8)
 	-- faixa da raridade embaixo do botão do menu
-	local faixaMenu = novo("Frame", { Position = UDim2.new(0, 74, 1, -14), Size = UDim2.new(1, -86, 0, 8), Parent = botaoMenu }, { canto(4) })
+	local faixaMenu = novo("Frame", { Name = "Barra", Position = UDim2.new(0, 74, 1, -14), Size = UDim2.new(1, -86, 0, 8), Parent = botaoMenu }, { canto(4) })
 	local gradienteMenu: UIGradient? = nil
 	local quadroJanela = corpo.Parent :: GuiObject
 
@@ -525,13 +527,17 @@ function ClassesTela.montar(corpo: Frame, botaoMenu: TextButton, textoMenu: Text
 
 	-- compra de rerolls (some onde rerolls pagos são proibidos)
 	local caixaCompra = novo("Frame", { Position = UDim2.fromOffset(364, 14), Size = UDim2.fromOffset(250, ALTURA_BARRA - 28), BackgroundTransparency = 1, Parent = barra })
-	for k, pacote in Config.PACOTES do
-		botaoGrego({ Text = `+{pacote.quantidade} rerolls\nR$ {pacote.robux}`, Position = UDim2.fromOffset((k - 1) * 84, 0), Size = UDim2.new(0, 78, 1, 0), TextSize = 14,
+	local pacotes = {}
+	for _, p in Premium.LISTA do
+		if p.aba == "Classes" and Robux.disponivel(p) then
+			table.insert(pacotes, p)
+		end
+	end
+	for k, pacote in pacotes do
+		botaoGrego({ Text = `{pacote.nome}\n{Robux.texto(pacote)}`, Position = UDim2.fromOffset((k - 1) * 84, 0), Size = UDim2.new(0, 78, 1, 0), TextSize = 14,
 			Parent = caixaCompra }, M.pedraClara, M.bronze, function()
-			local ok, certo, resposta = pcall(function()
-				return acao:InvokeServer("comprar", pacote.id)
-			end)
-			if ok and not certo and typeof(resposta) == "string" then
+			local ok, resposta = Robux.comprar(pacote)
+			if not ok and resposta then
 				avisar(resposta)
 			end
 		end)
@@ -545,7 +551,7 @@ function ClassesTela.montar(corpo: Frame, botaoMenu: TextButton, textoMenu: Text
 	end
 	player:GetAttributeChangedSignal("RerollsPagosBloqueados"):Connect(politica)
 	politica()
-	texto({ Text = `COMO OBTER\n{Config.REROLLS_INICIAIS} rerolls grátis ao começar; mais com Robux. Cada reroll sorteia pelas chances do catálogo. Mítica ou melhor é anunciada no servidor.`,
+	texto({ Text = `COMO OBTER\n{Config.REROLLS_INICIAIS} rerolls grátis ao começar; mais nos presentes diários ou com Robux. Repetiu a sua classe? O reroll volta. Mítica ou melhor é anunciada no servidor.`,
 		Position = UDim2.fromOffset(630, 12), Size = UDim2.new(1, -646, 1, -24), TextWrapped = true, TextSize = 12, FontFace = FONTE_LEVE, TextColor3 = M.apagado,
 		TextYAlignment = Enum.TextYAlignment.Top, Parent = barra })
 

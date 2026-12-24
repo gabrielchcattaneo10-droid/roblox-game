@@ -21,6 +21,7 @@ local Workspace = game:GetService("Workspace")
 
 local TemposBarra = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("TemposBarra"))
 local Pesos = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Pesos"))
+local Estagios = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Estagios"))
 local Academia = require(script.Parent:WaitForChild("Academia"))
 local Dados = require(script.Parent:WaitForChild("Dados"))
 
@@ -93,8 +94,14 @@ local function dePe(personagem: Model, humanoid: Humanoid, raiz: BasePart, ponto
 	return CFrame.lookAt(pe, pe + Vector3.new(olhar.X, 0, olhar.Z))
 end
 
--- Põe o peso "kg" (ou, sem ele, o último escolhido / metade da força) dentro do que o jogador aguenta, mostra no
--- aparelho e avisa a animação: atributos Peso, PesoMax e Dificuldade (peso / força) do personagem.
+-- a versão que está na estação (Complexo dos Heróis); nil nos outros aparelhos
+local function estagioDe(estacao: any): Estagios.Estagio?
+	return if estacao.estagio then Estagios.FAMILIAS[estacao.exercicio].estagios[estacao.estagio] else nil
+end
+
+-- Põe o peso "kg" (ou, sem ele, o último escolhido), mostra no aparelho e avisa a animação: atributos Peso e
+-- Dificuldade (peso / força) do personagem. Dá para passar da força (a repetição falha), e nada diz ao jogador qual é o
+-- limite dele: por isso o primeiro peso é uma parte sorteada da força, não sempre a mesma.
 local function aplicarPeso(uso: Uso, kg: number?, lista: { number }?)
 	local exercicio = uso.estacao.exercicio
 	local config = Pesos.EXERCICIOS[exercicio]
@@ -125,18 +132,17 @@ local function aplicarPeso(uso: Uso, kg: number?, lista: { number }?)
 		personagem:SetAttribute("Dificuldade", kgProva / forca)
 		return
 	end
-	local maximo = Pesos.maximo(exercicio, forca)
+	local primeiro = forca * (0.3 + 0.3 * math.random())
 	local minhas = escolhas[uso.player] or {}
 	escolhas[uso.player] = minhas
 	local pesoBarra = uso.estacao.barra and uso.estacao.barra:GetAttribute("PesoBarra")
 	local novo
 	if typeof(pesoBarra) == "number" then
 		-- barra: o peso é a barra + as anilhas dos dois lados (a lista já veio conferida, ou a última usada,
-		-- ou montada para metade da força)
-		maximo = math.max(forca, pesoBarra)
+		-- ou montada para o primeiro peso)
 		local anilhasDele = escolhasAnilhas[uso.player] or {}
 		escolhasAnilhas[uso.player] = anilhasDele
-		local pronta = lista or anilhasDele[exercicio] or Pesos.montar(math.max(0, (forca / 2 - pesoBarra) / 2))
+		local pronta = lista or anilhasDele[exercicio] or Pesos.montar(math.max(0, (primeiro - pesoBarra) / 2))
 		anilhasDele[exercicio] = pronta
 		novo = pesoBarra + 2 * Pesos.somar(pronta)
 		minhas[exercicio] = novo
@@ -144,8 +150,14 @@ local function aplicarPeso(uso: Uso, kg: number?, lista: { number }?)
 		uso.kg = novo
 		Academia.mostrarPeso(uso.estacao, novo, pronta)
 	else
-		local pedido = kg or minhas[exercicio] or math.floor(forca / 2 / config.passo) * config.passo
-		novo = math.clamp(pedido, config.minimo, maximo)
+		local pedido = kg or minhas[exercicio] or if uso.estacao.continuo then config.padrao else math.floor(primeiro / config.passo) * config.passo
+		local estagio = estagioDe(uso.estacao)
+		if estagio then -- cada versão tem a sua faixa de peso
+			novo = math.clamp(math.floor(pedido / estagio.passo) * estagio.passo, estagio.minimo, math.min(estagio.maximo, Pesos.LIMITE))
+			personagem:SetAttribute("Estagio", estagio.nome)
+		else
+			novo = math.clamp(pedido, config.minimo, Pesos.LIMITE)
+		end
 		minhas[exercicio] = novo
 		if novo ~= uso.kg then
 			uso.kg = novo
@@ -154,7 +166,6 @@ local function aplicarPeso(uso: Uso, kg: number?, lista: { number }?)
 	end
 	uso.lento = (Pesos.dificuldade(novo / forca))
 	personagem:SetAttribute("Peso", novo)
-	personagem:SetAttribute("PesoMax", maximo)
 	personagem:SetAttribute("Dificuldade", novo / forca)
 end
 
@@ -196,11 +207,11 @@ local function sair(apoio: BasePart)
 		end
 		personagem:SetAttribute("Exercicio", nil)
 		personagem:SetAttribute("Peso", nil)
-		personagem:SetAttribute("PesoMax", nil)
 		personagem:SetAttribute("Anilhas", nil)
 		personagem:SetAttribute("Dificuldade", nil)
 		personagem:SetAttribute("Aparelho", nil)
 		personagem:SetAttribute("EmProva", nil)
+		personagem:SetAttribute("Estagio", nil)
 	end
 end
 
@@ -430,7 +441,17 @@ eventoPeso.OnServerEvent:Connect(function(player: Player, direcao: unknown)
 		return
 	end
 	uso.mudouPeso = os.clock()
-	aplicarPeso(uso, (uso.kg or config.minimo) + (direcao :: number) * config.passo)
+	if uso.estacao.continuo then -- esteira: o nível vizinho
+		local n = math.clamp(Pesos.nivelCorrida(uso.kg or config.minimo) + (direcao :: number), 1, #Pesos.CORRIDA)
+		aplicarPeso(uso, Pesos.CORRIDA[n].kmh)
+		return
+	end
+	local estagio = estagioDe(uso.estacao)
+	if estagio and direcao == 1 and uso.kg == estagio.maximo then
+		Barra.avisar(player, `Limite desta versão: {estagio.maximo} kg`)
+		return
+	end
+	aplicarPeso(uso, (uso.kg or config.minimo) + (direcao :: number) * (if estagio then estagio.passo else config.passo))
 end)
 
 eventoAnilhas.OnServerEvent:Connect(function(player: Player, acao: unknown, kg: unknown)
@@ -487,9 +508,7 @@ Players.PlayerRemoving:Connect(function(player: Player)
 	escolhasAnilhas[player] = nil
 end)
 
--- Esteira: enquanto ele corre, conta uma vez a cada CORRIDA_PASSO / velocidade segundos (4 km/h: 2,25 s;
--- 15 km/h: 0,6 s, o limite do main.server)
-local CORRIDA_PASSO = 9
+-- Esteira: enquanto ele corre, conta uma vez a cada "intervalo" do nível (Pesos.CORRIDA)
 task.spawn(function()
 	while true do
 		task.wait(0.1)
@@ -498,7 +517,7 @@ task.spawn(function()
 			local estacao = uso.estacao
 			local tempos = TemposBarra[estacao.exercicio]
 			if estacao.continuo and Barra.aoRepetir and agora - uso.entrouEm >= tempos.PRONTO
-				and agora - uso.ultimaRep >= CORRIDA_PASSO / (uso.kg or 8) then
+				and agora - uso.ultimaRep >= Pesos.CORRIDA[Pesos.nivelCorrida(uso.kg or 4)].intervalo then
 				Barra.aoRepetir(uso.player, estacao)
 			end
 		end

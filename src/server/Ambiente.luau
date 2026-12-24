@@ -404,7 +404,7 @@ function Ambiente.esteira(pai: Instance, nome: string, cf: CFrame, k: number): (
 	faixas.Name = "Faixas"
 	faixas.Parent = m
 	for f = 1, 8 do
-		caixa(faixas, "Faixa" .. f, Vector3.new(2.2, 0.02, 0.1), cf * CFrame.new(0, 0.62, 0.1 - 3.2 + (f - 0.5) * 0.8), Color3.fromRGB(48, 48, 48), M.Fabric)
+		caixa(faixas, "Faixa" .. f, Vector3.new(2.2, 0.02, 0.1), cf * CFrame.new(0, 0.62, 0.1 - 3.2 + (f - 0.5) * 0.8), Color3.fromRGB(78, 78, 82), M.Fabric)
 	end
 	cilindro(m, "Rolo", 3.02, 0.45, cf * CFrame.new(0, 0.35, 3.45), CORES.metal, M.Metal)
 	caixa(m, "Motor", Vector3.new(3.06, 0.8, 1.1), cf * CFrame.new(0, 0.5, -3.9), CORES.metal, M.Metal, true) -- (mais largo que a base)
@@ -1319,9 +1319,9 @@ function Ambiente.construir(mapa: Model)
 	tatame(m, Vector3.new(-186, CHAO, -38), 28, 12)
 	-- (o corpo da estátua vem do Roblox: não segura o mapa)
 	task.spawn(pensador, m, CFrame.new(-200, CHAO, 0) * CFrame.Angles(0, -math.pi / 2, 0))
-	for _, z in { -14, 14 } do -- (o lado sul do pátio é da Coluna de Hércules e do Escudo de Ares: Academia.luau)
-		bancoPedra(m, CFrame.new(-190, CHAO, z) * CFrame.Angles(0, math.pi / 2, 0))
-	end
+	-- (o lado sul do pátio é do Complexo dos Heróis, Herois.luau: o banco de lá fica fora da entrada dele)
+	bancoPedra(m, CFrame.new(-190, CHAO, -14) * CFrame.Angles(0, math.pi / 2, 0))
+	bancoPedra(m, CFrame.new(-213, CHAO, 13) * CFrame.Angles(0, math.pi / 2, 0))
 	bancoPedra(m, CFrame.new(-152, CHAO, 26))
 	bancoPedra(m, CFrame.new(-152, CHAO, -26))
 

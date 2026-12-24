@@ -47,9 +47,35 @@ Pesos.EXERCICIOS = {
 	RemadaMaquina = { minimo = 10, passo = 10, padrao = 40, inicio = 35 },
 	-- tatame: anilhas em cima da barriga (- e +)
 	AbdominalSolo = { minimo = 5, passo = 5, padrao = 10, inicio = 10 },
-	-- esteira: o "peso" é a velocidade (até 7 km/h caminha, depois corre)
-	Corrida = { minimo = 4, passo = 1, padrao = 8, inicio = 8, unidade = "km/h" },
+	-- esteira: o "peso" é a velocidade, em níveis (Pesos.CORRIDA); "inicio" = até onde as pernas de quem começa aguentam
+	Corrida = { minimo = 4, passo = 1, padrao = 5.5, inicio = 10, unidade = "km/h" },
 } :: { [string]: Config }
+
+-- NÍVEIS DA ESTEIRA: três de caminhada e cinco de corrida (o jeito de correr de cada um: src/client/Corrida.luau).
+-- "intervalo" = segundos entre um ganho de estamina e o outro (o mais rápido é o limite do main.server)
+Pesos.CORRIDA = {
+	{ kmh = 4, nome = "Passeio", intervalo = 2.25 },
+	{ kmh = 5.5, nome = "Caminhada", intervalo = 1.65 },
+	{ kmh = 7, nome = "Marcha", intervalo = 1.3 },
+	{ kmh = 9, nome = "Trote", intervalo = 1 },
+	{ kmh = 12, nome = "Corrida leve", intervalo = 0.82 },
+	{ kmh = 15, nome = "Corrida", intervalo = 0.72 },
+	{ kmh = 18, nome = "Corrida forte", intervalo = 0.65 },
+	{ kmh = 22, nome = "Disparada", intervalo = 0.6 },
+}
+-- o nível dessa velocidade (o mais alto que ela alcança)
+function Pesos.nivelCorrida(kmh: number): number
+	local nivel = 1
+	for n, c in Pesos.CORRIDA do
+		if kmh >= c.kmh then
+			nivel = n
+		end
+	end
+	return nivel
+end
+
+-- o peso máximo das máquinas de - e + (só para não crescer sem fim: dá para passar da força, e aí a repetição falha)
+Pesos.LIMITE = 100000
 
 -- ANILHAS das barras (supino, agachamento, rosca com barra): o jogador põe uma de cada lado por vez, até
 -- ANILHAS_POR_LADO. Cada peso tem a sua cor e fica maior e mais grossa quanto mais pesada (raio e grossura em
@@ -147,12 +173,6 @@ function Pesos.forca(exercicio: string, xp: { [string]: number }): number
 	return Pesos.EXERCICIOS[exercicio].inicio * media / Musculos.FORCA_INICIAL
 end
 
--- O mais pesado que dá para pôr (nunca menos que o mínimo)
-function Pesos.maximo(exercicio: string, forca: number): number
-	local c = Pesos.EXERCICIOS[exercicio]
-	return math.max(c.minimo, math.floor(forca / c.passo) * c.passo)
-end
-
 -- Peso / força (0 a 1) -> quanto a repetição fica mais lenta (1 = normal) e quanto treme (0 a 1).
 -- Até ~40% da força é como se não tivesse peso; perto de 100% fica 3x mais lenta e tremendo.
 function Pesos.dificuldade(relacao: number): (number, number)
@@ -167,7 +187,7 @@ do
 	lento, treme = Pesos.dificuldade(1)
 	assert(lento == 3 and treme == 1, "Pesos: na força máxima é 3x mais lento e treme")
 	assert(Pesos.forca("Supino", {}) == 40, "Pesos: força inicial = inicio")
-	assert(Pesos.maximo("Supino", 47) == 40 and Pesos.maximo("Supino", 5) == 20, "Pesos: máximo arredonda para baixo")
+	assert(Pesos.nivelCorrida(4) == 1 and Pesos.nivelCorrida(9) == 4 and Pesos.nivelCorrida(22) == 8, "Pesos: níveis da esteira")
 	local lista = Pesos.montar(37.5)
 	assert(#lista == 3 and lista[1] == 25 and Pesos.somar(lista) == 37.5, "Pesos: montar anilhas")
 	assert(#Pesos.montar(1e6) == Pesos.ANILHAS_POR_LADO, "Pesos: no máximo 10 anilhas por lado")

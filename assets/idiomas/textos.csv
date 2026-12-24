@@ -1,0 +1,1072 @@
+Key,Context,Example,Source,en-us
+menu.loja,,Botões do menu principal e textos soltos do HUD,Loja,Shop
+menu.presentes,,Botões do menu principal e textos soltos do HUD,Presentes,Gifts
+menu.atributos,,Botões do menu principal e textos soltos do HUD,Atributos,Stats
+menu.miss_es,,Botões do menu principal e textos soltos do HUD,Missões,Quests
+menu.evento,,Botões do menu principal e textos soltos do HUD,Evento,Event
+menu.evento_1_,,Botões do menu principal e textos soltos do HUD,Evento {1},Event {1}
+menu.olimpo,,Botões do menu principal e textos soltos do HUD,Olimpo,Olympus
+menu.classe,,Botões do menu principal e textos soltos do HUD,Classe,Class
+menu.invent_rio,,Botões do menu principal e textos soltos do HUD,Inventário,Inventory
+menu.ajustes,,Botões do menu principal e textos soltos do HUD,Ajustes,Settings
+menu.ao_vivo_,,Botões do menu principal e textos soltos do HUD,AO VIVO!,LIVE!
+menu.em_jogo,,Botões do menu principal e textos soltos do HUD,Em jogo,In progress
+menu.estamina,,Botões do menu principal e textos soltos do HUD,Estamina,Stamina
+menu.estamina_1_2_,,Botões do menu principal e textos soltos do HUD,Estamina {1}/{2},Stamina {1}/{2}
+menu.miss_es_2,,Botões do menu principal e textos soltos do HUD,MISSÕES,QUESTS
+menu.novas_em_1_2_,,Botões do menu principal e textos soltos do HUD,novas em {1}:{2},new in {1}:{2}
+menu.novas_em_1_2_3_,,Botões do menu principal e textos soltos do HUD,novas em {1}:{2}:{3},new in {1}:{2}:{3}
+menu._1_x_2_translate_,,Botões do menu principal e textos soltos do HUD,{1}x {2:translate},{1}x {2:translate}
+menu._1_estamina_m_x_,,Botões do menu principal e textos soltos do HUD,+{1} estamina máx.,+{1} max stamina
+menu._1_for_a,,Botões do menu principal e textos soltos do HUD,+{1} força,+{1} strength
+menu.for_a,,Botões do menu principal e textos soltos do HUD,Força,Strength
+titulos.loja_do_olimpo,,Títulos de janela,LOJA DO OLIMPO,OLYMPUS SHOP
+titulos.rel_quias_do_marquinho,,Títulos de janela,RELÍQUIAS DO MARQUINHO,MARQUINHO'S RELICS
+titulos.invent_rio,,Títulos de janela,INVENTÁRIO,INVENTORY
+titulos.recep_o,,Títulos de janela,RECEPÇÃO,RECEPTION
+titulos.atributos,,Títulos de janela,ATRIBUTOS,STATS
+titulos.presentes_do_olimpo,,Títulos de janela,PRESENTES DO OLIMPO,GIFTS OF OLYMPUS
+titulos.eventos_do_coliseu,,Títulos de janela,EVENTOS DO COLISEU,COLOSSEUM EVENTS
+titulos.provas_do_olimpo,,Títulos de janela,PROVAS DO OLIMPO,TRIALS OF OLYMPUS
+titulos.esta_o,,Títulos de janela,ESTAÇÃO,STATION
+titulos.mapa_do_olimpo,,Títulos de janela,MAPA DO OLIMPO,MAP OF OLYMPUS
+titulos.classes_do_olimpo,,Títulos de janela,CLASSES DO OLIMPO,CLASSES OF OLYMPUS
+titulos.ajustes,,Títulos de janela,AJUSTES,SETTINGS
+loja.ofertas,,Loja de Robux e de dinheiro do jogo,Ofertas,Offers
+loja.impulsos,,Loja de Robux e de dinheiro do jogo,Impulsos,Boosts
+loja.b_n_os,,Loja de Robux e de dinheiro do jogo,Bênçãos,Blessings
+loja.classes,,Loja de Robux e de dinheiro do jogo,Classes,Classes
+loja.visuais,,Loja de Robux e de dinheiro do jogo,Visuais,Cosmetics
+loja.permanentes,,Loja de Robux e de dinheiro do jogo,Permanentes,Permanent
+loja.dinheiro,,Loja de Robux e de dinheiro do jogo,Dinheiro,Cash
+loja.robux,,Loja de Robux e de dinheiro do jogo,ROBUX,ROBUX
+loja.jogando,,Loja de Robux e de dinheiro do jogo,JOGANDO,BY PLAYING
+loja.comprado_com_robux,,Loja de Robux e de dinheiro do jogo,comprado com Robux,bought with Robux
+loja.dinheiro_do_jogo,,Loja de Robux e de dinheiro do jogo,dinheiro do jogo,in-game cash
+loja.j_seu,,Loja de Robux e de dinheiro do jogo,Já é seu,Already yours
+loja.cole_o_completa,,Loja de Robux e de dinheiro do jogo,Coleção completa,Collection complete
+loja.mais_completo_para_treinar,,Loja de Robux e de dinheiro do jogo,MAIS COMPLETO PARA TREINAR,BEST FOR TRAINING
+loja.maior_economia,,Loja de Robux e de dinheiro do jogo,MAIOR ECONOMIA,BIGGEST SAVINGS
+loja.exclusivo,,Loja de Robux e de dinheiro do jogo,EXCLUSIVO,EXCLUSIVE
+loja.separado_1_,,Loja de Robux e de dinheiro do jogo,Separado: {1},Separately: {1}
+loja.economia_de_1_,,Loja de Robux e de dinheiro do jogo,Economia de {1}%,Save {1}%
+loja._1_translate_2_min,,Loja de Robux e de dinheiro do jogo,"{1:translate}, {2} min","{1:translate}, {2} min"
+loja._1_translate_2_h,,Loja de Robux e de dinheiro do jogo,"{1:translate}, {2} h","{1:translate}, {2} h"
+loja.impulsos_de_progress_o,,Loja de Robux e de dinheiro do jogo,IMPULSOS DE PROGRESSÃO,PROGRESS BOOSTS
+loja.o_tempo_s_corre_com_voc_no_jogo_e_fora_das_prova,,Loja de Robux e de dinheiro do jogo,O tempo só corre com você no jogo e fora das provas. Comprar de novo soma o tempo.,Time only runs while you are in the game and outside competitions. Buying again adds time.
+loja.ativo_1_min,,Loja de Robux e de dinheiro do jogo,Ativo: {1} min,Active: {1} min
+loja.impulsos_n_o_valem_nas_provas_nem_nas_competi_es,,Loja de Robux e de dinheiro do jogo,Impulsos não valem nas provas nem nas competições oficiais. Também vêm de graça nos presentes diários.,Boosts have no effect in trials or official competitions. You also get them free from daily gifts.
+loja.usar,,Loja de Robux e de dinheiro do jogo,Usar,Use
+loja.tirar,,Loja de Robux e de dinheiro do jogo,Tirar,Remove
+loja.visuais_2,,Loja de Robux e de dinheiro do jogo,VISUAIS,COSMETICS
+loja.s_apar_ncia_n_o_d_o_for_a_nem_vantagem_um_de_cad,,Loja de Robux e de dinheiro do jogo,"Só aparência: não dão força nem vantagem. Um de cada tipo por vez, somados aos acessórios do Marquinho.","Looks only: no strength and no advantage. One of each type at a time, on top of Marquinho's accessories."
+loja.7_dias_de_presentes,,Loja de Robux e de dinheiro do jogo,7 dias de presentes,7 days of gifts
+loja.no_1_translate_,,Loja de Robux e de dinheiro do jogo,No {1:translate},In the {1:translate}
+loja.benef_cios_permanentes,,Loja de Robux e de dinheiro do jogo,BENEFÍCIOS PERMANENTES,PERMANENT BENEFITS
+loja.compra_uma_vez_vale_para_sempre_,,Loja de Robux e de dinheiro do jogo,"Compra uma vez, vale para sempre.","Buy once, keep forever."
+loja.virar_zeus,,Loja de Robux e de dinheiro do jogo,Virar Zeus,Become Zeus
+loja.dinheiro_do_jogo_2,,Loja de Robux e de dinheiro do jogo,DINHEIRO DO JOGO,IN-GAME CASH
+loja.tudo_o_que_ele_compra_tamb_m_se_alcan_a_jogando_,,Loja de Robux e de dinheiro do jogo,Tudo o que ele compra também se alcança jogando.,Everything it buys can also be earned by playing.
+loja.ganhe_jogando,,Loja de Robux e de dinheiro do jogo,Ganhe jogando,Earn by playing
+loja.miss_es_r_pidas_a_cada_10_minutos_miss_es_di_ria,,Loja de Robux e de dinheiro do jogo,"Missões rápidas a cada 10 minutos, missões diárias na recepção, provas, Espada na Areia e o presente de cada dia.","Quick quests every 10 minutes, daily quests at the reception, trials, Sword in the Sand and a gift every day."
+musica.m_sicas,,Aba Músicas da loja e tocador,Músicas,Music
+musica.m_sicas_2,,Aba Músicas da loja e tocador,MÚSICAS,MUSIC
+musica.compre_uma_vez_e_elas_entram_no_tocador_do_alto_,,Aba Músicas da loja e tocador,Compre uma vez e elas entram no tocador do alto da tela. As outras faixas são grátis.,Buy once and they join the player at the top of the screen. The other tracks are free.
+musica.trilhas_do_olimpo,,Aba Músicas da loja e tocador,Trilhas do Olimpo,Olympus Soundtrack
+musica.quatro_m_sicas_originais_feitas_s_para_o_olympus,,Aba Músicas da loja e tocador,"Quatro músicas originais, feitas só para o Olympus.","Four original songs, made only for Olympus."
+musica.marcha_dos_tit_s,,Aba Músicas da loja e tocador,Marcha dos Titãs,March of the Titans
+musica.forja_de_hefesto,,Aba Músicas da loja e tocador,Forja de Hefesto,Forge of Hephaestus
+musica.lira_de_apolo,,Aba Músicas da loja e tocador,Lira de Apolo,Lyre of Apollo
+musica.f_ria_do_olimpo,,Aba Músicas da loja e tocador,Fúria do Olimpo,Fury of Olympus
+musica.tambores_de_guerra_coro_e_metais_,,Aba Músicas da loja e tocador,"Tambores de guerra, coro e metais.","War drums, choir and brass."
+musica.grave_pesado_no_ritmo_da_bigorna_,,Aba Músicas da loja e tocador,Grave pesado no ritmo da bigorna.,Heavy bass to the beat of the anvil.
+musica.lira_calma_para_descansar_entre_as_s_ries_,,Aba Músicas da loja e tocador,Lira calma para descansar entre as séries.,A calm lyre for resting between sets.
+musica.acelerada_para_a_ltima_s_rie_,,Aba Músicas da loja e tocador,"Acelerada, para a última série.","Fast, for the last set."
+musica.ouvir_amostra,,Aba Músicas da loja e tocador,Ouvir amostra,Listen
+musica.tocar,,Aba Músicas da loja e tocador,Tocar,Play
+musica.parar,,Aba Músicas da loja e tocador,Parar,Stop
+produto.for_a_em_dobro,,Nomes e descrições dos produtos com Robux,Força em dobro,Double Strength
+produto.cada_repeti_o_d_o_dobro_de_for_a,,Nomes e descrições dos produtos com Robux,Cada repetição dá o dobro de força,Every rep gives twice the strength
+produto.dinheiro_em_dobro,,Nomes e descrições dos produtos com Robux,Dinheiro em dobro,Double Cash
+produto.as_miss_es_pagam_o_dobro,,Nomes e descrições dos produtos com Robux,As missões pagam o dobro,Quests pay double
+produto.vigor,,Nomes e descrições dos produtos com Robux,Vigor,Vigor
+produto.cada_repeti_o_gasta_metade_da_estamina,,Nomes e descrições dos produtos com Robux,Cada repetição gasta metade da estamina,Every rep costs half the stamina
+produto.pacote_do_her_i,,Nomes e descrições dos produtos com Robux,Pacote do Herói,Hero Pack
+produto.o_come_o_de_toda_lenda_,,Nomes e descrições dos produtos com Robux,O começo de toda lenda.,Where every legend begins.
+produto.pacote_do_campe_o,,Nomes e descrições dos produtos com Robux,Pacote do Campeão,Champion Pack
+produto.para_quem_treina_com_hora_marcada_para_vencer_,,Nomes e descrições dos produtos com Robux,Para quem treina com hora marcada para vencer.,For those with an appointment with victory.
+produto.pacote_divino,,Nomes e descrições dos produtos com Robux,Pacote Divino,Divine Pack
+produto.o_visual_completo_de_um_deus_do_olimpo_,,Nomes e descrições dos produtos com Robux,O visual completo de um deus do Olimpo.,The full look of an Olympian god.
+produto.f_ria_dos_tit_s,,Nomes e descrições dos produtos com Robux,Fúria dos Titãs,Fury of the Titans
+produto.os_tr_s_impulsos_ao_mesmo_tempo,,Nomes e descrições dos produtos com Robux,Os três impulsos ao mesmo tempo,All three boosts at once
+produto.1_invoca_o,,Nomes e descrições dos produtos com Robux,1 invocação,1 invocation
+produto._1_invoca_es,,Nomes e descrições dos produtos com Robux,{1} invocações,{1} invocations
+produto.sorteia_uma_b_n_o_dos_deuses_,,Nomes e descrições dos produtos com Robux,Sorteia uma bênção dos deuses.,Draws one blessing from the gods.
+produto.sorteia_cinco_vezes_,,Nomes e descrições dos produtos com Robux,Sorteia cinco vezes.,Draws five times.
+produto.1_reroll,,Nomes e descrições dos produtos com Robux,1 reroll,1 reroll
+produto._1_rerolls,,Nomes e descrições dos produtos com Robux,{1} rerolls,{1} rerolls
+produto.sorteia_uma_classe_nova_,,Nomes e descrições dos produtos com Robux,Sorteia uma classe nova.,Draws a new class.
+produto.sorteia_quinze_vezes_,,Nomes e descrições dos produtos com Robux,Sorteia quinze vezes.,Draws fifteen times.
+produto.patrono_do_olimpo,,Nomes e descrições dos produtos com Robux,Patrono do Olimpo,Patron of Olympus
+produto.para_sempre_25_de_dinheiro_nas_miss_es_50_de_din,,Nomes e descrições dos produtos com Robux,"Para sempre: +25% de dinheiro nas missões, +50% de dinheiro nos presentes diários e a Tanga do Patrono.","Forever: +25% cash from quests, +50% cash from daily gifts and the Patron's Loincloth."
+produto.bolsa_de_dracmas,,Nomes e descrições dos produtos com Robux,Bolsa de dracmas,Pouch of Drachmas
+produto.um_empurr_o_no_come_o_,,Nomes e descrições dos produtos com Robux,Um empurrão no começo.,A push at the start.
+produto.ba_de_dracmas,,Nomes e descrições dos produtos com Robux,Baú de dracmas,Chest of Drachmas
+produto.para_evoluir_os_acess_rios_,,Nomes e descrições dos produtos com Robux,Para evoluir os acessórios.,For upgrading accessories.
+produto.tesouro_do_templo,,Nomes e descrições dos produtos com Robux,Tesouro do templo,Temple Treasure
+produto.o_maior_volume_de_dinheiro_da_loja_,,Nomes e descrições dos produtos com Robux,O maior volume de dinheiro da loja.,The largest amount of cash in the shop.
+produto.1_invoca_o_de_b_n_o,,Nomes e descrições dos produtos com Robux,1 invocação de bênção,1 blessing invocation
+produto._1_invoca_es_de_b_n_o,,Nomes e descrições dos produtos com Robux,{1} invocações de bênção,{1} blessing invocations
+produto.1_reroll_de_classe,,Nomes e descrições dos produtos com Robux,1 reroll de classe,1 class reroll
+produto._1_rerolls_de_classe,,Nomes e descrições dos produtos com Robux,{1} rerolls de classe,{1} class rerolls
+bencao.em_uso,,Bênçãos dos deuses,EM USO,IN USE
+bencao.subiu_para_o_n_vel_1_,,Bênçãos dos deuses,SUBIU PARA O NÍVEL {1}!,REACHED LEVEL {1}!
+bencao.b_n_o_nova_,,Bênçãos dos deuses,BÊNÇÃO NOVA!,NEW BLESSING!
+bencao.nenhuma_b_n_o_ainda,,Bênçãos dos deuses,Nenhuma bênção ainda,No blessing yet
+bencao.fa_a_uma_invoca_o_e_um_dos_seis_deuses_responde_,,Bênçãos dos deuses,Faça uma invocação e um dos seis deuses responde.,Make an invocation and one of the six gods will answer.
+bencao.voc_tem_1_invoca_o,,Bênçãos dos deuses,Você tem 1 invocação,You have 1 invocation
+bencao.voc_tem_1_invoca_es,,Bênçãos dos deuses,Você tem {1} invocações,You have {1} invocations
+bencao.cole_o_completa,,Bênçãos dos deuses,COLEÇÃO COMPLETA,COLLECTION COMPLETE
+bencao.confirmar_gasta_1,,Bênçãos dos deuses,CONFIRMAR: GASTA 1,CONFIRM: USES 1
+bencao.invocar,,Bênçãos dos deuses,INVOCAR,INVOKE
+bencao.suas_b_n_os_j_est_o_todas_no_m_ximo,,Bênçãos dos deuses,Suas bênçãos já estão todas no máximo,All your blessings are already maxed
+bencao.sem_invoca_es_v_m_nos_presentes_di_rios_,,Bênçãos dos deuses,Sem invocações! Vêm nos presentes diários.,No invocations! They come with daily gifts.
+bencao.sem_invoca_es_,,Bênçãos dos deuses,Sem invocações!,No invocations!
+bencao.cada_invoca_o_libera_uma_b_n_o_ou_sobe_o_n_vel_d,,Bênçãos dos deuses,Cada invocação libera uma bênção ou sobe o nível de uma sua. Você nunca perde as que já tem.,Each invocation unlocks a blessing or levels up one of yours. You never lose the ones you have.
+bencao.chance_1_,,Bênçãos dos deuses,Chance {1}%,Chance {1}%
+bencao.n_veis_1_2_3_,,Bênçãos dos deuses,Níveis: {1} / {2} / {3},Levels: {1} / {2} / {3}
+bencao.mais_invoca_es,,Bênçãos dos deuses,Mais invocações,More invocations
+bencao.resultado_aleat_rio_com_as_chances_escritas_acim,,Bênçãos dos deuses,"Resultado aleatório, com as chances escritas acima.","Random result, with the odds shown above."
+bencao.uma_b_n_o_em_uso_por_vez_troque_quando_quiser_b_,,Bênçãos dos deuses,"Uma bênção em uso por vez; troque quando quiser. Bênçãos valem no treino e nas missões, nunca nas provas.","One blessing at a time; switch whenever you like. Blessings work in training and quests, never in competitions."
+bencao.b_n_o_de_zeus,,Bênçãos dos deuses,Bênção de Zeus,Blessing of Zeus
+bencao.b_n_o_de_poseidon,,Bênçãos dos deuses,Bênção de Poseidon,Blessing of Poseidon
+bencao.b_n_o_de_ares,,Bênçãos dos deuses,Bênção de Ares,Blessing of Ares
+bencao.b_n_o_de_hermes,,Bênçãos dos deuses,Bênção de Hermes,Blessing of Hermes
+bencao.b_n_o_de_apolo,,Bênçãos dos deuses,Bênção de Apolo,Blessing of Apollo
+bencao.b_n_o_de_hefesto,,Bênçãos dos deuses,Bênção de Hefesto,Blessing of Hephaestus
+bencao._1_de_for_a_em_cada_repeti_o,,Bênçãos dos deuses,+{1}% de força em cada repetição,+{1}% strength from every rep
+bencao._1_de_estamina_m_xima,,Bênçãos dos deuses,+{1} de estamina máxima,+{1} max stamina
+bencao._1_de_for_a_nos_m_sculos_abaixo_da_sua_m_dia,,Bênçãos dos deuses,+{1}% de força nos músculos abaixo da sua média,+{1}% strength for muscles below your average
+bencao.anda_1_mais_r_pido,,Bênçãos dos deuses,Anda {1}% mais rápido,Walk {1}% faster
+bencao._1_de_dinheiro_nas_miss_es,,Bênçãos dos deuses,+{1}% de dinheiro nas missões,+{1}% cash from quests
+bencao.cada_repeti_o_gasta_1_menos_estamina,,Bênçãos dos deuses,Cada repetição gasta {1}% menos estamina,Every rep costs {1}% less stamina
+bencao.todas_as_b_n_os_no_m_ximo_suas_invoca_es_viraram,,Bênçãos dos deuses,Todas as bênçãos no máximo: suas invocações viraram $ {1},All blessings maxed: your invocations became $ {1}
+visual.tanga,,Peças de aparência,Tanga,Loincloth
+visual.rastro,,Peças de aparência,Rastro,Trail
+visual.halo,,Peças de aparência,Halo,Halo
+visual.asas,,Peças de aparência,Asas,Wings
+visual.tanga_grega,,Peças de aparência,Tanga grega,Greek Loincloth
+visual.tanga_rubra,,Peças de aparência,Tanga rubra,Crimson Loincloth
+visual.tanga_do_egeu,,Peças de aparência,Tanga do Egeu,Aegean Loincloth
+visual.tanga_de_bronze,,Peças de aparência,Tanga de bronze,Bronze Loincloth
+visual.tanga_p_rpura_imperial,,Peças de aparência,Tanga púrpura imperial,Imperial Purple Loincloth
+visual.o_tecido_mais_caro_do_mundo_antigo_com_barra_de_,,Peças de aparência,"O tecido mais caro do mundo antigo, com barra de ouro.","The most expensive cloth of the ancient world, with a gold hem."
+visual.tanga_de_obsidiana,,Peças de aparência,Tanga de obsidiana,Obsidian Loincloth
+visual.pano_negro_com_barra_e_cinto_de_a_o_escuro_,,Peças de aparência,Pano negro com barra e cinto de aço escuro.,Black cloth with a dark steel hem and belt.
+visual.tanga_do_her_i,,Peças de aparência,Tanga do Herói,Hero's Loincloth
+visual.verde_de_louro_e_bronze_polido_s_no_pacote_do_he,,Peças de aparência,Verde de louro e bronze polido. Só no Pacote do Herói.,Laurel green and polished bronze. Only in the Hero Pack.
+visual.tanga_divina,,Peças de aparência,Tanga divina,Divine Loincloth
+visual.tecida_em_fio_de_ouro_s_no_pacote_divino_,,Peças de aparência,Tecida em fio de ouro. Só no Pacote Divino.,Woven from gold thread. Only in the Divine Pack.
+visual.tanga_do_patrono,,Peças de aparência,Tanga do Patrono,Patron's Loincloth
+visual.vinho_profundo_com_prata_s_para_patronos_do_olim,,Peças de aparência,Vinho profundo com prata. Só para Patronos do Olimpo.,Deep wine and silver. Only for Patrons of Olympus.
+visual.rastro_de_ouro,,Peças de aparência,Rastro de ouro,Golden Trail
+visual.fitas_douradas_seguem_os_seus_passos_,,Peças de aparência,Fitas douradas seguem os seus passos.,Golden ribbons follow your steps.
+visual.rastro_da_tempestade,,Peças de aparência,Rastro da tempestade,Storm Trail
+visual.o_azul_dos_raios_de_zeus_atr_s_de_voc_,,Peças de aparência,O azul dos raios de Zeus atrás de você.,The blue of Zeus's lightning behind you.
+visual.rastro_do_campe_o,,Peças de aparência,Rastro do Campeão,Champion's Trail
+visual.rubro_e_ouro_s_no_pacote_do_campe_o_,,Peças de aparência,Rubro e ouro. Só no Pacote do Campeão.,Crimson and gold. Only in the Champion Pack.
+visual.rastro_de_louros,,Peças de aparência,Rastro de louros,Laurel Trail
+visual.pr_mio_de_quem_completa_os_sete_dias_de_presente,,Peças de aparência,Prêmio de quem completa os sete dias de presentes.,The reward for completing seven days of gifts.
+visual.halo_solar,,Peças de aparência,Halo solar,Solar Halo
+visual.o_disco_do_sol_de_apolo_com_raios_de_ouro_atr_s_,,Peças de aparência,"O disco do sol de Apolo, com raios de ouro, atrás da cabeça.","Apollo's sun disc, with golden rays, behind your head."
+visual.asas_de_nike,,Peças de aparência,Asas de Nike,Wings of Nike
+visual.as_asas_da_deusa_da_vit_ria_em_tr_s_fileiras_de_,,Peças de aparência,"As asas da deusa da vitória, em três fileiras de penas de marfim e ouro.","The wings of the goddess of victory, in three rows of ivory and gold feathers."
+presente.um_presente_por_dia,,Presentes diários e comunidade,UM PRESENTE POR DIA,ONE GIFT A DAY
+presente.faltou_um_dia_voc_continua_de_onde_parou_depois_,,Presentes diários e comunidade,"Faltou um dia? Você continua de onde parou. Depois do sétimo, a semana recomeça.","Missed a day? You continue where you left off. After day seven, the week starts again."
+presente.dia_1_,,Presentes diários e comunidade,DIA {1},DAY {1}
+presente.resgatado,,Presentes diários e comunidade,Resgatado,Claimed
+presente.resgatar,,Presentes diários e comunidade,RESGATAR,CLAIM
+presente.amanh_,,Presentes diários e comunidade,Amanhã,Tomorrow
+presente.seu_presente_est_esperando,,Presentes diários e comunidade,Seu presente está esperando,Your gift is waiting
+presente.pr_ximo_em_1_2_3_,,Presentes diários e comunidade,próximo em {1}:{2}:{3},next in {1}:{2}:{3}
+presente.o_presente_de_hoje_chegou_veja_em_presentes_,,Presentes diários e comunidade,O presente de hoje chegou! Veja em Presentes.,Today's gift is here! Open Gifts.
+presente.o_pr_ximo_presente_chega_amanh_,,Presentes diários e comunidade,O próximo presente chega amanhã,The next gift arrives tomorrow
+presente.tesouro_do_olimpo,,Presentes diários e comunidade,Tesouro do Olimpo,Treasure of Olympus
+presente.invoca_o_de_b_n_o,,Presentes diários e comunidade,Invocação de bênção,Blessing invocation
+presente.dracmas_e_for_a,,Presentes diários e comunidade,Dracmas e força,Drachmas and strength
+presente._1_translate_2_min_3_,,Presentes diários e comunidade,"{1:translate}, {2} min
+$ {3}","{1:translate}, {2} min
+$ {3}"
+presente._1_translate_,,Presentes diários e comunidade,+ {1:translate},+ {1:translate}
+presente.fa_a_parte_da_comunidade_olympus_,,Presentes diários e comunidade,Faça parte da comunidade Olympus.,Join the Olympus community.
+presente.treine_com_os_amigos,,Presentes diários e comunidade,Treine com os amigos,Train with friends
+presente.novidades_do_jogo_e_1_de_boas_vindas_para_quem_m,,Presentes diários e comunidade,Novidades do jogo e $ {1} de boas-vindas para quem é membro.,Game news and a $ {1} welcome gift for members.
+presente.gostou_do_olympus_apoie_o_projeto_chame_os_amigo,,Presentes diários e comunidade,Gostou do Olympus? Apoie o projeto: chame os amigos para o mesmo servidor.,Enjoying Olympus? Support the project: invite your friends to the same server.
+presente.entrar,,Presentes diários e comunidade,Entrar,Join
+presente.receber,,Presentes diários e comunidade,Receber,Collect
+presente.dar_opini_o,,Presentes diários e comunidade,Dar opinião,Feedback
+presente.convidar,,Presentes diários e comunidade,Convidar,Invite
+presente.voc_j_recebeu,,Presentes diários e comunidade,Você já recebeu,You already received this
+presente.a_roblox_n_o_respondeu_tente_de_novo_,,Presentes diários e comunidade,A Roblox não respondeu. Tente de novo.,Roblox did not answer. Try again.
+presente.obrigado_por_fazer_parte_,,Presentes diários e comunidade,Obrigado por fazer parte!,Thanks for being part of it!
+presente.entre_na_comunidade_primeiro,,Presentes diários e comunidade,Entre na comunidade primeiro,Join the community first
+aviso.comprou_1_translate_,,Mensagens curtas do servidor,Comprou: {1:translate},Bought: {1:translate}
+aviso.acabou_1_translate_,,Mensagens curtas do servidor,Acabou: {1:translate},Ended: {1:translate}
+aviso.teste_1_translate_,,Mensagens curtas do servidor,TESTE: {1:translate},TEST: {1:translate}
+aviso.item_inv_lido,,Mensagens curtas do servidor,Item inválido,Invalid item
+aviso.indispon_vel_na_sua_regi_o,,Mensagens curtas do servidor,Indisponível na sua região,Not available in your region
+aviso.voc_j_tem,,Mensagens curtas do servidor,Você já tem,You already have it
+aviso.em_breve_,,Mensagens curtas do servidor,Em breve!,Coming soon!
+aviso.carregando_seus_dados_,,Mensagens curtas do servidor,Carregando seus dados...,Loading your data...
+aviso.n_o_foi_poss_vel_carregar_seu_progresso_entre_de,,Mensagens curtas do servidor,Não foi possível carregar seu progresso. Entre de novo em alguns segundos.,Could not load your progress. Please rejoin in a few seconds.
+aviso.miss_o_di_ria_completa_1_,,Mensagens curtas do servidor,Missão diária completa! +$ {1},Daily quest complete! +$ {1}
+aviso.miss_o_completa_1_,,Mensagens curtas do servidor,Missão completa! +$ {1},Quest complete! +$ {1}
+aviso.acess_rios_s_na_loja_do_marquinho,,Mensagens curtas do servidor,Acessórios só na loja do Marquinho,Accessories are sold only at Marquinho's
+aviso.compre_primeiro,,Mensagens curtas do servidor,Compre primeiro,Buy it first
+aviso.j_est_no_n_vel_m_ximo,,Mensagens curtas do servidor,Já está no nível máximo,Already at max level
+aviso.s_com_robux,,Mensagens curtas do servidor,Só com Robux,Robux only
+aviso.faltam_1_,,Mensagens curtas do servidor,Faltam $ {1},You need $ {1} more
+aviso._1_translate_subiu_para_o_n_vel_2_,,Mensagens curtas do servidor,{1:translate} subiu para o nível {2}!,{1:translate} reached level {2}!
+aviso.a_o_inv_lida,,Mensagens curtas do servidor,Ação inválida,Invalid action
+aviso.voc_j_zeus,,Mensagens curtas do servidor,Você já é Zeus,You are already Zeus
+aviso.voc_zeus_de_novo_,,Mensagens curtas do servidor,Você é Zeus de novo!,You are Zeus again!
+aviso.compra_com_robux_ainda_n_o_dispon_vel,,Mensagens curtas do servidor,Compra com Robux ainda não disponível,Robux purchase not available yet
+aviso.voc_n_o_tem_esse_acess_rio,,Mensagens curtas do servidor,Você não tem esse acessório,You don't own this accessory
+aviso.voc_n_o_tem_esse_visual,,Mensagens curtas do servidor,Você não tem esse visual,You don't own this cosmetic
+aviso.r_pido_demais_voc_perdeu_o_passo_,,Mensagens curtas do servidor,Rápido demais! Você perdeu o passo.,Too fast! You lost your footing.
+aviso.pesado_demais_voc_n_o_aguentou_o_peso_,,Mensagens curtas do servidor,Pesado demais! Você não aguentou o peso.,Too heavy! You couldn't handle the weight.
+aviso.sem_estamina_descanse_um_pouco_ou_corra_na_estei,,Mensagens curtas do servidor,Sem estamina! Descanse um pouco ou corra na esteira.,Out of stamina! Rest a little or run on the treadmill.
+aviso.o_supino_de_ouro_da_loja,,Mensagens curtas do servidor,O supino de ouro é da loja,The golden bench press is sold in the shop
+aviso.guarde_os_halteres_no_rack_primeiro,,Mensagens curtas do servidor,Guarde os halteres no rack primeiro,Put the dumbbells back on the rack first
+aviso.termine_a_prova_primeiro,,Mensagens curtas do servidor,Termine a prova primeiro,Finish the competition first
+aviso.limite_desta_vers_o_1_kg,,Mensagens curtas do servidor,Limite desta versão: {1} kg,Limit of this version: {1} kg
+aviso.no_m_ximo_1_anilhas_de_cada_lado,,Mensagens curtas do servidor,No máximo {1} anilhas de cada lado,At most {1} plates per side
+aviso._1_kg_muito_pesado_,,Mensagens curtas do servidor,{1} kg: muito pesado!,{1} kg: too heavy!
+aviso.clique_para_fazer_rosca_direta,,Mensagens curtas do servidor,Clique para fazer rosca direta,Click to do biceps curls
+aviso._1_kg_muito_pesado_para_2_translate_,,Mensagens curtas do servidor,{1} kg é muito pesado para {2:translate},{1} kg is too heavy for {2:translate}
+aviso.o_banco_est_ocupado,,Mensagens curtas do servidor,O banco está ocupado,The bench is taken
+aviso.chegue_mais_perto_da_esta_o,,Mensagens curtas do servidor,Chegue mais perto da estação,Get closer to the station
+aviso.outro_atleta_est_usando_esta_esta_o,,Mensagens curtas do servidor,Outro atleta está usando esta estação,Another athlete is using this station
+aviso.voc_ainda_n_o_abriu_esta_vers_o,,Mensagens curtas do servidor,Você ainda não abriu esta versão,You haven't unlocked this version yet
+aviso.o_evento_n_o_est_aberto_agora,,Mensagens curtas do servidor,O evento não está aberto agora,The event is not open right now
+aviso.saia_do_aparelho_primeiro,,Mensagens curtas do servidor,Saia do aparelho primeiro,Leave the machine first
+aviso.novo_recorde_pessoal_1_2_translate_em_3_translat,,Mensagens curtas do servidor,Novo recorde pessoal: {1} {2:translate} em {3:translate},New personal best: {1} {2:translate} in {3:translate}
+classe.sua_classe,,Tela de classes e sorteio de classe,SUA CLASSE,YOUR CLASS
+classe.sem_aura,,Tela de classes e sorteio de classe,sem aura,no aura
+classe.for_a_por_repeti_o,,Tela de classes e sorteio de classe,Força por repetição,Strength per rep
+classe.estamina_m_xima,,Tela de classes e sorteio de classe,Estamina máxima,Max stamina
+classe.regenera_o,,Tela de classes e sorteio de classe,Regeneração,Regeneration
+classe.chance_de_obter,,Tela de classes e sorteio de classe,Chance de obter,Chance to get
+classe.ver_aura_no_meu_personagem,,Tela de classes e sorteio de classe,Ver aura no meu personagem,Preview aura on my character
+classe.ver_aura_de_1_translate_,,Tela de classes e sorteio de classe,Ver aura de {1:translate},Preview aura: {1:translate}
+classe.cat_logo_de_classes,,Tela de classes e sorteio de classe,CATÁLOGO DE CLASSES,CLASS CATALOG
+classe.clique_numa_carta_para_ver,,Tela de classes e sorteio de classe,clique numa carta para ver,click a card to view
+classe.chance_total_1_,,Tela de classes e sorteio de classe,chance total {1}%,total chance {1}%
+classe.atual,,Tela de classes e sorteio de classe,ATUAL,CURRENT
+classe.rerolls,,Tela de classes e sorteio de classe,REROLLS,REROLLS
+classe.rolar_mesmo,,Tela de classes e sorteio de classe,Rolar mesmo,Roll anyway
+classe.cancelar,,Tela de classes e sorteio de classe,Cancelar,Cancel
+classe.pr_via_do_cat_logo,,Tela de classes e sorteio de classe,PRÉVIA DO CATÁLOGO,CATALOG PREVIEW
+classe.sem_classe_ainda,,Tela de classes e sorteio de classe,Sem classe ainda,No class yet
+classe.use_um_reroll,,Tela de classes e sorteio de classe,USE UM REROLL,USE A REROLL
+classe.role_uma_classe_para_ganhar_b_nus_e_nas_raras_um,,Tela de classes e sorteio de classe,"Role uma classe para ganhar bônus e, nas raras, uma aura.","Roll a class to get bonuses and, on rarer ones, an aura."
+classe.aura_1_translate_,,Tela de classes e sorteio de classe,Aura — {1:translate},Aura — {1:translate}
+classe.sem_aura_comum_,,Tela de classes e sorteio de classe,Sem aura (comum),No aura (common)
+classe.sem_rerolls_compre_mais_ao_lado_,,Tela de classes e sorteio de classe,Sem rerolls! Compre mais ao lado.,No rerolls! Buy more next to this button.
+classe.sem_rerolls_,,Tela de classes e sorteio de classe,Sem rerolls!,No rerolls!
+classe.rolar_classe,,Tela de classes e sorteio de classe,ROLAR CLASSE,ROLL CLASS
+classe.voc_vai_trocar_1_translate_2_translate_por_uma_c,,Tela de classes e sorteio de classe,Você vai trocar {1:translate} ({2:translate}) por uma classe nova. Rolar mesmo?,You will trade {1:translate} ({2:translate}) for a new class. Roll anyway?
+classe.compra_de_rerolls_indispon_vel_na_sua_regi_o,,Tela de classes e sorteio de classe,Compra de rerolls indisponível na sua região,Reroll purchases are not available in your region
+classe.como_obter_1_rerolls_gr_tis_ao_come_ar_mais_nos_,,Tela de classes e sorteio de classe,"COMO OBTER
+{1} rerolls grátis ao começar; mais nos presentes diários ou com Robux. Repetiu a sua classe? O reroll volta. Mítica ou melhor é anunciada no servidor.","HOW TO GET
+{1} free rerolls when you start; more from daily gifts or with Robux. Rolled the class you already have? You get the reroll back. Mythic or better is announced to the server."
+classe.voc_tem_1_reroll,,Tela de classes e sorteio de classe,Você tem 1 reroll,You have 1 reroll
+classe.voc_tem_1_rerolls,,Tela de classes e sorteio de classe,Você tem {1} rerolls,You have {1} rerolls
+classe.cat_logo_e_sorteio,,Tela de classes e sorteio de classe,Catálogo e sorteio,Catalog and roll
+classe.chances_de_cada_reroll,,Tela de classes e sorteio de classe,CHANCES DE CADA REROLL,ODDS OF EACH REROLL
+classe.se_sair_a_classe_que_voc_j_o_reroll_volta_classe,,Tela de classes e sorteio de classe,"Se sair a classe que você já é, o reroll volta. Classe nunca muda o tamanho dos músculos.","If you roll the class you already have, you get the reroll back. Classes never change muscle size."
+classe.a_compra_de_rerolls_n_o_est_dispon_vel_na_sua_re,,Tela de classes e sorteio de classe,A compra de rerolls não está disponível na sua região. Eles vêm de graça nos presentes diários.,Reroll purchases are not available in your region. You get them free from daily gifts.
+classe.voc_j_era_1_translate_o_reroll_voltou,,Tela de classes e sorteio de classe,Você já era {1:translate}: o reroll voltou,You were already {1:translate}: reroll returned
+classe._1_tirou_2_translate_3_translate_,,Tela de classes e sorteio de classe,{1} tirou {2:translate} ({3:translate})!,{1} rolled {2:translate} ({3:translate})!
+classe.continuar,,Tela de classes e sorteio de classe,CONTINUAR,CONTINUE
+classe._1_for_a,,Tela de classes e sorteio de classe,+{1}% força,+{1}% strength
+classe._1_for_a_2_estamina,,Tela de classes e sorteio de classe,+{1}% força · +{2} estamina,+{1}% strength · +{2} stamina
+classe._1_for_a_2_s,,Tela de classes e sorteio de classe,+{1}% força · +{2}/s,+{1}% strength · +{2}/s
+classe._1_for_a_2_estamina_3_s,,Tela de classes e sorteio de classe,+{1}% força · +{2} estamina · +{3}/s,+{1}% strength · +{2} stamina · +{3}/s
+classe.comum,,Tela de classes e sorteio de classe,Comum,Common
+classe.comum_2,,Tela de classes e sorteio de classe,COMUM,COMMON
+classe.rara,,Tela de classes e sorteio de classe,Rara,Rare
+classe.rara_2,,Tela de classes e sorteio de classe,RARA,RARE
+classe._pica,,Tela de classes e sorteio de classe,Épica,Epic
+classe._pica_2,,Tela de classes e sorteio de classe,ÉPICA,EPIC
+classe.lend_ria,,Tela de classes e sorteio de classe,Lendária,Legendary
+classe.lend_ria_2,,Tela de classes e sorteio de classe,LENDÁRIA,LEGENDARY
+classe.m_tica,,Tela de classes e sorteio de classe,Mítica,Mythic
+classe.m_tica_2,,Tela de classes e sorteio de classe,MÍTICA,MYTHIC
+classe.god,,Tela de classes e sorteio de classe,God,God
+classe.god_2,,Tela de classes e sorteio de classe,GOD,GOD
+classe.dev,,Tela de classes e sorteio de classe,Dev,Dev
+classe.dev_2,,Tela de classes e sorteio de classe,DEV,DEV
+classe.sedent_rio,,Tela de classes e sorteio de classe,Sedentário,Couch Potato
+classe.frango,,Tela de classes e sorteio de classe,Frango,Twig
+classe.iniciante,,Tela de classes e sorteio de classe,Iniciante,Beginner
+classe.iniciante_2,,Tela de classes e sorteio de classe,INICIANTE,BEGINNER
+classe.rato_de_esteira,,Tela de classes e sorteio de classe,Rato de Esteira,Treadmill Rat
+classe.estagi_rio_da_academia,,Tela de classes e sorteio de classe,Estagiário da Academia,Gym Intern
+classe.marombeiro,,Tela de classes e sorteio de classe,Marombeiro,Iron Addict
+classe.gladiador,,Tela de classes e sorteio de classe,Gladiador,Gladiator
+classe.viking,,Tela de classes e sorteio de classe,Viking,Viking
+classe.lutador_de_arena,,Tela de classes e sorteio de classe,Lutador de Arena,Arena Fighter
+classe.espartano,,Tela de classes e sorteio de classe,Espartano,Spartan
+classe.tit_de_ferro,,Tela de classes e sorteio de classe,Titã de Ferro,Iron Titan
+classe.b_rbaro,,Tela de classes e sorteio de classe,Bárbaro,Barbarian
+classe.samurai_de_a_o,,Tela de classes e sorteio de classe,Samurai de Aço,Steel Samurai
+classe.dono_do_p_dio,,Tela de classes e sorteio de classe,Dono do Pódio,King of the Podium
+classe.esmaga_anilha,,Tela de classes e sorteio de classe,Esmaga-Anilha,Plate Crusher
+classe.ombros_de_granada,,Tela de classes e sorteio de classe,Ombros de Granada,Grenade Shoulders
+classe.rei_da_pose,,Tela de classes e sorteio de classe,Rei da Pose,King of the Pose
+classe.minotauro,,Tela de classes e sorteio de classe,Minotauro,Minotaur
+classe.dem_nio_do_ferro,,Tela de classes e sorteio de classe,Demônio do Ferro,Iron Demon
+classe.colosso_da_neve,,Tela de classes e sorteio de classe,Colosso da Neve,Snow Colossus
+classe.lenda_imortal,,Tela de classes e sorteio de classe,Lenda Imortal,Immortal Legend
+classe.h_rcules,,Tela de classes e sorteio de classe,Hércules,Hercules
+classe.ares_deus_da_guerra,,Tela de classes e sorteio de classe,"Ares, Deus da Guerra","Ares, God of War"
+classe.thor_deus_do_trov_o,,Tela de classes e sorteio de classe,"Thor, Deus do Trovão","Thor, God of Thunder"
+classe.atlas_carregador_do_mundo,,Tela de classes e sorteio de classe,"Atlas, Carregador do Mundo","Atlas, Bearer of the World"
+classe.zeus_rei_do_olimpo,,Tela de classes e sorteio de classe,"Zeus, Rei do Olimpo","Zeus, King of Olympus"
+classe.o_criador,,Tela de classes e sorteio de classe,O Criador,The Creator
+classe.fa_scas_azuis,,Tela de classes e sorteio de classe,Faíscas azuis,Blue sparks
+classe.n_voa_roxa_e_fa_scas,,Tela de classes e sorteio de classe,Névoa roxa e faíscas,Purple mist and sparks
+classe.brilho_dourado,,Tela de classes e sorteio de classe,Brilho dourado,Golden glow
+classe.dourada_part_culas_subindo_c_rculo_nos_p_s_e_pul,,Tela de classes e sorteio de classe,"Dourada: partículas subindo, círculo nos pés e pulsos de luz","Golden: rising particles, a circle at the feet and pulses of light"
+classe.vermelha_brasas_fuma_a_e_pulsos_agressivos,,Tela de classes e sorteio de classe,"Vermelha: brasas, fumaça e pulsos agressivos","Red: embers, smoke and aggressive pulses"
+classe.el_trica_azul_arcos_nos_bra_os_fa_scas_e_rel_mpa,,Tela de classes e sorteio de classe,"Elétrica azul: arcos nos braços, faíscas e relâmpagos curtos","Electric blue: arcs on the arms, sparks and short lightning"
+classe.bronze_pedras_flutuando_ondas_no_ch_o_e_c_rculo_,,Tela de classes e sorteio de classe,"Bronze: pedras flutuando, ondas no chão e círculo nos pés","Bronze: floating stones, ground waves and a circle at the feet"
+classe.divina_brilho_branco_e_dourado_raios_no_contorno,,Tela de classes e sorteio de classe,"Divina: brilho branco e dourado, raios no contorno, nuvens e feixes de luz","Divine: white and golden glow, lightning outline, clouds and beams of light"
+classe.roxa_e_dourada_energia_pulsante_e_ondas_saindo_d,,Tela de classes e sorteio de classe,Roxa e dourada: energia pulsante e ondas saindo dos ombros,Purple and gold: pulsing energy and waves from the shoulders
+classe.verde_energia_pulsando_nos_bra_os_e_ondas_no_ch_,,Tela de classes e sorteio de classe,Verde: energia pulsando nos braços e ondas no chão,Green: energy pulsing in the arms and ground waves
+classe.cinza_e_laranja_poeira_fragmentos_de_pedra_e_ond,,Tela de classes e sorteio de classe,"Cinza e laranja: poeira, fragmentos de pedra e ondas de impacto","Grey and orange: dust, stone fragments and impact waves"
+classe.dourada_e_vermelha_contorno_dourado_e_pulsos_no_,,Tela de classes e sorteio de classe,Dourada e vermelha: contorno dourado e pulsos no peito e ombros,Gold and red: golden outline and pulses on chest and shoulders
+classe.roxa_cubos_geom_tricos_em_rbita_e_part_culas_qua,,Tela de classes e sorteio de classe,Roxa: cubos geométricos em órbita e partículas quadradas,Purple: orbiting geometric cubes and square particles
+acessorio.agora,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Agora,Now
+acessorio.comprar,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Comprar,Buy
+acessorio.comprar_1_,,"Loja do Marquinho, inventário, acessórios e buffs permanentes","Comprar
+$ {1}","Buy
+$ {1}"
+acessorio.equipar,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Equipar,Equip
+acessorio.equipado,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Equipado,Equipped
+acessorio.guardado,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Guardado,Stored
+acessorio.liberado,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Liberado,Unlocked
+acessorio.equipado_escondido,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Equipado · escondido,Equipped · hidden
+acessorio.equipado_vis_vel,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Equipado · visível,Equipped · visible
+acessorio.mostrar_no_corpo,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Mostrar no corpo,Show on body
+acessorio.esconder_do_corpo,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Esconder do corpo,Hide from body
+acessorio.nada_aqui_ainda_acess_rios_loja_do_marquinho_na_,,"Loja do Marquinho, inventário, acessórios e buffs permanentes","Nada aqui ainda.
+Acessórios: loja do Marquinho, na Câmara das Relíquias.
+Buffs: na Loja do menu.","Nothing here yet.
+Accessories: Marquinho's shop, in the Chamber of Relics.
+Buffs: in the Shop menu."
+acessorio.voc_ainda_n_o_tem,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Você ainda não tem,You don't own it yet
+acessorio.compre_para_come_ar,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Compre para começar,Buy to begin
+acessorio.n_vel_1_2_translate_,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Nível {1} · {2:translate},Level {1} · {2:translate}
+acessorio._1_2_translate_,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",{1} · {2:translate},{1} · {2:translate}
+acessorio.n_vel_1_,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Nível {1},Level {1}
+acessorio.n_vel_m_ximo,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Nível máximo,Max level
+acessorio.pr_ximo_n_vel,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Próximo nível,Next level
+acessorio.j_conquistado,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Já conquistado,Already earned
+acessorio.mais_adiante,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Mais adiante,Further ahead
+acessorio.o_que_muda_no_n_vel_1_,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",O que muda no nível {1},What changes at level {1}
+acessorio.sem_b_nus_ainda,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Sem bônus ainda,No bonus yet
+acessorio.agora_1_regen_s,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Agora: +{1} regen/s,Now: +{1} regen/s
+acessorio.agora_1_estamina,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Agora: +{1} estamina,Now: +{1} stamina
+acessorio.agora_1_for_a,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Agora: +{1}% força,Now: +{1}% strength
+acessorio.agora_1_regen_s_2_estamina,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Agora: +{1} regen/s · +{2} estamina,Now: +{1} regen/s · +{2} stamina
+acessorio.agora_1_regen_s_2_for_a,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Agora: +{1} regen/s · +{2}% força,Now: +{1} regen/s · +{2}% strength
+acessorio.agora_1_estamina_2_for_a,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Agora: +{1} estamina · +{2}% força,Now: +{1} stamina · +{2}% strength
+acessorio.agora_1_regen_s_2_estamina_3_for_a,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Agora: +{1} regen/s · +{2} estamina · +{3}% força,Now: +{1} regen/s · +{2} stamina · +{3}% strength
+acessorio.n_vel_1_2_regen_s,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Nível {1}: +{2} regen/s,Level {1}: +{2} regen/s
+acessorio.n_vel_1_2_estamina,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Nível {1}: +{2} estamina,Level {1}: +{2} stamina
+acessorio.n_vel_1_2_for_a,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Nível {1}: +{2}% força,Level {1}: +{2}% strength
+acessorio.n_vel_1_2_regen_s_3_estamina,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Nível {1}: +{2} regen/s · +{3} estamina,Level {1}: +{2} regen/s · +{3} stamina
+acessorio.n_vel_1_2_regen_s_3_for_a,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Nível {1}: +{2} regen/s · +{3}% força,Level {1}: +{2} regen/s · +{3}% strength
+acessorio.n_vel_1_2_estamina_3_for_a,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Nível {1}: +{2} estamina · +{3}% força,Level {1}: +{2} stamina · +{3}% strength
+acessorio.n_vel_1_2_regen_s_3_estamina_4_for_a,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Nível {1}: +{2} regen/s · +{3} estamina · +{4}% força,Level {1}: +{2} regen/s · +{3} stamina · +{4}% strength
+acessorio.forma_divina,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Forma divina,Divine form
+acessorio.n_o_h_mais_o_que_evoluir,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Não há mais o que evoluir,Nothing left to upgrade
+acessorio.evoluir_para_o_1_2_,,"Loja do Marquinho, inventário, acessórios e buffs permanentes","Evoluir para o {1}
+$ {2}","Upgrade to {1}
+$ {2}"
+acessorio.b_sico,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Básico,Basic
+acessorio.refor_ado,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Reforçado,Reinforced
+acessorio.aprimorado,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Aprimorado,Refined
+acessorio.lend_rio,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Lendário,Legendary
+acessorio.divino,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Divino,Divine
+acessorio.cabe_a,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Cabeça,Head
+acessorio.pesco_o,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Pescoço,Neck
+acessorio.ombros,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Ombros,Shoulders
+acessorio.costas,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Costas,Back
+acessorio.antebra_os,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Antebraços,Forearms
+acessorio.cintura,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Cintura,Waist
+acessorio.pernas_e_p_s,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Pernas e pés,Legs and feet
+acessorio._1_regen_s,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",+{1} regen/s,+{1} regen/s
+acessorio._1_estamina,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",+{1} estamina,+{1} stamina
+acessorio._1_regen_s_2_estamina,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",+{1} regen/s · +{2} estamina,+{1} regen/s · +{2} stamina
+acessorio._1_regen_s_2_for_a,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",+{1} regen/s · +{2}% força,+{1} regen/s · +{2}% strength
+acessorio._1_estamina_2_for_a,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",+{1} estamina · +{2}% força,+{1} stamina · +{2}% strength
+acessorio._1_regen_s_2_estamina_3_for_a,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",+{1} regen/s · +{2} estamina · +{3}% força,+{1} regen/s · +{2} stamina · +{3}% strength
+acessorio.para_sempre_toda_repeti_o_d_o_dobro_de_for_a_,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Para sempre: toda repetição dá o dobro de força.,Forever: every rep gives twice the strength.
+acessorio.estamina_em_dobro,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Estamina em dobro,Double Stamina
+acessorio.para_sempre_sua_estamina_m_xima_dobrada_,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Para sempre: sua estamina máxima é dobrada.,Forever: your max stamina is doubled.
+acessorio.classe_zeus,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Classe Zeus,Zeus Class
+acessorio.vira_zeus_rei_do_olimpo_com_a_aura_divina_de_rai,,"Loja do Marquinho, inventário, acessórios e buffs permanentes","Vira Zeus, Rei do Olimpo, com a aura divina de raios dourados. Comprada, dá para voltar a ela quando quiser.","Become Zeus, King of Olympus, with the divine aura of golden lightning. Once bought, you can return to it anytime."
+acessorio.supino_de_ouro,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Supino de ouro,Golden Bench Press
+acessorio.libera_o_supino_do_pedestal_a_for_a_que_voc_ganh,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Libera o supino do pedestal: a força que você ganha nele é dobrada.,Unlocks the bench press on the pedestal: the strength you gain on it is doubled.
+acessorio.sand_lias_de_hermes,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Sandálias de Hermes,Sandals of Hermes
+acessorio.couro_tran_ado_at_a_canela_grega_de_ouro_e_as_as,,"Loja do Marquinho, inventário, acessórios e buffs permanentes","Couro trançado até a canela, grega de ouro e as asas do mensageiro dos deuses.","Leather laced up to the shin, a gold meander and the wings of the messenger of the gods."
+acessorio.couro_opaco_com_a_asa_do_mensageiro_no_tornozelo,,"Loja do Marquinho, inventário, acessórios e buffs permanentes","Couro opaco, com a asa do mensageiro no tornozelo.","Dull leather, with the messenger's wing at the ankle."
+acessorio.couro_tratado_e_uma_faixa_de_rebites_de_bronze_p,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Couro tratado e uma faixa de rebites de bronze por cima do trançado.,Treated leather and a strip of bronze rivets over the lacing.
+acessorio.cor_viva_e_a_faixa_de_grega_dourada_com_uma_asin,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Cor viva e a faixa de grega dourada com uma asinha a mais.,Vivid color and a golden meander strip with an extra little wing.
+acessorio.faixa_de_ouro_com_safira_e_asas_de_marfim_,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Faixa de ouro com safira e asas de marfim.,Gold band with a sapphire and ivory wings.
+acessorio.faixa_de_marfim_e_ouro_asas_maiores_e_a_safira_a,,"Loja do Marquinho, inventário, acessórios e buffs permanentes","Faixa de marfim e ouro, asas maiores e a safira acesa.","Ivory and gold band, larger wings and a glowing sapphire."
+acessorio.colar_de_h_rcules,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Colar de Hércules,Necklace of Hercules
+acessorio.medalh_o_de_ouro_vazado_com_o_busto_do_her_i_na_,,"Loja do Marquinho, inventário, acessórios e buffs permanentes","Medalhão de ouro vazado com o busto do herói, na corrente de elos.","Openwork gold medallion with the hero's bust, on a chain of links."
+acessorio.medalh_o_sem_brilho_na_corrente_de_elos_,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Medalhão sem brilho na corrente de elos.,Dull medallion on a chain of links.
+acessorio.aro_de_corda_de_bronze_em_volta_do_medalh_o_,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Aro de corda de bronze em volta do medalhão.,A bronze rope ring around the medallion.
+acessorio.ouro_vivo_aro_de_a_o_com_gomos_dourados_e_raios_,,"Loja do Marquinho, inventário, acessórios e buffs permanentes","Ouro vivo, aro de aço com gomos dourados e raios curtos.","Vivid gold, a steel ring with golden segments and short rays."
+acessorio.aro_de_ouro_com_rubis_e_raios_longos_,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Aro de ouro com rubis e raios longos.,Gold ring with rubies and long rays.
+acessorio.ouro_claro_com_vinte_raios_e_as_pedras_acesas_,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Ouro claro com vinte raios e as pedras acesas.,Pale gold with twenty rays and glowing stones.
+acessorio.elmo_espartano,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Elmo espartano,Spartan Helmet
+acessorio.a_o_escuro_de_guerra_com_a_crina_preta_cobre_a_c,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Aço escuro de guerra com a crina preta. Cobre a cabeça toda.,Dark war steel with a black crest. Covers the whole head.
+acessorio.a_o_fosco_sem_enfeite_com_a_crina_preta_,,"Loja do Marquinho, inventário, acessórios e buffs permanentes","Aço fosco, sem enfeite, com a crina preta.","Matte steel, unadorned, with a black crest."
+acessorio.a_o_limpo_e_a_testeira_de_bronze_com_o_lambda_de,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Aço limpo e a testeira de bronze com o lambda de Esparta.,Clean steel and a bronze brow plate with the lambda of Sparta.
+acessorio.a_o_polido_e_a_testeira_larga_com_a_grega_de_our,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Aço polido e a testeira larga com a grega de ouro.,Polished steel and a wide brow plate with the gold meander.
+acessorio.testeira_de_ouro_com_rubis_e_os_louros_da_vit_ri,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Testeira de ouro com rubis e os louros da vitória.,Gold brow plate with rubies and the laurels of victory.
+acessorio.testeira_de_ouro_claro_com_safiras_louros_altos_,,"Loja do Marquinho, inventário, acessórios e buffs permanentes","Testeira de ouro claro com safiras, louros altos e o lambda aceso.","Pale gold brow plate with sapphires, tall laurels and a glowing lambda."
+acessorio.manto_do_le_o_de_nemeia,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Manto do Leão de Nemeia,Cloak of the Nemean Lion
+acessorio.a_pele_do_le_o_que_h_rcules_venceu_a_cabe_a_de_c,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",A pele do leão que Hércules venceu: a cabeça de capuz e a capa de pelo.,The hide of the lion Hercules defeated: its head as a hood and a cape of fur.
+acessorio.pele_desbotada_presa_por_dois_broches_,,"Loja do Marquinho, inventário, acessórios e buffs permanentes","Pele desbotada, presa por dois broches.","Faded hide, held by two brooches."
+acessorio.pele_limpa_e_o_peitoral_de_bronze_com_cinco_garr,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Pele limpa e o peitoral de bronze com cinco garras do leão.,Clean hide and a bronze chest piece with five lion claws.
+acessorio.pelo_de_cor_viva_peitoral_dourado_com_sete_garra,,"Loja do Marquinho, inventário, acessórios e buffs permanentes","Pelo de cor viva, peitoral dourado com sete garras e o sol de Nemeia.","Vivid fur, a golden chest piece with seven claws and the sun of Nemea."
+acessorio.peitoral_de_ouro_com_nove_garras_e_o_rubi_no_sol,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Peitoral de ouro com nove garras e o rubi no sol.,Gold chest piece with nine claws and a ruby in the sun.
+acessorio.ouro_claro_garras_maiores_e_o_sol_aceso_,,"Loja do Marquinho, inventário, acessórios e buffs permanentes","Ouro claro, garras maiores e o sol aceso.","Pale gold, larger claws and a glowing sun."
+acessorio.braceletes_de_hefesto,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Braceletes de Hefesto,Bracers of Hephaestus
+acessorio.um_par_sa_do_da_forja_do_deus_ferreiro_com_a_cha,,"Loja do Marquinho, inventário, acessórios e buffs permanentes","Um par saído da forja do deus ferreiro, com a chama dele no meio.","A pair from the smith god's forge, with his flame at the center."
+acessorio.couro_com_duas_correias_afiveladas_e_a_chama_da_,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Couro com duas correias afiveladas e a chama da forja em bronze.,Leather with two buckled straps and the forge flame in bronze.
+acessorio.bronze_martelado_placa_oval_com_a_chama_em_relev,,"Loja do Marquinho, inventário, acessórios e buffs permanentes","Bronze martelado: placa oval com a chama em relevo, frisos e rebites.","Hammered bronze: an oval plate with an embossed flame, trims and rivets."
+acessorio.a_o_polido_com_filetes_de_ouro_grega_nas_bordas_,,"Loja do Marquinho, inventário, acessórios e buffs permanentes","Aço polido com filetes de ouro, grega nas bordas e o martelo gravado.","Polished steel with gold fillets, meander edges and an engraved hammer."
+acessorio.ouro_maci_o_chama_esmaltada_rubis_e_labaredas_de,,"Loja do Marquinho, inventário, acessórios e buffs permanentes","Ouro maciço: chama esmaltada, rubis e labaredas de metal no punho.","Solid gold: enameled flame, rubies and metal blazes at the wrist."
+acessorio.metal_negro_rachado_com_brasa_viva_por_dentro_e_,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Metal negro rachado com brasa viva por dentro e a chama acesa.,Cracked black metal with live embers inside and a burning flame.
+acessorio.cintur_o_de_hip_lita,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Cinturão de Hipólita,Girdle of Hippolyta
+acessorio.o_cintur_o_da_rainha_das_amazonas_a_fivela_leva_,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",O cinturão da rainha das amazonas: a fivela leva o machado de duas lâminas.,The girdle of the queen of the Amazons: its buckle bears the double-bladed axe.
+acessorio.tira_de_couro_com_rebites_e_a_fivela_redonda_de_,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Tira de couro com rebites e a fivela redonda de bronze.,A riveted leather strap and a round bronze buckle.
+acessorio.placas_de_bronze_pregadas_no_couro_e_duas_pontas,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Placas de bronze pregadas no couro e duas pontas pendentes.,Bronze plates nailed to leather and two hanging ends.
+acessorio.a_o_com_a_grega_de_ouro_em_volta_fivela_cravejad,,"Loja do Marquinho, inventário, acessórios e buffs permanentes","Aço com a grega de ouro em volta, fivela cravejada e quatro lâminas.","Steel with a gold meander all around, a studded buckle and four blades."
+acessorio.ouro_com_rubis_na_volta_toda_fivela_esmaltada_e_,,"Loja do Marquinho, inventário, acessórios e buffs permanentes","Ouro com rubis na volta toda, fivela esmaltada e seis lâminas.","Gold with rubies all the way around, an enameled buckle and six blades."
+acessorio.marfim_e_ouro_com_safiras_asas_da_vit_ria_na_fiv,,"Loja do Marquinho, inventário, acessórios e buffs permanentes","Marfim e ouro com safiras, asas da vitória na fivela e a pedra acesa.","Ivory and gold with sapphires, wings of victory on the buckle and a glowing stone."
+acessorio.grevas_de_aquiles,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Grevas de Aquiles,Greaves of Achilles
+acessorio.a_prote_o_de_canela_do_her_i_com_sand_lias_ocupa,,"Loja do Marquinho, inventário, acessórios e buffs permanentes","A proteção de canela do herói, com sandálias. Ocupam o lugar das Sandálias de Hermes.","The hero's shin guards, with sandals. They take the place of the Sandals of Hermes."
+acessorio.couro_com_correias_vareta_de_bronze_na_frente_e_,,"Loja do Marquinho, inventário, acessórios e buffs permanentes","Couro com correias, vareta de bronze na frente e a palmeta.","Strapped leather, a bronze rod in front and the palmette."
+acessorio.chapa_de_bronze_com_a_canela_moldada_e_a_palmeta,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Chapa de bronze com a canela moldada e a palmeta em relevo.,Bronze plate molded to the shin with an embossed palmette.
+acessorio.a_o_mais_alto_bordas_de_ouro_grega_no_tornozelo_,,"Loja do Marquinho, inventário, acessórios e buffs permanentes","Aço mais alto, bordas de ouro, grega no tornozelo e as ondas do mar.","Taller steel, gold edges, a meander at the ankle and the waves of the sea."
+acessorio.ouro_com_rubis_e_um_leque_de_penas_de_metal_no_j,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Ouro com rubis e um leque de penas de metal no joelho.,Gold with rubies and a fan of metal feathers at the knee.
+acessorio.metal_negro_e_ouro_leque_duplo_barbatanas_de_ond,,"Loja do Marquinho, inventário, acessórios e buffs permanentes","Metal negro e ouro, leque duplo, barbatanas de onda e a safira acesa.","Black metal and gold, a double fan, wave fins and a glowing sapphire."
+acessorio.coroa_de_apolo,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Coroa de Apolo,Crown of Apollo
+acessorio.a_coroa_do_deus_do_sol_fica_por_cima_do_cabelo_,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",A coroa do deus do sol. Fica por cima do cabelo.,The crown of the sun god. It sits on top of your hair.
+acessorio.aro_fino_de_bronze_com_um_sol_pequeno_na_testa_,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Aro fino de bronze com um sol pequeno na testa.,A thin bronze band with a small sun on the brow.
+acessorio.aro_dourado_com_folhas_de_louro_dos_dois_lados_d,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Aro dourado com folhas de louro dos dois lados do sol.,A golden band with laurel leaves on both sides of the sun.
+acessorio.esmalte_azul_com_a_grega_de_ouro_e_os_primeiros_,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Esmalte azul com a grega de ouro e os primeiros raios em pé.,Blue enamel with the gold meander and the first standing rays.
+acessorio.ouro_com_rubis_e_treze_raios_na_frente_,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Ouro com rubis e treze raios na frente.,Gold with rubies and thirteen rays in front.
+acessorio.marfim_e_ouro_dezessete_raios_com_a_ponta_acesa_,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Marfim e ouro: dezessete raios com a ponta acesa e o sol brilhando.,Ivory and gold: seventeen rays with glowing tips and a shining sun.
+acessorio.ombreiras_de_atlas,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Ombreiras de Atlas,Pauldrons of Atlas
+acessorio.quem_segura_o_c_u_nas_costas_precisa_de_ombros_a,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Quem segura o céu nas costas precisa de ombros à altura. Trazem o globo de anéis.,Whoever holds up the sky needs shoulders to match. They bear the ringed globe.
+acessorio.c_pula_de_couro_com_a_borda_de_bronze_e_o_globo_,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Cúpula de couro com a borda de bronze e o globo pequeno.,A leather dome with a bronze rim and a small globe.
+acessorio.bronze_com_duas_l_minas_de_baixo_rebites_e_o_glo,,"Loja do Marquinho, inventário, acessórios e buffs permanentes","Bronze com duas lâminas de baixo, rebites e o globo emoldurado.","Bronze with two lower blades, rivets and a framed globe."
+acessorio.a_o_com_tr_s_l_minas_filetes_de_ouro_e_as_ondas_,,"Loja do Marquinho, inventário, acessórios e buffs permanentes","Aço com três lâminas, filetes de ouro e as ondas do mundo gravadas.","Steel with three blades, gold fillets and the waves of the world engraved."
+acessorio.ouro_com_safiras_e_a_crista_de_penas_em_cima_,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Ouro com safiras e a crista de penas em cima.,Gold with sapphires and a crest of feathers on top.
+acessorio.esmalte_da_noite_cheio_de_estrelas_crista_alta_e,,"Loja do Marquinho, inventário, acessórios e buffs permanentes","Esmalte da noite cheio de estrelas, crista alta e o globo aceso.","Night enamel full of stars, a tall crest and a glowing globe."
+acessorio.manto_de_zeus,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Manto de Zeus,Mantle of Zeus
+acessorio.o_manto_azul_do_rei_do_olimpo_preso_por_dois_bro,,"Loja do Marquinho, inventário, acessórios e buffs permanentes","O manto azul do rei do Olimpo, preso por dois broches com o raio.","The blue mantle of the king of Olympus, held by two lightning brooches."
+acessorio.l_azul_com_um_fio_claro_na_barra_e_broches_de_br,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Lã azul com um fio claro na barra e broches de bronze.,Blue wool with a light thread on the hem and bronze brooches.
+acessorio.barra_dupla_o_raio_bordado_nas_costas_e_corrente,,"Loja do Marquinho, inventário, acessórios e buffs permanentes","Barra dupla, o raio bordado nas costas e corrente entre os broches.","Double hem, lightning embroidered on the back and a chain between the brooches."
+acessorio.l_fina_com_a_grega_de_ouro_na_barra_e_o_raio_den,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Lã fina com a grega de ouro na barra e o raio dentro do círculo.,Fine wool with the gold meander on the hem and the lightning inside a circle.
+acessorio.mais_longo_a_guia_de_zeus_com_o_raio_nas_garras_,,"Loja do Marquinho, inventário, acessórios e buffs permanentes",Mais longo: a águia de Zeus com o raio nas garras e estrelas bordadas.,Longer: the eagle of Zeus with lightning in its claws and embroidered stars.
+acessorio.a_noite_descendo_pela_barra_franja_de_ouro_e_os_,,"Loja do Marquinho, inventário, acessórios e buffs permanentes","A noite descendo pela barra, franja de ouro e os broches acesos.","Night falling down the hem, a gold fringe and glowing brooches."
+tutorial._oi_bem_vindo_academia_quer_aprender_como_tudo_f,,Recepcionista: tutorial e missões diárias,"""Oi! Bem-vindo à academia. Quer aprender como tudo funciona ou ver as missões de hoje?""","""Hi! Welcome to the gym. Do you want to learn how everything works or see today's quests?"""
+tutorial.fazer_o_tutorial,,Recepcionista: tutorial e missões diárias,Fazer o tutorial,Take the tutorial
+tutorial.guia_da_academia,,Recepcionista: tutorial e missões diárias,Guia da academia,Gym guide
+tutorial.fale_com_a_recepcionista,,Recepcionista: tutorial e missões diárias,Fale com a recepcionista,Talk to the receptionist
+tutorial.siga_as_setas_douradas_at_a_recep_o_dentro_do_te,,Recepcionista: tutorial e missões diárias,"Siga as setas douradas até a recepção, dentro do templo, e aperte F.","Follow the golden arrows to the reception, inside the temple, and press F."
+tutorial.siga_as_setas_douradas_at_a_recep_o_dentro_do_te_2,,Recepcionista: tutorial e missões diárias,"Siga as setas douradas até a recepção, dentro do templo, e toque no botão dela.","Follow the golden arrows to the reception, inside the temple, and tap her button."
+tutorial.v_at_o_supino,,Recepcionista: tutorial e missões diárias,Vá até o supino,Go to the bench press
+tutorial.siga_as_setas_e_segure_e_perto_do_banco_para_dei,,Recepcionista: tutorial e missões diárias,Siga as setas e segure E perto do banco para deitar nele.,Follow the arrows and hold E near the bench to lie down.
+tutorial.siga_as_setas_e_toque_no_bot_o_do_banco_para_dei,,Recepcionista: tutorial e missões diárias,Siga as setas e toque no botão do banco para deitar nele.,Follow the arrows and tap the bench button to lie down.
+tutorial.fa_a_5_repeti_es,,Recepcionista: tutorial e missões diárias,Faça 5 repetições,Do 5 reps
+tutorial.clique_para_erguer_a_barra_cada_repeti_o_d_for_a,,Recepcionista: tutorial e missões diárias,Clique para erguer a barra. Cada repetição dá força aos músculos do exercício e gasta estamina.,Click to lift the bar. Each rep strengthens the muscles used and costs stamina.
+tutorial.toque_na_tela_para_erguer_a_barra_cada_repeti_o_,,Recepcionista: tutorial e missões diárias,Toque na tela para erguer a barra. Cada repetição dá força aos músculos do exercício e gasta estamina.,Tap the screen to lift the bar. Each rep strengthens the muscles used and costs stamina.
+tutorial.mude_o_peso_da_barra,,Recepcionista: tutorial e missões diárias,Mude o peso da barra,Change the weight
+tutorial.escolha_uma_anilha_embaixo_ou_tirar_mais_peso_d_,,Recepcionista: tutorial e missões diárias,"Escolha uma anilha embaixo, ou Tirar. Mais peso dá mais força, mas ninguém avisa o seu limite: se passar dele, a repetição falha.","Pick a plate below, or Remove. More weight gives more strength, but nobody tells you your limit: go past it and the rep fails."
+tutorial.saia_do_aparelho,,Recepcionista: tutorial e missões diárias,Saia do aparelho,Leave the machine
+tutorial.aperte_espa_o_para_levantar_funciona_em_todos_os,,Recepcionista: tutorial e missões diárias,Aperte Espaço para levantar. Funciona em todos os aparelhos.,Press Space to get up. It works on every machine.
+tutorial.toque_em_pular_para_levantar_funciona_em_todos_o,,Recepcionista: tutorial e missões diárias,Toque em pular para levantar. Funciona em todos os aparelhos.,Tap jump to get up. It works on every machine.
+tutorial.corra_na_esteira,,Recepcionista: tutorial e missões diárias,Corra na esteira,Run on the treadmill
+tutorial.correr_recupera_a_estamina_e_aumenta_o_seu_m_xim,,Recepcionista: tutorial e missões diárias,"Correr recupera a estamina e aumenta o seu máximo. Siga as setas, segure E e deixe correr.","Running recovers stamina and raises your maximum. Follow the arrows, hold E and let it run."
+tutorial.correr_recupera_a_estamina_e_aumenta_o_seu_m_xim_2,,Recepcionista: tutorial e missões diárias,"Correr recupera a estamina e aumenta o seu máximo. Siga as setas, toque no botão e deixe correr.","Running recovers stamina and raises your maximum. Follow the arrows, tap the button and let it run."
+tutorial.pegue_o_presente_do_dia,,Recepcionista: tutorial e missões diárias,Pegue o presente do dia,Claim today's gift
+tutorial.saia_da_esteira_abra_presentes_no_menu_da_esquer,,Recepcionista: tutorial e missões diárias,"Saia da esteira, abra Presentes no menu da esquerda e resgate. Volte todo dia: tem um novo.","Leave the treadmill, open Gifts in the left menu and claim it. Come back every day for a new one."
+tutorial.passo_1_de_2_,,Recepcionista: tutorial e missões diárias,PASSO {1} DE {2},STEP {1} OF {2}
+tutorial.passo_1_de_2_3_4_,,Recepcionista: tutorial e missões diárias,PASSO {1} DE {2}  ({3} / {4}),STEP {1} OF {2}  ({3} / {4})
+tutorial.pular_esta_parte,,Recepcionista: tutorial e missões diárias,Pular esta parte,Skip this part
+tutorial.sair_do_tutorial,,Recepcionista: tutorial e missões diárias,Sair do tutorial,Leave the tutorial
+tutorial.tutorial_completo_bom_treino_,,Recepcionista: tutorial e missões diárias,Tutorial completo! Bom treino.,Tutorial complete! Have a great workout.
+tutorial.termine_o_tutorial_primeiro_siga_as_setas,,Recepcionista: tutorial e missões diárias,Termine o tutorial primeiro: siga as setas,Finish the tutorial first: follow the arrows
+tutorial.miss_es_di_rias,,Recepcionista: tutorial e missões diárias,Missões diárias,Daily quests
+tutorial.miss_es_di_rias_2,,Recepcionista: tutorial e missões diárias,MISSÕES DIÁRIAS,DAILY QUESTS
+tutorial.voltar,,Recepcionista: tutorial e missões diárias,Voltar,Back
+tutorial.pr_ximo,,Recepcionista: tutorial e missões diárias,Próximo,Next
+tutorial.entendi_,,Recepcionista: tutorial e missões diárias,Entendi!,Got it!
+tutorial.bem_vindo_ao_olympus_,,Recepcionista: tutorial e missões diárias,Bem-vindo ao Olympus!,Welcome to Olympus!
+tutorial.aqui_voc_treina_fica_forte_e_o_seu_corpo_cresce_,,Recepcionista: tutorial e missões diárias,"Aqui você treina, fica forte e o seu corpo cresce de verdade: cada músculo aparece conforme você treina ele.","Here you train, get strong and your body really grows: each muscle shows as you train it."
+tutorial.treinando,,Recepcionista: tutorial e missões diárias,Treinando,Training
+tutorial.chegue_perto_de_um_aparelho_e_segure_e_no_aparel,,Recepcionista: tutorial e missões diárias,"Chegue perto de um aparelho e segure E. No aparelho, clique (ou toque na tela) para cada repetição e aperte Espaço para sair. Quanto mais pesado, mais força você ganha, mas ninguém avisa o seu limite: se passar dele, a repetição falha.","Walk up to a machine and hold E. On the machine, click (or tap the screen) for each rep and press Space to leave. The heavier it is, the more strength you gain, but nobody tells you your limit: go past it and the rep fails."
+tutorial.cada_repeti_o_gasta_estamina_pare_um_pouco_para_,,Recepcionista: tutorial e missões diárias,"Cada repetição gasta estamina. Pare um pouco para recuperar, ou corra na esteira: correr também aumenta a sua estamina máxima.","Every rep costs stamina. Rest a little to recover, or run on the treadmill: running also raises your max stamina."
+tutorial.o_painel_da_direita_tem_as_miss_es_r_pidas_troca,,Recepcionista: tutorial e missões diárias,"O painel da direita tem as missões rápidas: trocam a cada 10 minutos. Aqui na recepção ficam as missões diárias: só suas, bem mais difíceis e com prêmios enormes. Trocam todo dia.","The panel on the right has quick quests: they change every 10 minutes. Here at the reception you find daily quests: just for you, much harder and with huge rewards. They change every day."
+tutorial.presentes_e_b_n_os,,Recepcionista: tutorial e missões diárias,Presentes e bênçãos,Gifts and blessings
+tutorial.todo_dia_h_um_presente_esperando_no_menu_present,,Recepcionista: tutorial e missões diárias,Todo dia há um presente esperando no menu Presentes. Alguns trazem invocações: use na aba Bênçãos da Loja para receber o favor de um deus do Olimpo.,Every day a gift waits in the Gifts menu. Some bring invocations: use them in the Blessings tab of the Shop to receive the favor of an Olympian god.
+tutorial.lojas,,Recepcionista: tutorial e missões diárias,Lojas,Shops
+tutorial.na_loja_do_menu_a_aba_permanentes_tem_o_que_se_c,,Recepcionista: tutorial e missões diárias,"Na Loja do menu, a aba Permanentes tem o que se compra com o dinheiro do jogo: força em dobro, estamina em dobro e a classe Zeus. Os acessórios ficam na loja do Marquinho, na Câmara das Relíquias (a cúpula dourada, a leste do salão): cada um tem 5 níveis.","In the Shop menu, the Permanent tab has what you can buy with in-game cash: double strength, double stamina and the Zeus class. Accessories are at Marquinho's shop, in the Chamber of Relics (the golden dome, east of the hall): each has 5 levels."
+tutorial.classes_e_evento,,Recepcionista: tutorial e missões diárias,Classes e Evento,Classes and Event
+tutorial.no_menu_classe_voc_sorteia_classes_com_b_nus_de_,,Recepcionista: tutorial e missões diárias,"No menu Classe você sorteia classes com bônus de força e estamina. E no coliseu acontece o evento Espada na Areia, com prêmios em dinheiro.","In the Class menu you roll classes with strength and stamina bonuses. And at the colosseum there is the Sword in the Sand event, with cash prizes."
+tutorial.ven_a_1_evento_s_espada_na_areia_1_lugar_,,Recepcionista: tutorial e missões diárias,Vença {1} evento(s) Espada na Areia (1º lugar),Win {1} Sword in the Sand event(s) (1st place)
+tutorial.fique_no_p_dio_top_3_em_1_eventos,,Recepcionista: tutorial e missões diárias,Fique no pódio (top 3) em {1} eventos,Reach the podium (top 3) in {1} events
+tutorial.pontue_em_1_eventos_espada_na_areia,,Recepcionista: tutorial e missões diárias,Pontue em {1} eventos Espada na Areia,Score in {1} Sword in the Sand events
+tutorial.fa_a_1_repeti_es_qualquer_aparelho_,,Recepcionista: tutorial e missões diárias,Faça {1} repetições (qualquer aparelho),Do {1} reps (any machine)
+tutorial.fa_a_1_repeti_es_de_2_translate_,,Recepcionista: tutorial e missões diárias,Faça {1} repetições de {2:translate},Do {1} reps of {2:translate}
+tutorial.corra_1_passadas_na_esteira,,Recepcionista: tutorial e missões diárias,Corra {1} passadas na esteira,Run {1} strides on the treadmill
+tutorial.complete_1_miss_es_normais,,Recepcionista: tutorial e missões diárias,Complete {1} missões normais,Complete {1} regular quests
+ajustes.m_sica,,Janela Ajustes e Atributos,Música,Music
+ajustes.as_faixas_do_topo_da_tela_,,Janela Ajustes e Atributos,As faixas do topo da tela.,The tracks at the top of the screen.
+ajustes.vida_no_ambiente,,Janela Ajustes e Atributos,Vida no ambiente,Living environment
+ajustes.borboletas_p_ssaros_p_len_folhas_caindo_e_planta,,Janela Ajustes e Atributos,"Borboletas, pássaros, pólen, folhas caindo e plantas ao vento. Desligue em PC fraco.","Butterflies, birds, pollen, falling leaves and plants in the wind. Turn off on slow devices."
+ajustes.auras_das_classes,,Janela Ajustes e Atributos,Auras das classes,Class auras
+ajustes.os_efeitos_em_volta_dos_personagens_o_seu_e_o_do,,Janela Ajustes e Atributos,Os efeitos em volta dos personagens (o seu e o dos outros).,The effects around characters (yours and others').
+ajustes.ligado,,Janela Ajustes e Atributos,LIGADO,ON
+ajustes.desligado,,Janela Ajustes e Atributos,DESLIGADO,OFF
+ajustes.os_ajustes_valem_at_voc_sair_do_jogo_,,Janela Ajustes e Atributos,Os ajustes valem até você sair do jogo.,Settings last until you leave the game.
+ajustes.for_a_total,,Janela Ajustes e Atributos,Força total,Total strength
+ajustes.altura,,Janela Ajustes e Atributos,Altura,Height
+ajustes.regen_estamina,,Janela Ajustes e Atributos,Regen estamina,Stamina regen
+ajustes.m_sculos,,Janela Ajustes e Atributos,MÚSCULOS,MUSCLES
+ajustes.peitoral,,Janela Ajustes e Atributos,Peitoral,Chest
+ajustes.b_ceps,,Janela Ajustes e Atributos,Bíceps,Biceps
+ajustes.tr_ceps,,Janela Ajustes e Atributos,Tríceps,Triceps
+ajustes.abd_men,,Janela Ajustes e Atributos,Abdômen,Abs
+ajustes.gl_teos,,Janela Ajustes e Atributos,Glúteos,Glutes
+ajustes.quadr_ceps,,Janela Ajustes e Atributos,Quadríceps,Quads
+ajustes.posteriores,,Janela Ajustes e Atributos,Posteriores,Hamstrings
+ajustes.panturrilhas,,Janela Ajustes e Atributos,Panturrilhas,Calves
+exercicio.treinar,,"Nomes de exercícios, aparelhos e o painel de treino",Treinar,Train
+exercicio.escolher_vers_o,,"Nomes de exercícios, aparelhos e o painel de treino",Escolher versão,Choose version
+exercicio.rack_de_halteres,,"Nomes de exercícios, aparelhos e o painel de treino",Rack de halteres,Dumbbell rack
+exercicio.guardar_halteres,,"Nomes de exercícios, aparelhos e o painel de treino",Guardar halteres,Put dumbbells back
+exercicio.banco_ajust_vel,,"Nomes de exercícios, aparelhos e o painel de treino",Banco ajustável,Adjustable bench
+exercicio.banco,,"Nomes de exercícios, aparelhos e o painel de treino",Banco,Bench
+exercicio.esteira,,"Nomes de exercícios, aparelhos e o painel de treino",Esteira,Treadmill
+exercicio.correr,,"Nomes de exercícios, aparelhos e o painel de treino",Correr,Run
+exercicio.supino,,"Nomes de exercícios, aparelhos e o painel de treino",Supino,Bench press
+exercicio.supino_reto,,"Nomes de exercícios, aparelhos e o painel de treino",Supino reto,Flat bench press
+exercicio.supino_inclinado,,"Nomes de exercícios, aparelhos e o painel de treino",Supino inclinado,Incline press
+exercicio.rosca_direta,,"Nomes de exercícios, aparelhos e o painel de treino",Rosca direta,Biceps curl
+exercicio.rosca_com_barra,,"Nomes de exercícios, aparelhos e o painel de treino",Rosca com barra,Barbell curl
+exercicio.supino_reto_com_halteres,,"Nomes de exercícios, aparelhos e o painel de treino",Supino reto com halteres,Flat dumbbell press
+exercicio.supino_inclinado_com_halteres,,"Nomes de exercícios, aparelhos e o painel de treino",Supino inclinado com halteres,Incline dumbbell press
+exercicio.rosca_scott,,"Nomes de exercícios, aparelhos e o painel de treino",Rosca Scott,Preacher curl
+exercicio.agachamento,,"Nomes de exercícios, aparelhos e o painel de treino",Agachamento,Squat
+exercicio.agachamento_2,,"Nomes de exercícios, aparelhos e o painel de treino",AGACHAMENTO,SQUAT
+exercicio.puxada_alta,,"Nomes de exercícios, aparelhos e o painel de treino",Puxada alta,Lat pulldown
+exercicio.desenvolvimento,,"Nomes de exercícios, aparelhos e o painel de treino",Desenvolvimento,Shoulder press
+exercicio.tr_ceps_na_polia,,"Nomes de exercícios, aparelhos e o painel de treino",Tríceps na polia,Triceps pushdown
+exercicio.mesa_flexora,,"Nomes de exercícios, aparelhos e o painel de treino",Mesa flexora,Leg curl
+exercicio.abdominal,,"Nomes de exercícios, aparelhos e o painel de treino",Abdominal,Crunch
+exercicio.levantamento_terra,,"Nomes de exercícios, aparelhos e o painel de treino",Levantamento terra,Deadlift
+exercicio.arremesso,,"Nomes de exercícios, aparelhos e o painel de treino",Arremesso,Clean and jerk
+exercicio.pedra_de_atlas,,"Nomes de exercícios, aparelhos e o painel de treino",Pedra de Atlas,Atlas Stone
+exercicio.pedra_de_atlas_2,,"Nomes de exercícios, aparelhos e o painel de treino",PEDRA DE ATLAS,ATLAS STONE
+exercicio.abdominal_com_anilha,,"Nomes de exercícios, aparelhos e o painel de treino",Abdominal com anilha,Weighted crunch
+exercicio.desenvolvimento_com_barra,,"Nomes de exercícios, aparelhos e o painel de treino",Desenvolvimento com barra,Overhead press
+exercicio.remada_na_m_quina,,"Nomes de exercícios, aparelhos e o painel de treino",Remada na máquina,Machine row
+exercicio.remada_curvada,,"Nomes de exercícios, aparelhos e o painel de treino",Remada curvada,Bent-over row
+exercicio.panturrilha_em_p_,,"Nomes de exercícios, aparelhos e o painel de treino",Panturrilha em pé,Standing calf raise
+exercicio.corrida_na_esteira,,"Nomes de exercícios, aparelhos e o painel de treino",Corrida na esteira,Treadmill run
+exercicio.escudo_de_ares,,"Nomes de exercícios, aparelhos e o painel de treino",Escudo de Ares,Shield of Ares
+exercicio.escudo_de_ares_2,,"Nomes de exercícios, aparelhos e o painel de treino",ESCUDO DE ARES,SHIELD OF ARES
+exercicio.coluna_de_h_rcules,,"Nomes de exercícios, aparelhos e o painel de treino",Coluna de Hércules,Pillar of Hercules
+exercicio.coluna_de_h_rcules_2,,"Nomes de exercícios, aparelhos e o painel de treino",COLUNA DE HÉRCULES,PILLAR OF HERCULES
+exercicio.repeti_es,,"Nomes de exercícios, aparelhos e o painel de treino",Repetições,Reps
+exercicio.limpar,,"Nomes de exercícios, aparelhos e o painel de treino",Limpar,Clear
+exercicio.sair,,"Nomes de exercícios, aparelhos e o painel de treino",Sair,Leave
+exercicio._1_2_por_lado,,"Nomes de exercícios, aparelhos e o painel de treino",{1}/{2} por lado,{1}/{2} per side
+exercicio.n_vel_1_de_2_,,"Nomes de exercícios, aparelhos e o painel de treino",nível {1} de {2},level {1} of {2}
+exercicio._1_kg_cada,,"Nomes de exercícios, aparelhos e o painel de treino",{1} kg cada,{1} kg each
+exercicio._1_kg_chegue_mais_perto,,"Nomes de exercícios, aparelhos e o painel de treino","{1} kg
+chegue mais perto","{1} kg
+get closer"
+exercicio.passeio,,"Nomes de exercícios, aparelhos e o painel de treino",Passeio,Stroll
+exercicio.caminhada,,"Nomes de exercícios, aparelhos e o painel de treino",Caminhada,Walk
+exercicio.marcha,,"Nomes de exercícios, aparelhos e o painel de treino",Marcha,March
+exercicio.trote,,"Nomes de exercícios, aparelhos e o painel de treino",Trote,Jog
+exercicio.corrida_leve,,"Nomes de exercícios, aparelhos e o painel de treino",Corrida leve,Light run
+exercicio.corrida,,"Nomes de exercícios, aparelhos e o painel de treino",Corrida,Run
+exercicio.corrida_forte,,"Nomes de exercícios, aparelhos e o painel de treino",Corrida forte,Hard run
+exercicio.disparada,,"Nomes de exercícios, aparelhos e o painel de treino",Disparada,Sprint
+exercicio.escolha_a_vers_o_que_vai_para_a_esta_o_,,"Nomes de exercícios, aparelhos e o painel de treino",Escolha a versão que vai para a estação.,Choose the version for this station.
+exercicio.a_partir_de_1_kg,,"Nomes de exercícios, aparelhos e o painel de treino",a partir de {1} kg,from {1} kg
+exercicio._1_a_2_kg,,"Nomes de exercícios, aparelhos e o painel de treino",{1} a {2} kg,{1} to {2} kg
+exercicio.treinar_2,,"Nomes de exercícios, aparelhos e o painel de treino",TREINAR,TRAIN
+exercicio.abre_com_1_kg_de_for_a,,"Nomes de exercícios, aparelhos e o painel de treino",Abre com {1} kg de força,Unlocks at {1} kg of strength
+exercicio.escudo_do_recruta,,"Nomes de exercícios, aparelhos e o painel de treino",Escudo do Recruta,Recruit's Shield
+exercicio.madeira_de_carvalho_com_aro_de_bronze_,,"Nomes de exercícios, aparelhos e o painel de treino",Madeira de carvalho com aro de bronze.,Oak wood with a bronze rim.
+exercicio.escudo_espartano,,"Nomes de exercícios, aparelhos e o painel de treino",Escudo Espartano,Spartan Shield
+exercicio.o_bronze_da_linha_de_frente_,,"Nomes de exercícios, aparelhos e o painel de treino",O bronze da linha de frente.,The bronze of the front line.
+exercicio.baluarte_negro,,"Nomes de exercícios, aparelhos e o painel de treino",Baluarte Negro,Black Bulwark
+exercicio.a_o_escuro_que_j_parou_ex_rcitos_,,"Nomes de exercícios, aparelhos e o painel de treino",Aço escuro que já parou exércitos.,Dark steel that has stopped armies.
+exercicio._gide_de_ares,,"Nomes de exercícios, aparelhos e o painel de treino",Égide de Ares,Aegis of Ares
+exercicio.ouro_em_brasa_forjado_para_um_deus_,,"Nomes de exercícios, aparelhos e o painel de treino","Ouro em brasa, forjado para um deus.","Glowing gold, forged for a god."
+exercicio.coluna_do_santu_rio,,"Nomes de exercícios, aparelhos e o painel de treino",Coluna do Santuário,Sanctuary Pillar
+exercicio.calc_rio_bruto_de_um_altar_antigo_,,"Nomes de exercícios, aparelhos e o painel de treino",Calcário bruto de um altar antigo.,Rough limestone from an ancient altar.
+exercicio.coluna_d_rica,,"Nomes de exercícios, aparelhos e o painel de treino",Coluna Dórica,Doric Pillar
+exercicio.m_rmore_canelado_de_um_templo_,,"Nomes de exercícios, aparelhos e o painel de treino",Mármore canelado de um templo.,Fluted marble from a temple.
+exercicio.coluna_de_p_rfiro,,"Nomes de exercícios, aparelhos e o painel de treino",Coluna de Pórfiro,Porphyry Pillar
+exercicio.pedra_vermelha_dos_pal_cios_,,"Nomes de exercícios, aparelhos e o painel de treino",Pedra vermelha dos palácios.,The red stone of palaces.
+exercicio.pilar_do_olimpo,,"Nomes de exercícios, aparelhos e o painel de treino",Pilar do Olimpo,Pillar of Olympus
+exercicio.sustentava_o_sal_o_dos_deuses_,,"Nomes de exercícios, aparelhos e o painel de treino",Sustentava o salão dos deuses.,It held up the hall of the gods.
+exercicio.pedra_do_viajante,,"Nomes de exercícios, aparelhos e o painel de treino",Pedra do Viajante,Traveler's Stone
+exercicio.a_rocha_que_todos_levantam_primeiro_,,"Nomes de exercícios, aparelhos e o painel de treino",A rocha que todos levantam primeiro.,The rock everyone lifts first.
+exercicio.rocha_cingida,,"Nomes de exercícios, aparelhos e o painel de treino",Rocha Cingida,Girded Rock
+exercicio.granito_preso_por_aros_de_bronze_,,"Nomes de exercícios, aparelhos e o painel de treino",Granito preso por aros de bronze.,Granite bound by bronze rings.
+exercicio.cora_o_do_etna,,"Nomes de exercícios, aparelhos e o painel de treino",Coração do Etna,Heart of Etna
+exercicio.ainda_guarda_o_fogo_do_vulc_o_,,"Nomes de exercícios, aparelhos e o painel de treino",Ainda guarda o fogo do vulcão.,It still holds the volcano's fire.
+exercicio.esfera_celeste,,"Nomes de exercícios, aparelhos e o painel de treino",Esfera Celeste,Celestial Sphere
+exercicio.o_c_u_que_atlas_carrega_nos_ombros_,,"Nomes de exercícios, aparelhos e o painel de treino",O céu que Atlas carrega nos ombros.,The sky Atlas carries on his shoulders.
+espada.espada_na_areia,,Evento Espada na Areia,Espada na Areia,Sword in the Sand
+espada.espada_na_areia_2,,Evento Espada na Areia,ESPADA NA AREIA,SWORD IN THE SAND
+espada.v_para_o_coliseu_e_tire_a_espada_da_areia_o_m_xi,,Evento Espada na Areia,"Vá para o Coliseu e tire a espada da areia o máximo de vezes que conseguir em {1} segundos! Cada clique (ou toque, ou E) puxa um pouco: quanto mais forte você for, mais rápido ela sai. Quem tirar mais vezes vence.","Go to the Colosseum and pull the sword from the sand as many times as you can in {1} seconds! Each click (or tap, or E) pulls a little: the stronger you are, the faster it comes out. Whoever pulls it most wins."
+espada.pr_mios,,Evento Espada na Areia,PRÊMIOS,PRIZES
+espada.quem_tirar_a_espada_pelo_menos_1_vez_1_,,Evento Espada na Areia,quem tirar a espada pelo menos 1 vez: $ {1},anyone who pulls the sword at least once: $ {1}
+espada.sua_for_a_1_puxa_2_da_espada_por_clique,,Evento Espada na Areia,Sua força: {1} · puxa {2}% da espada por clique,Your strength: {1} · pulls {2}% of the sword per click
+espada.voc_j_est_no_coliseu_,,Evento Espada na Areia,Você já está no Coliseu!,You are already in the Colosseum!
+espada.ao_vivo_entradas_fecham_em_1_,,Evento Espada na Areia,AO VIVO! Entradas fecham em {1},LIVE! Entry closes in {1}
+espada.partida_em_andamento_pr_ximo_em_1_,,Evento Espada na Areia,Partida em andamento. Próximo em {1},Match in progress. Next in {1}
+espada.pr_ximo_evento_em_1_,,Evento Espada na Areia,Próximo evento em {1},Next event in {1}
+espada.iniciar,,Evento Espada na Areia,INICIAR,START
+espada.aguarde_o_hor_rio,,Evento Espada na Areia,AGUARDE O HORÁRIO,WAIT FOR THE TIME
+espada.teste_come_ar_j_,,Evento Espada na Areia,TESTE: começar já,TEST: start now
+espada.s_os_fortes_a_tiram_da_areia,,Evento Espada na Areia,Só os fortes a tiram da areia,Only the strong pull it from the sand
+espada.voltar_para_a_academia,,Evento Espada na Areia,Voltar para a academia,Back to the gym
+espada.clique_para_erguer_a_espada,,Evento Espada na Areia,CLIQUE PARA ERGUER A ESPADA,CLICK TO RAISE THE SWORD
+espada.clique_ou_toque_r_pido_para_puxar_e_parou_ela_af,,Evento Espada na Areia,"Clique ou toque rápido para puxar! (E)  Parou, ela afunda!",Click or tap fast to pull! (E)  Stop and it sinks!
+espada.placar,,Evento Espada na Areia,PLACAR,SCOREBOARD
+espada.entrando_no_coliseu,,Evento Espada na Areia,ENTRANDO NO COLISEU,ENTERING THE COLOSSEUM
+espada.espalhando_a_areia_,,Evento Espada na Areia,Espalhando a areia...,Spreading the sand...
+espada.afiando_as_espadas_,,Evento Espada na Areia,Afiando as espadas...,Sharpening the swords...
+espada.enchendo_a_arquibancada_,,Evento Espada na Areia,Enchendo a arquibancada...,Filling the stands...
+espada.acendendo_as_tochas_,,Evento Espada na Areia,Acendendo as tochas...,Lighting the torches...
+espada.chamando_o_imperador_,,Evento Espada na Areia,Chamando o imperador...,Calling the emperor...
+espada.fim_do_evento,,Evento Espada na Areia,FIM DO EVENTO,EVENT OVER
+espada.prepare_se_,,Evento Espada na Areia,PREPARE-SE!,GET READY!
+espada.prepare_se,,Evento Espada na Areia,PREPARE-SE,GET READY
+espada.puxe_a_espada_,,Evento Espada na Areia,PUXE A ESPADA!,PULL THE SWORD!
+espada.come_a_em_1_,,Evento Espada na Areia,Começa em {1},Starts in {1}
+prova.provas_individuais,,Provas individuais e competições oficiais,PROVAS INDIVIDUAIS,SOLO TRIALS
+prova.competi_es_oficiais,,Provas individuais e competições oficiais,COMPETIÇÕES OFICIAIS,OFFICIAL COMPETITIONS
+prova.sempre_abertas_contra_rivais,,Provas individuais e competições oficiais,"Sempre abertas, contra rivais","Always open, against rivals"
+prova.com_hora_marcada_contra_jogadores,,Provas individuais e competições oficiais,"Com hora marcada, contra jogadores","Scheduled, against players"
+prova.seu_recorde,,Provas individuais e competições oficiais,Seu recorde,Your record
+prova.nenhum,,Provas individuais e competições oficiais,nenhum,none
+prova.recordes,,Provas individuais e competições oficiais,RECORDES,RECORDS
+prova.rivais,,Provas individuais e competições oficiais,RIVAIS,RIVALS
+prova.regras,,Provas individuais e competições oficiais,REGRAS,RULES
+prova.vencido,,Provas individuais e competições oficiais,Vencido,Beaten
+prova.bloqueado,,Provas individuais e competições oficiais,Bloqueado,Locked
+prova.desistir,,Provas individuais e competições oficiais,DESISTIR,WITHDRAW
+prova._1_vago,,Provas individuais e competições oficiais,{1}. vago,{1}. open
+prova._1_translate_local_2_translate_,,Provas individuais e competições oficiais,{1:translate} Local: {2:translate}.,{1:translate} Venue: {2:translate}.
+prova.ven_a_o_n_vel_1_translate_primeiro,,Provas individuais e competições oficiais,Vença o nível {1:translate} primeiro,Beat the {1:translate} level first
+prova.1_lugar_1_,,Provas individuais e competições oficiais,1º lugar  $ {1},1st place  $ {1}
+prova.b_nus_j_recebido,,Provas individuais e competições oficiais,Bônus já recebido,Bonus already received
+prova.1_vit_ria_1_,,Provas individuais e competições oficiais,1ª vitória  + $ {1},1st win  + $ {1}
+prova.voc_enfrenta_1_translate_2_translate_3_translate,,Provas individuais e competições oficiais,"Você enfrenta {1:translate}, {2:translate}, {3:translate}.","You face {1:translate}, {2:translate}, {3:translate}."
+prova.competir,,Provas individuais e competições oficiais,COMPETIR,COMPETE
+prova.inscritos_m_nimo_1_2_por_bateria_,,Provas individuais e competições oficiais,"inscritos (mínimo {1}, {2} por bateria)","entrants (minimum {1}, {2} per heat)"
+prova.todos_que_terminam_1_,,Provas individuais e competições oficiais,Todos que terminam: $ {1},Everyone who finishes: $ {1}
+prova.edi_es_anteriores,,Provas individuais e competições oficiais,EDIÇÕES ANTERIORES,PAST EDITIONS
+prova.ainda_n_o_houve_uma_edi_o_com_p_dio_,,Provas individuais e competições oficiais,Ainda não houve uma edição com pódio.,No edition with a podium yet.
+prova.sem_marca_v_lida,,Provas individuais e competições oficiais,Sem marca válida,No valid mark
+prova.inscrever_se,,Provas individuais e competições oficiais,INSCREVER-SE,ENTER
+prova.inscri_es_fechadas,,Provas individuais e competições oficiais,INSCRIÇÕES FECHADAS,ENTRIES CLOSED
+prova.assistir,,Provas individuais e competições oficiais,Assistir,Watch
+prova.teste_j_,,Provas individuais e competições oficiais,TESTE: já,TEST: now
+prova.todos_os_n_veis_vencidos,,Provas individuais e competições oficiais,Todos os níveis vencidos,All levels beaten
+prova.pr_ximo_n_vel_1_translate_,,Provas individuais e competições oficiais,Próximo nível: {1:translate},Next level: {1:translate}
+prova.inscrito_come_a_em_1_,,Provas individuais e competições oficiais,"Inscrito, começa em {1}","Entered, starts in {1}"
+prova.inscri_es_abertas_fecham_em_1_,,Provas individuais e competições oficiais,"Inscrições abertas, fecham em {1}","Entries open, close in {1}"
+prova._s_1_inscri_es_em_2_,,Provas individuais e competições oficiais,"Às {1}, inscrições em {2}","At {1}, entries in {2}"
+prova.neste_servidor_n_o_h_competi_o,,Provas individuais e competições oficiais,Neste servidor não há competição,No competition on this server
+prova.sem_competi_o,,Provas individuais e competições oficiais,Sem competição,No competition
+prova.come_a_s_1_inscri_es_em_2_,,Provas individuais e competições oficiais,Começa às {1}. Inscrições em {2},Starts at {1}. Entries in {2}
+prova.come_a_s_1_fecham_em_2_,,Provas individuais e competições oficiais,Começa às {1}. Fecham em {2},Starts at {1}. Closes in {2}
+prova.edi_o_das_1_,,Provas individuais e competições oficiais,Edição das {1},{1} edition
+prova._1_2_atletas,,Provas individuais e competições oficiais,"{1}, {2} atletas","{1}, {2} athletes"
+prova._1_2_atleta,,Provas individuais e competições oficiais,"{1}, {2} atleta","{1}, {2} athlete"
+prova._1_2_atletas_s_um_servidor,,Provas individuais e competições oficiais,"{1}, {2} atletas, só um servidor","{1}, {2} athletes, one server only"
+prova._1_2_atleta_s_um_servidor,,Provas individuais e competições oficiais,"{1}, {2} atleta, só um servidor","{1}, {2} athlete, one server only"
+prova.somente_deste_servidor_a_liga_o_com_os_outros_se,,Provas individuais e competições oficiais,Somente deste servidor: a ligação com os outros servidores está fora do ar.,This server only: the link with other servers is down.
+prova.mundial_soma_os_inscritos_de_todos_os_servidores,,Provas individuais e competições oficiais,Mundial: soma os inscritos de todos os servidores do Olympus.,Worldwide: counts entrants from every Olympus server.
+prova.prova_de_powerlifting,,Provas individuais e competições oficiais,Prova de Powerlifting,Powerlifting Trial
+prova.prova_de_powerlifting_2,,Provas individuais e competições oficiais,PROVA DE POWERLIFTING,POWERLIFTING TRIAL
+prova.campeonato_de_powerlifting,,Provas individuais e competições oficiais,Campeonato de Powerlifting,Powerlifting Championship
+prova.campeonato_de_powerlifting_2,,Provas individuais e competições oficiais,CAMPEONATO DE POWERLIFTING,POWERLIFTING CHAMPIONSHIP
+prova.agachamento_supino_e_levantamento_terra_vence_o_,,Provas individuais e competições oficiais,"Agachamento, supino e levantamento terra. Vence o maior total.","Squat, bench press and deadlift. The highest total wins."
+prova.prova_de_fisiculturismo,,Provas individuais e competições oficiais,Prova de Fisiculturismo,Bodybuilding Trial
+prova.prova_de_fisiculturismo_2,,Provas individuais e competições oficiais,PROVA DE FISICULTURISMO,BODYBUILDING TRIAL
+prova.campeonato_de_fisiculturismo,,Provas individuais e competições oficiais,Campeonato de Fisiculturismo,Bodybuilding Championship
+prova.campeonato_de_fisiculturismo_2,,Provas individuais e competições oficiais,CAMPEONATO DE FISICULTURISMO,BODYBUILDING CHAMPIONSHIP
+prova.teatro_de_apolo,,Provas individuais e competições oficiais,Teatro de Apolo,Theater of Apollo
+prova.teatro_de_apolo_2,,Provas individuais e competições oficiais,TEATRO DE APOLO,THEATER OF APOLLO
+prova.cinco_poses_diante_dos_ju_zes_a_nota_vem_do_corp,,Provas individuais e competições oficiais,Cinco poses diante dos juízes. A nota vem do corpo e da execução.,Five poses before the judges. The score comes from your body and your execution.
+prova.prova_de_strongman,,Provas individuais e competições oficiais,Prova de Strongman,Strongman Trial
+prova.prova_de_strongman_2,,Provas individuais e competições oficiais,PROVA DE STRONGMAN,STRONGMAN TRIAL
+prova.torneio_strongman,,Provas individuais e competições oficiais,Torneio Strongman,Strongman Tournament
+prova.torneio_strongman_2,,Provas individuais e competições oficiais,TORNEIO STRONGMAN,STRONGMAN TOURNAMENT
+prova.est_dio_de_h_rcules,,Provas individuais e competições oficiais,Estádio de Hércules,Stadium of Hercules
+prova.est_dio_de_h_rcules_2,,Provas individuais e competições oficiais,ESTÁDIO DE HÉRCULES,STADIUM OF HERCULES
+prova.palestra,,Provas individuais e competições oficiais,Palestra,Palaestra
+prova.palestra_2,,Provas individuais e competições oficiais,PALESTRA,PALAESTRA
+prova._ndice,,Provas individuais e competições oficiais,índice,index
+prova.pontos,,Provas individuais e competições oficiais,pontos,points
+prova.metros,,Provas individuais e competições oficiais,metros,meters
+prova.pedra_de_atlas_escudo_de_ares_canga_e_coluna_de_,,Provas individuais e competições oficiais,"Pedra de Atlas, Escudo de Ares, canga e Coluna de Hércules.","Atlas Stone, Shield of Ares, yoke and Pillar of Hercules."
+prova.escadaria_do_olimpo,,Provas individuais e competições oficiais,Escadaria do Olimpo,Stairway of Olympus
+prova.escadaria_do_olimpo_2,,Provas individuais e competições oficiais,ESCADARIA DO OLIMPO,STAIRWAY OF OLYMPUS
+prova.ascens_o_mundial_do_olimpo,,Provas individuais e competições oficiais,Ascensão Mundial do Olimpo,World Ascent of Olympus
+prova.ascens_o_mundial_do_olimpo_2,,Provas individuais e competições oficiais,ASCENSÃO MUNDIAL DO OLIMPO,WORLD ASCENT OF OLYMPUS
+prova.o_mesmo_mundo_de_pedra_nas_costas_de_todos_vence,,Provas individuais e competições oficiais,O mesmo mundo de pedra nas costas de todos. Vence quem sobe mais alto.,The same stone world on everyone's back. Whoever climbs highest wins.
+prova.inscri_es_abertas,,Provas individuais e competições oficiais,Inscrições abertas,Entries open
+prova.inscri_es_encerradas,,Provas individuais e competições oficiais,Inscrições encerradas,Entries closed
+prova.prepara_o_dos_atletas,,Provas individuais e competições oficiais,Preparação dos atletas,Athletes preparing
+prova.em_disputa,,Provas individuais e competições oficiais,Em disputa,In progress
+prova.mortal,,Provas individuais e competições oficiais,Mortal,Mortal
+prova.her_i,,Provas individuais e competições oficiais,Herói,Hero
+prova.semideus,,Provas individuais e competições oficiais,Semideus,Demigod
+prova.milo_de_crotona,,Provas individuais e competições oficiais,Milo de Crotona,Milo of Croton
+prova.te_genes_de_tasos,,Provas individuais e competições oficiais,Teágenes de Tasos,Theagenes of Thasos
+prova.polidamas,,Provas individuais e competições oficiais,Polidamas,Polydamas
+prova.ad_nis,,Provas individuais e competições oficiais,Adônis,Adonis
+prova.endimi_o,,Provas individuais e competições oficiais,Endimião,Endymion
+prova.jacinto,,Provas individuais e competições oficiais,Jacinto,Hyacinthus
+prova.eumastas_de_tera,,Provas individuais e competições oficiais,Eumastas de Tera,Eumastas of Thera
+prova.b_bon,,Provas individuais e competições oficiais,Bíbon,Bybon
+prova.b_ton_de_argos,,Provas individuais e competições oficiais,Bíton de Argos,Biton of Argos
+prova.le_nidas_de_rodes,,Provas individuais e competições oficiais,Leônidas de Rodes,Leonidas of Rhodes
+prova.astilo_de_crotona,,Provas individuais e competições oficiais,Astilo de Crotona,Astylos of Croton
+prova.fid_pides,,Provas individuais e competições oficiais,Fidípides,Pheidippides
+prova.escolha_a_carga_de_cada_tentativa_depois_de_acer,,Provas individuais e competições oficiais,"Escolha a carga de cada tentativa. Depois de acertar ou errar, a carga não pode baixar.","Choose the load for each attempt. Whether you make it or miss, the load cannot go down."
+prova.o_juiz_d_tr_s_ordens_clique_ou_e_logo_depois_de_,,Provas individuais e competições oficiais,O juiz dá três ordens. Clique (ou E) logo depois de cada uma: cada ordem certa acende uma luz branca.,The judge gives three commands. Click (or E) right after each one: every correct command lights a white light.
+prova.precisa_de_duas_luzes_brancas_com_tr_s_d_para_pa,,Provas individuais e competições oficiais,"Precisa de duas luzes brancas. Com três, dá para passar 8% da sua força; com duas, só até a sua força.","You need two white lights. With three you can exceed your strength by 8%; with two, only up to your strength."
+prova.vale_a_melhor_carga_de_cada_levantamento_sem_car,,Provas individuais e competições oficiais,"Vale a melhor carga de cada levantamento. Sem carga válida nos três, não há total.",Your best load in each lift counts. Without a valid load in all three there is no total.
+prova.volume_40_o_tamanho_m_dio_dos_m_sculos_simetria_,,Provas individuais e competições oficiais,Volume (40): o tamanho médio dos músculos. Simetria (20): quanto os grupos estão no mesmo nível.,Volume (40): average muscle size. Symmetry (20): how even the muscle groups are.
+prova.propor_o_15_equil_brio_entre_parte_de_cima_e_per,,Provas individuais e competições oficiais,"Proporção (15): equilíbrio entre parte de cima e pernas, e entre frente e costas.","Proportion (15): balance between upper body and legs, and between front and back."
+prova.poses_25_os_m_sculos_que_cada_pose_mostra_vezes_,,Provas individuais e competições oficiais,"Poses (25): os músculos que cada pose mostra, vezes a execução (acertar a pose e ser rápido).","Poses (25): the muscles each pose shows, times execution (hitting the pose and being quick)."
+prova.tr_s_ju_zes_d_o_a_nota_cada_um_com_o_seu_olhar_n,,Provas individuais e competições oficiais,"Três juízes dão a nota, cada um com o seu olhar. No campeonato, cada atleta disputa na categoria do seu físico.","Three judges score, each with their own eye. In the championship, each athlete competes in their physique category."
+prova.a_carga_a_mesma_para_todos_60_da_for_a_do_atleta,,Provas individuais e competições oficiais,A carga é a mesma para todos: 60% da força do atleta mais fraco em cada prova.,The load is the same for everyone: 60% of the weakest athlete's strength in each event.
+prova.pedra_e_coluna_repeti_es_em_45_segundos_escudo_t,,Provas individuais e competições oficiais,Pedra e Coluna: repetições em 45 segundos. Escudo: tempo sustentando. Transporte: metros em 40 segundos.,Stone and Pillar: reps in 45 seconds. Shield: holding time. Carry: meters in 40 seconds.
+prova.em_cada_prova_o_1_lugar_leva_tantos_pontos_quant,,Provas individuais e competições oficiais,"Em cada prova, o 1º lugar leva tantos pontos quantos forem os atletas, o 2º um a menos, e assim por diante.","In each event, 1st place gets as many points as there are athletes, 2nd one less, and so on."
+prova.o_recorde_usa_o_ndice_carga_vezes_trabalho_de_ca,,Provas individuais e competições oficiais,"O recorde usa o índice (carga vezes trabalho de cada prova), que compara dias diferentes.","Records use the index (load times work in each event), which compares different days."
+prova.todos_carregam_o_mesmo_mundo_de_pedra_e_saem_do_,,Provas individuais e competições oficiais,"Todos carregam o mesmo mundo de pedra e saem do mesmo degrau. Força, classe e itens não contam.","Everyone carries the same stone world and starts on the same step. Strength, class and items don't count."
+prova.alterne_esquerda_e_direita_a_d_no_ritmo_r_pido_d,,Provas individuais e competições oficiais,"Alterne esquerda e direita (A / D) no ritmo. Rápido demais, o fôlego acaba e você cai.",Alternate left and right (A / D) in rhythm. Too fast and you run out of breath and fall.
+prova.pare_nos_patamares_para_respirar_neles_n_o_se_es,,Provas individuais e competições oficiais,Pare nos patamares para respirar: neles não se escorrega.,Stop on the landings to breathe: you can't slip there.
+prova.vale_a_maior_altura_alcan_ada_em_dois_minutos_a_,,Provas individuais e competições oficiais,Vale a maior altura alcançada em dois minutos. A escada não tem fim.,The highest point reached in two minutes counts. The stairway has no end.
+prova.agache_,,Provas individuais e competições oficiais,AGACHE!,DOWN!
+prova.suba_,,Provas individuais e competições oficiais,SUBA!,UP!
+prova.guarde_,,Provas individuais e competições oficiais,GUARDE!,RACK IT!
+prova.des_a_,,Provas individuais e competições oficiais,DESÇA!,LOWER!
+prova.empurre_,,Provas individuais e competições oficiais,EMPURRE!,PRESS!
+prova.puxe_,,Provas individuais e competições oficiais,PUXE!,PULL!
+prova.trave_,,Provas individuais e competições oficiais,TRAVE!,LOCK!
+prova.duplo_b_ceps_de_frente,,Provas individuais e competições oficiais,Duplo bíceps de frente,Front double biceps
+prova.duplo_b_ceps_de_frente_2,,Provas individuais e competições oficiais,DUPLO BÍCEPS DE FRENTE,FRONT DOUBLE BICEPS
+prova.duplo_b_ceps_de_costas,,Provas individuais e competições oficiais,Duplo bíceps de costas,Back double biceps
+prova.duplo_b_ceps_de_costas_2,,Provas individuais e competições oficiais,DUPLO BÍCEPS DE COSTAS,BACK DOUBLE BICEPS
+prova.expans_o_de_frente,,Provas individuais e competições oficiais,Expansão de frente,Front lat spread
+prova.expans_o_de_frente_2,,Provas individuais e competições oficiais,EXPANSÃO DE FRENTE,FRONT LAT SPREAD
+prova.peito_de_lado,,Provas individuais e competições oficiais,Peito de lado,Side chest
+prova.peito_de_lado_2,,Provas individuais e competições oficiais,PEITO DE LADO,SIDE CHEST
+prova.mais_musculoso,,Provas individuais e competições oficiais,Mais musculoso,Most muscular
+prova.mais_musculoso_2,,Provas individuais e competições oficiais,MAIS MUSCULOSO,MOST MUSCULAR
+prova.tr_ceps_de_lado,,Provas individuais e competições oficiais,Tríceps de lado,Side triceps
+prova.tr_ceps_de_lado_2,,Provas individuais e competições oficiais,TRÍCEPS DE LADO,SIDE TRICEPS
+prova.abd_men_e_coxa,,Provas individuais e competições oficiais,Abdômen e coxa,Abs and thigh
+prova.abd_men_e_coxa_2,,Provas individuais e competições oficiais,ABDÔMEN E COXA,ABS AND THIGH
+prova._1_2_translate_,,Provas individuais e competições oficiais,{1}  {2:translate},{1}  {2:translate}
+prova.intermedi_rio,,Provas individuais e competições oficiais,Intermediário,Intermediate
+prova.intermedi_rio_2,,Provas individuais e competições oficiais,INTERMEDIÁRIO,INTERMEDIATE
+prova.avan_ado,,Provas individuais e competições oficiais,Avançado,Advanced
+prova.avan_ado_2,,Provas individuais e competições oficiais,AVANÇADO,ADVANCED
+prova.ol_mpico,,Provas individuais e competições oficiais,Olímpico,Olympic
+prova.ol_mpico_2,,Provas individuais e competições oficiais,OLÍMPICO,OLYMPIC
+prova.ares,,Provas individuais e competições oficiais,Ares,Ares
+prova.ares_2,,Provas individuais e competições oficiais,ARES,ARES
+prova.o_volume,,Provas individuais e competições oficiais,o volume,volume
+prova.atena,,Provas individuais e competições oficiais,Atena,Athena
+prova.atena_2,,Provas individuais e competições oficiais,ATENA,ATHENA
+prova.a_harmonia,,Provas individuais e competições oficiais,a harmonia,harmony
+prova.apolo,,Provas individuais e competições oficiais,Apolo,Apollo
+prova.apolo_2,,Provas individuais e competições oficiais,APOLO,APOLLO
+prova.a_apresenta_o,,Provas individuais e competições oficiais,a apresentação,presentation
+prova.julga_1_translate_,,Provas individuais e competições oficiais,julga {1:translate},judges {1:translate}
+prova.falta_m_sculo_volte_ao_ferro_,,Provas individuais e competições oficiais,Falta músculo. Volte ao ferro.,Not enough muscle. Back to the iron.
+prova.ponto_forte_1_translate_ponto_fraco_2_translate_,,Provas individuais e competições oficiais,Ponto forte: {1:translate}. Ponto fraco: {2:translate}.,Strong point: {1:translate}. Weak point: {2:translate}.
+prova.ainda_n_o_h_o_que_comparar_,,Provas individuais e competições oficiais,Ainda não há o que comparar.,Nothing to compare yet.
+prova.corpo_desigual_treine_1_translate_,,Provas individuais e competições oficiais,Corpo desigual: treine {1:translate}.,Uneven body: train {1:translate}.
+prova.equilibre_a_parte_de_cima_com_as_pernas_,,Provas individuais e competições oficiais,Equilibre a parte de cima com as pernas.,Balance your upper body with your legs.
+prova.linhas_em_harmonia_,,Provas individuais e competições oficiais,Linhas em harmonia.,Lines in harmony.
+prova.poses_firmes_e_no_tempo_certo_,,Provas individuais e competições oficiais,Poses firmes e no tempo certo.,"Firm poses, right on time."
+prova.arme_a_pose_mais_depressa_,,Provas individuais e competições oficiais,Arme a pose mais depressa.,Strike the pose faster.
+prova.preste_aten_o_na_pose_pedida_,,Provas individuais e competições oficiais,Preste atenção na pose pedida.,Pay attention to the requested pose.
+prova.sair_da_prova,,Provas individuais e competições oficiais,Sair da prova,Leave the trial
+prova._1_translate_2_s,,Provas individuais e competições oficiais,{1:translate}   {2} s,{1:translate}   {2} s
+prova._1_kg_para_todos_alterne_a_e_d_no_ritmo_2_s,,Provas individuais e competições oficiais,{1} kg para todos. Alterne A e D no ritmo   {2} s,{1} kg for everyone. Alternate A and D in rhythm   {2} s
+prova.n_vel_1_translate_os_rivais_est_o_chegando_2_s,,Provas individuais e competições oficiais,Nível {1:translate}. Os rivais estão chegando   {2} s,{1:translate} level. Your rivals are arriving   {2} s
+prova.bateria_1_de_2_prepare_se_3_s,,Provas individuais e competições oficiais,Bateria {1} de {2}. Prepare-se   {3} s,Heat {1} of {2}. Get ready   {3} s
+prova.clique_para_cada_repeti_o_1_s_2_s,,Provas individuais e competições oficiais,Clique para cada repetição ({1} s)   {2} s,Click for each rep ({1} s)   {2} s
+prova.volume,,Provas individuais e competições oficiais,Volume,Volume
+prova.simetria,,Provas individuais e competições oficiais,Simetria,Symmetry
+prova.propor_o,,Provas individuais e competições oficiais,Proporção,Proportion
+prova.poses,,Provas individuais e competições oficiais,Poses,Poses
+prova.nota,,Provas individuais e competições oficiais,Nota,Score
+prova.agach_,,Provas individuais e competições oficiais,Agach.,Squat
+prova.terra,,Provas individuais e competições oficiais,Terra,Deadlift
+prova.total,,Provas individuais e competições oficiais,Total,Total
+prova.pedra,,Provas individuais e competições oficiais,Pedra,Stone
+prova.escudo,,Provas individuais e competições oficiais,Escudo,Shield
+prova.coluna,,Provas individuais e competições oficiais,Coluna,Pillar
+prova.pontos_2,,Provas individuais e competições oficiais,Pontos,Points
+prova.metros_2,,Provas individuais e competições oficiais,Metros,Meters
+prova.quedas,,Provas individuais e competições oficiais,Quedas,Falls
+prova.recorde_pessoal,,Provas individuais e competições oficiais,Recorde pessoal,Personal best
+prova.recorde_pessoal_1_,,Provas individuais e competições oficiais,Recorde pessoal  +$ {1},Personal best  +$ {1}
+prova.s_voc_sabe_o_quanto_aguenta_escolha_a_carga_da_t,,Provas individuais e competições oficiais,Só você sabe o quanto aguenta: escolha a carga da tentativa.,Only you know how much you can take: choose the load for this attempt.
+prova.confirmar,,Provas individuais e competições oficiais,CONFIRMAR,CONFIRM
+prova.execu_o_1_,,Provas individuais e competições oficiais,Execução {1}%,Execution {1}%
+prova.pose_errada,,Provas individuais e competições oficiais,Pose errada,Wrong pose
+prova.f_lego,,Provas individuais e competições oficiais,Fôlego,Breath
+prova.esquerda_a_,,Provas individuais e competições oficiais,ESQUERDA  (A),LEFT  (A)
+prova.direita_d_,,Provas individuais e competições oficiais,DIREITA  (D),RIGHT  (D)
+prova.cedo_demais,,Provas individuais e competições oficiais,Cedo demais,Too early
+prova.pose_1_de_2_3_translate_,,Provas individuais e competições oficiais,Pose {1} de {2}:  {3:translate},Pose {1} of {2}:  {3:translate}
+prova.fisiculturismo,,Provas individuais e competições oficiais,Fisiculturismo,Bodybuilding
+prova.fa_a_a_pose_pedida,,Provas individuais e competições oficiais,Faça a pose pedida,Strike the requested pose
+prova.puxe_para_a_esquerda,,Provas individuais e competições oficiais,PUXE PARA A ESQUERDA,PULL LEFT
+prova.puxe_para_a_direita,,Provas individuais e competições oficiais,PUXE PARA A DIREITA,PULL RIGHT
+prova.sustente_,,Provas individuais e competições oficiais,Sustente!,Hold it!
+prova.levante_se_,,Provas individuais e competições oficiais,Levante-se!,Get up!
+prova.alterne_os_p_s_no_ritmo,,Provas individuais e competições oficiais,Alterne os pés no ritmo,Alternate your feet in rhythm
+prova_servidor.espere_o_personagem_carregar,,Mensagens do servidor durante provas e competições,Espere o personagem carregar,Wait for your character to load
+prova_servidor.voc_j_est_em_uma_prova,,Mensagens do servidor durante provas e competições,Você já está em uma prova,You are already in a competition
+prova_servidor.saia_do_aparelho_e_guarde_os_halteres_primeiro,,Mensagens do servidor durante provas e competições,Saia do aparelho e guarde os halteres primeiro,Leave the machine and put the dumbbells back first
+prova_servidor.esta_prova_j_come_ou,,Mensagens do servidor durante provas e competições,Esta prova já começou,This competition has already started
+prova_servidor.voc_est_na_arena,,Mensagens do servidor durante provas e competições,Você está na arena,You are in the arena
+prova_servidor.n_vel_1_translate_vencido_2_translate_liberado_,,Mensagens do servidor durante provas e competições,Nível {1:translate} vencido. {2:translate} liberado!,{1:translate} level beaten. {2:translate} unlocked!
+prova_servidor.voc_venceu_o_ltimo_n_vel_desta_prova_,,Mensagens do servidor durante provas e competições,Você venceu o último nível desta prova!,You beat the last level of this trial!
+prova_servidor.a_prova_foi_interrompida_por_um_erro_nada_foi_pe,,Mensagens do servidor durante provas e competições,A prova foi interrompida por um erro. Nada foi perdido.,The trial was stopped by an error. Nothing was lost.
+prova_servidor.prova_desconhecida,,Mensagens do servidor durante provas e competições,Prova desconhecida,Unknown trial
+prova_servidor.n_vel_desconhecido,,Mensagens do servidor durante provas e competições,Nível desconhecido,Unknown level
+prova_servidor.ven_a_o_n_vel_anterior_primeiro,,Mensagens do servidor durante provas e competições,Vença o nível anterior primeiro,Beat the previous level first
+prova_servidor.todas_as_arenas_est_o_ocupadas_tente_daqui_a_pou,,Mensagens do servidor durante provas e competições,Todas as arenas estão ocupadas. Tente daqui a pouco.,All arenas are busy. Try again soon.
+prova_servidor.n_vel_1_translate_os_rivais_est_o_chegando,,Mensagens do servidor durante provas e competições,Nível {1:translate}. Os rivais estão chegando,{1:translate} level. Your rivals are arriving
+prova_servidor.boa_prova_,,Mensagens do servidor durante provas e competições,Boa prova!,Good luck!
+prova_servidor.o_campo_s_dos_atletas_durante_a_prova,,Mensagens do servidor durante provas e competições,O campo é só dos atletas durante a prova,The field is for athletes only during the event
+prova_servidor.lugar_desconhecido,,Mensagens do servidor durante provas e competições,Lugar desconhecido,Unknown place
+prova_servidor.espere_um_instante,,Mensagens do servidor durante provas e competições,Espere um instante,Wait a moment
+prova_servidor.voc_est_no_complexo_ol_mpico,,Mensagens do servidor durante provas e competições,Você está no Complexo Olímpico,You are at the Olympic Complex
+prova_servidor.voc_deixou_a_prova,,Mensagens do servidor durante provas e competições,Você deixou a prova,You left the trial
+prova_servidor.voc_n_o_est_em_uma_prova,,Mensagens do servidor durante provas e competições,Você não está em uma prova,You are not in a trial
+prova_servidor._1_kg_para_todos_alterne_a_e_d_no_ritmo,,Mensagens do servidor durante provas e competições,{1} kg para todos. Alterne A e D no ritmo,{1} kg for everyone. Alternate A and D in rhythm
+prova_servidor.suba_o_m_ximo_que_conseguir,,Mensagens do servidor durante provas e competições,Suba o máximo que conseguir,Climb as high as you can
+prova_servidor.fora_da_hora,,Mensagens do servidor durante provas e competições,Fora da hora,Bad timing
+prova_servidor.suba_ao_palco,,Mensagens do servidor durante provas e competições,Suba ao palco,Take the stage
+prova_servidor.os_ju_zes_decidem,,Mensagens do servidor durante provas e competições,Os juízes decidem,The judges decide
+prova_servidor.a_m_dia_dos_tr_s_a_sua_nota,,Mensagens do servidor durante provas e competições,A média dos três é a sua nota,The average of the three is your score
+prova_servidor._1_translate_2_kg,,Mensagens do servidor durante provas e competições,{1:translate}  {2} kg,{1:translate}  {2} kg
+prova_servidor.a_barra_n_o_subiu,,Mensagens do servidor durante provas e competições,A barra não subiu,The bar did not go up
+prova_servidor.v_lida_1_kg,,Mensagens do servidor durante provas e competições,Válida: {1} kg,Good lift: {1} kg
+prova_servidor.nula_faltaram_luzes_brancas,,Mensagens do servidor durante provas e competições,Nula: faltaram luzes brancas,No lift: not enough white lights
+prova_servidor.nula_acima_da_sua_for_a_s_com_tr_s_luzes,,Mensagens do servidor durante provas e competições,"Nula: acima da sua força, só com três luzes","No lift: above your strength, needs three lights"
+prova_servidor._1_translate_2_tentativa,,Mensagens do servidor durante provas e competições,{1:translate}: {2}ª tentativa,{1:translate}: attempt {2}
+prova_servidor.escolha_a_carga,,Mensagens do servidor durante provas e competições,Escolha a carga,Choose the load
+prova_servidor._1_translate_2_kg_2,,Mensagens do servidor durante provas e competições,{1:translate}: {2} kg,{1:translate}: {2} kg
+prova_servidor.espere_a_ordem_do_juiz_e_clique,,Mensagens do servidor durante provas e competições,Espere a ordem do juiz e clique,Wait for the judge's command and click
+prova_servidor.j_,,Mensagens do servidor durante provas e competições,JÁ!,GO!
+prova_servidor.1_repeti_o,,Mensagens do servidor durante provas e competições,1 repetição,1 rep
+prova_servidor._1_repeti_es,,Mensagens do servidor durante provas e competições,{1} repetições,{1} reps
+prova_servidor.clique_para_cada_repeti_o_1_s_,,Mensagens do servidor durante provas e competições,Clique para cada repetição ({1} s),Click for each rep ({1} s)
+prova_servidor.repeti_es_,,Mensagens do servidor durante provas e competições,Repetições!,Reps!
+prova_servidor.sustente_corrija_o_lado_que_ele_pender_a_d_,,Mensagens do servidor durante provas e competições,Sustente! Corrija o lado que ele pender (A / D),Hold it! Correct the side it leans to (A / D)
+prova_servidor._1_segundos,,Mensagens do servidor durante provas e competições,{1} segundos,{1} seconds
+prova_servidor.pista_dos_her_is,,Mensagens do servidor durante provas e competições,Pista dos heróis,Heroes' track
+prova_servidor.canga,,Mensagens do servidor durante provas e competições,Canga,Yoke
+prova_servidor.alterne_esquerda_e_direita_a_d_sem_pressa_,,Mensagens do servidor durante provas e competições,Alterne esquerda e direita (A / D). Sem pressa!,Alternate left and right (A / D). No rush!
+prova_servidor.carregue_,,Mensagens do servidor durante provas e competições,Carregue!,Carry!
+prova_servidor.todas_as_arenas_est_o_ocupadas_a_sua_bateria_foi,,Mensagens do servidor durante provas e competições,Todas as arenas estão ocupadas. A sua bateria foi cancelada.,All arenas are busy. Your heat was cancelled.
+prova_servidor.voc_perdeu_a_vaga_em_1_translate_2_translate_,,Mensagens do servidor durante provas e competições,Você perdeu a vaga em {1:translate}: {2:translate},You lost your spot in {1:translate}: {2:translate}
+prova_servidor._1_translate_cancelado_faltaram_atletas_na_arena,,Mensagens do servidor durante provas e competições,{1:translate} cancelado: faltaram atletas na arena.,{1:translate} cancelled: not enough athletes in the arena.
+prova_servidor.bateria_1_de_2_prepare_se,,Mensagens do servidor durante provas e competições,Bateria {1} de {2}. Prepare-se,Heat {1} of {2}. Get ready
+prova_servidor.atletas_preparem_se,,Mensagens do servidor durante provas e competições,"Atletas, preparem-se","Athletes, get ready"
+prova_servidor._1_venceu_2_translate_3_4_translate_,,Mensagens do servidor durante provas e competições,{1} venceu {2:translate}: {3} {4:translate},{1} won the {2:translate}: {3} {4:translate}
+prova_servidor._1_translate_2_lugar_entre_3_atletas_de_todas_as,,Mensagens do servidor durante provas e competições,{1:translate}: {2}º lugar entre {3} atletas de todas as baterias,{1:translate}: place {2} among {3} athletes from all heats
+prova_servidor._1_translate_viajando_para_a_arena,,Mensagens do servidor durante provas e competições,{1:translate}: viajando para a arena,{1:translate}: traveling to the arena
+prova_servidor.n_o_deu_para_chegar_arena_voc_n_o_perdeu_nada_,,Mensagens do servidor durante provas e competições,Não deu para chegar à arena. Você não perdeu nada.,Could not reach the arena. You lost nothing.
+prova_servidor._1_translate_adiado_faltaram_inscritos_m_nimo_de,,Mensagens do servidor durante provas e competições,{1:translate} adiado: faltaram inscritos (mínimo de {2}). A próxima edição fecha em {3}.,{1:translate} postponed: not enough entrants (minimum {2}). The next edition closes in {3}.
+prova_servidor.inscri_es_abertas_1_translate_fecham_em_2_,,Mensagens do servidor durante provas e competições,Inscrições abertas: {1:translate}. Fecham em {2}.,Entries open: {1:translate}. They close in {2}.
+prova_servidor._1_translate_come_a_em_2_segundos_termine_o_que_,,Mensagens do servidor durante provas e competições,{1:translate} começa em {2} segundos. Termine o que está fazendo.,{1:translate} starts in {2} seconds. Finish what you are doing.
+prova_servidor.competi_o_desconhecida,,Mensagens do servidor durante provas e competições,Competição desconhecida,Unknown competition
+prova_servidor.as_inscri_es_abrem_em_1_,,Mensagens do servidor durante provas e competições,As inscrições abrem em {1},Entries open in {1}
+prova_servidor.as_inscri_es_j_fecharam,,Mensagens do servidor durante provas e competições,As inscrições já fecharam,Entries have closed
+prova_servidor.voc_j_est_inscrito,,Mensagens do servidor durante provas e competições,Você já está inscrito,You are already entered
+prova_servidor.as_vagas_acabaram,,Mensagens do servidor durante provas e competições,As vagas acabaram,No spots left
+prova_servidor.inscrito_come_a_em_1_pode_continuar_treinando_,,Mensagens do servidor durante provas e competições,Inscrito! Começa em {1}. Pode continuar treinando.,Entered! Starts in {1}. You can keep training.
+prova_servidor.voc_n_o_est_inscrito,,Mensagens do servidor durante provas e competições,Você não está inscrito,You are not entered
+prova_servidor.inscri_o_cancelada,,Mensagens do servidor durante provas e competições,Inscrição cancelada,Entry cancelled
+prova_servidor.esta_bateria_j_come_ou_voltando_ao_olympus_,,Mensagens do servidor durante provas e competições,Esta bateria já começou. Voltando ao Olympus.,This heat has already started. Returning to Olympus.
+prova_servidor.agora_n_o_d_,,Mensagens do servidor durante provas e competições,Agora não dá,Not right now
+prova_servidor.inscri_es_abertas_para_teste,,Mensagens do servidor durante provas e competições,Inscrições abertas para teste,Entries open for testing
+prova_servidor.pedido_inv_lido,,Mensagens do servidor durante provas e competições,Pedido inválido,Invalid request
+prova_servidor.calma_muitos_pedidos,,Mensagens do servidor durante provas e competições,"Calma, muitos pedidos","Slow down, too many requests"
+prova_servidor.algo_deu_errado_tente_de_novo_,,Mensagens do servidor durante provas e competições,Algo deu errado. Tente de novo.,Something went wrong. Try again.
+lugar.academia,,"Lugares do mapa, placas e monumentos",Academia,Gym
+lugar.academia_principal,,"Lugares do mapa, placas e monumentos",Academia principal,Main gym
+lugar.todos_os_aparelhos_de_peso_livre_a_m_quinas,,"Lugares do mapa, placas e monumentos","Todos os aparelhos, de peso livre a máquinas","Every station, from free weights to machines"
+lugar.complexo_dos_her_is,,"Lugares do mapa, placas e monumentos",Complexo dos Heróis,Heroes' Complex
+lugar.complexo_dos_her_is_2,,"Lugares do mapa, placas e monumentos",COMPLEXO DOS HERÓIS,HEROES' COMPLEX
+lugar.as_tr_s_provas_de_for_a_lado_a_lado,,"Lugares do mapa, placas e monumentos","As três provas de força, lado a lado","The three strength trials, side by side"
+lugar.c_mara_das_rel_quias,,"Lugares do mapa, placas e monumentos",Câmara das Relíquias,Chamber of Relics
+lugar.a_loja_de_acess_rios_do_marquinho,,"Lugares do mapa, placas e monumentos",A loja de acessórios do Marquinho,Marquinho's accessory shop
+lugar.mirante_das_esteiras,,"Lugares do mapa, placas e monumentos",Mirante das esteiras,Treadmill lookout
+lugar.corrida_para_ganhar_estamina,,"Lugares do mapa, placas e monumentos",Corrida para ganhar estamina,Run to gain stamina
+lugar.recep_o,,"Lugares do mapa, placas e monumentos",Recepção,Reception
+lugar.tutorial_e_miss_es,,"Lugares do mapa, placas e monumentos",Tutorial e missões,Tutorial and quests
+lugar.fonte_de_poseidon,,"Lugares do mapa, placas e monumentos",Fonte de Poseidon,Fountain of Poseidon
+lugar.no_meio_da_esplanada,,"Lugares do mapa, placas e monumentos",No meio da Esplanada,In the middle of the Esplanade
+lugar.coliseu,,"Lugares do mapa, placas e monumentos",Coliseu,Colosseum
+lugar.a_grande_arena,,"Lugares do mapa, placas e monumentos",A grande arena,The great arena
+lugar.competi_es,,"Lugares do mapa, placas e monumentos",Competições,Competitions
+lugar.competi_es_2,,"Lugares do mapa, placas e monumentos",COMPETIÇÕES,COMPETITIONS
+lugar.portal_do_olimpo,,"Lugares do mapa, placas e monumentos",Portal do Olimpo,Gate of Olympus
+lugar.inscri_o_nas_competi_es,,"Lugares do mapa, placas e monumentos",Inscrição nas competições,Competition entries
+lugar.teatro,,"Lugares do mapa, placas e monumentos",Teatro,Theater
+lugar.powerlifting,,"Lugares do mapa, placas e monumentos",Powerlifting,Powerlifting
+lugar.est_dio,,"Lugares do mapa, placas e monumentos",Estádio,Stadium
+lugar.strongman,,"Lugares do mapa, placas e monumentos",Strongman,Strongman
+lugar.esta_es_dos_her_is,,"Lugares do mapa, placas e monumentos",Estações dos heróis,Heroes' stations
+lugar.quatro_vers_es_conforme_a_sua_for_a,,"Lugares do mapa, placas e monumentos","Quatro versões, conforme a sua força","Four versions, according to your strength"
+lugar.her_is,,"Lugares do mapa, placas e monumentos",Heróis,Heroes
+lugar.p_tio_dos_deuses,,"Lugares do mapa, placas e monumentos",Pátio dos Deuses,Courtyard of the Gods
+lugar.esplanada,,"Lugares do mapa, placas e monumentos",Esplanada,Esplanade
+lugar.via_sacra,,"Lugares do mapa, placas e monumentos",Via Sacra,Sacred Way
+lugar.alameda,,"Lugares do mapa, placas e monumentos",Alameda,Promenade
+lugar.escadaria,,"Lugares do mapa, placas e monumentos",Escadaria,Stairway
+lugar.vest_bulo,,"Lugares do mapa, placas e monumentos",Vestíbulo,Vestibule
+lugar.pra_a_do_portal,,"Lugares do mapa, placas e monumentos",Praça do Portal,Gate Square
+lugar.complexo_ol_mpico,,"Lugares do mapa, placas e monumentos",Complexo Olímpico,Olympic Complex
+lugar.complexo_ol_mpico_2,,"Lugares do mapa, placas e monumentos",COMPLEXO OLÍMPICO,OLYMPIC COMPLEX
+lugar.jardins_do_olimpo,,"Lugares do mapa, placas e monumentos",Jardins do Olimpo,Gardens of Olympus
+lugar.gin_sio_espartano,,"Lugares do mapa, placas e monumentos",GINÁSIO ESPARTANO,SPARTAN GYM
+lugar.supino,,"Lugares do mapa, placas e monumentos",SUPINO,GOLDEN
+lugar.de_ouro,,"Lugares do mapa, placas e monumentos",DE OURO,BENCH PRESS
+lugar.bem_vindo,,"Lugares do mapa, placas e monumentos",BEM-VINDO,WELCOME
+lugar.equipamentos,,"Lugares do mapa, placas e monumentos",Equipamentos,Equipment
+lugar.equipamentos_2,,"Lugares do mapa, placas e monumentos",EQUIPAMENTOS,EQUIPMENT
+lugar.largada,,"Lugares do mapa, placas e monumentos",LARGADA,START
+lugar.virada,,"Lugares do mapa, placas e monumentos",VIRADA,TURN
+lugar.lugares,,"Lugares do mapa, placas e monumentos",Lugares,Places
+lugar.o_pensador,,"Lugares do mapa, placas e monumentos",O PENSADOR,THE THINKER
+lugar.zeus,,"Lugares do mapa, placas e monumentos",ZEUS,ZEUS
+lugar.h_rcules,,"Lugares do mapa, placas e monumentos",HÉRCULES,HERCULES
+lugar.disc_bolo,,"Lugares do mapa, placas e monumentos",DISCÓBOLO,DISCOBOLUS
+lugar.raio_de_zeus,,"Lugares do mapa, placas e monumentos",RAIO DE ZEUS,LIGHTNING OF ZEUS
+lugar.lira_de_apolo,,"Lugares do mapa, placas e monumentos",LIRA DE APOLO,LYRE OF APOLLO
+lugar.coruja_de_atena,,"Lugares do mapa, placas e monumentos",CORUJA DE ATENA,OWL OF ATHENA
+lugar.tridente_de_poseidon,,"Lugares do mapa, placas e monumentos",TRIDENTE DE POSEIDON,TRIDENT OF POSEIDON
+lugar.ma_s_de_ouro,,"Lugares do mapa, placas e monumentos",MAÇÃS DE OURO,GOLDEN APPLES
+lugar.cornuc_pia,,"Lugares do mapa, placas e monumentos",CORNUCÓPIA,CORNUCOPIA
+lugar._nfora_de_dion_sio,,"Lugares do mapa, placas e monumentos",ÂNFORA DE DIONÍSIO,AMPHORA OF DIONYSUS
+lugar.o_mundo_de_atlas_1_kg_para_todos,,"Lugares do mapa, placas e monumentos",O MUNDO DE ATLAS   {1} KG PARA TODOS,THE WORLD OF ATLAS   {1} KG FOR ALL
+lugar.terra_o_da_gl_ria,,"Lugares do mapa, placas e monumentos",TERRAÇO DA GLÓRIA,TERRACE OF GLORY
+lugar.subir_ao_olimpo,,"Lugares do mapa, placas e monumentos",Subir ao Olimpo,Climb Olympus
+lugar.templo_do_olimpo,,"Lugares do mapa, placas e monumentos",TEMPLO DO OLIMPO,TEMPLE OF OLYMPUS
+lugar.conversar,,"Lugares do mapa, placas e monumentos",Conversar,Talk
+lugar.recepcionista,,"Lugares do mapa, placas e monumentos",Recepcionista,Receptionist
+lugar.ver_equipamentos,,"Lugares do mapa, placas e monumentos",Ver equipamentos,View equipment
+lugar.marquinho,,"Lugares do mapa, placas e monumentos",Marquinho,Marquinho
+lugar.degraus_dos_mortais,,"Lugares do mapa, placas e monumentos",Degraus dos Mortais,Steps of the Mortals
+lugar.degraus_dos_mortais_2,,"Lugares do mapa, placas e monumentos",DEGRAUS DOS MORTAIS,STEPS OF THE MORTALS
+lugar.subida_dos_ventos,,"Lugares do mapa, placas e monumentos",Subida dos Ventos,Ascent of the Winds
+lugar.subida_dos_ventos_2,,"Lugares do mapa, placas e monumentos",SUBIDA DOS VENTOS,ASCENT OF THE WINDS
+lugar.m_rmore_partido,,"Lugares do mapa, placas e monumentos",Mármore Partido,Broken Marble
+lugar.m_rmore_partido_2,,"Lugares do mapa, placas e monumentos",MÁRMORE PARTIDO,BROKEN MARBLE
+lugar.passo_dos_tit_s,,"Lugares do mapa, placas e monumentos",Passo dos Titãs,Pass of the Titans
+lugar.passo_dos_tit_s_2,,"Lugares do mapa, placas e monumentos",PASSO DOS TITÃS,PASS OF THE TITANS
+lugar.port_es_do_olimpo,,"Lugares do mapa, placas e monumentos",Portões do Olimpo,Gates of Olympus
+lugar.port_es_do_olimpo_2,,"Lugares do mapa, placas e monumentos",PORTÕES DO OLIMPO,GATES OF OLYMPUS
+lugar.caminho_de_ris,,"Lugares do mapa, placas e monumentos",Caminho de Íris,Path of Iris
+lugar.caminho_de_ris_2,,"Lugares do mapa, placas e monumentos",CAMINHO DE ÍRIS,PATH OF IRIS
+lugar.trilha_das_moiras,,"Lugares do mapa, placas e monumentos",Trilha das Moiras,Trail of the Fates
+lugar.trilha_das_moiras_2,,"Lugares do mapa, placas e monumentos",TRILHA DAS MOIRAS,TRAIL OF THE FATES
+lugar.f_lego_de_zeus,,"Lugares do mapa, placas e monumentos",Fôlego de Zeus,Breath of Zeus
+lugar.f_lego_de_zeus_2,,"Lugares do mapa, placas e monumentos",FÔLEGO DE ZEUS,BREATH OF ZEUS
+lugar.al_m_do_olimpo,,"Lugares do mapa, placas e monumentos",Além do Olimpo,Beyond Olympus
+lugar.al_m_do_olimpo_2,,"Lugares do mapa, placas e monumentos",ALÉM DO OLIMPO,BEYOND OLYMPUS
+lugar.al_m_do_olimpo_1_,,"Lugares do mapa, placas e monumentos",Além do Olimpo {1},Beyond Olympus {1}
+lugar.al_m_do_olimpo_1__2,,"Lugares do mapa, placas e monumentos",ALÉM DO OLIMPO {1},BEYOND OLYMPUS {1}
+lugar.descanso_de_hermes,,"Lugares do mapa, placas e monumentos",Descanso de Hermes,Rest of Hermes
+lugar.descanso_de_hermes_2,,"Lugares do mapa, placas e monumentos",DESCANSO DE HERMES,REST OF HERMES
+lugar.fonte_das_musas,,"Lugares do mapa, placas e monumentos",Fonte das Musas,Spring of the Muses
+lugar.fonte_das_musas_2,,"Lugares do mapa, placas e monumentos",FONTE DAS MUSAS,SPRING OF THE MUSES
+lugar.altar_de_atena,,"Lugares do mapa, placas e monumentos",Altar de Atena,Altar of Athena
+lugar.altar_de_atena_2,,"Lugares do mapa, placas e monumentos",ALTAR DE ATENA,ALTAR OF ATHENA
+lugar.repouso_de_atlas,,"Lugares do mapa, placas e monumentos",Repouso de Atlas,Repose of Atlas
+lugar.repouso_de_atlas_2,,"Lugares do mapa, placas e monumentos",REPOUSO DE ATLAS,REPOSE OF ATLAS
+lugar.terra_o_de_hera,,"Lugares do mapa, placas e monumentos",Terraço de Hera,Terrace of Hera
+lugar.terra_o_de_hera_2,,"Lugares do mapa, placas e monumentos",TERRAÇO DE HERA,TERRACE OF HERA
+lugar.jardim_das_hesp_rides,,"Lugares do mapa, placas e monumentos",Jardim das Hespérides,Garden of the Hesperides
+lugar.jardim_das_hesp_rides_2,,"Lugares do mapa, placas e monumentos",JARDIM DAS HESPÉRIDES,GARDEN OF THE HESPERIDES
+recorde.os_mais_fortes,,Hall da Fama e ranking,OS MAIS FORTES,THE STRONGEST
+recorde._ranking_de_for_a_,,Hall da Fama e ranking,~ ranking de força ~,~ strength ranking ~
+recorde.for_a_total_soma_de_todos_os_m_sculos_,,Hall da Fama e ranking,força total (soma de todos os músculos),total strength (sum of all muscles)
+recorde.atleta_1_,,Hall da Fama e ranking,Atleta {1},Athlete {1}
+recorde.maior_for_a,,Hall da Fama e ranking,Maior força,Greatest strength
+recorde.a_maior_for_a_do_olimpo,,Hall da Fama e ranking,A maior força do Olimpo,The greatest strength on Olympus
+recorde.desenvolvimento_muscular,,Hall da Fama e ranking,Desenvolvimento muscular,Muscle development
+recorde.o_corpo_mais_desenvolvido,,Hall da Fama e ranking,O corpo mais desenvolvido,The most developed body
+recorde.o_maior_total_nos_tr_s_levantamentos,,Hall da Fama e ranking,O maior total nos três levantamentos,The highest total in the three lifts
+recorde.a_maior_nota_do_palco,,Hall da Fama e ranking,A maior nota do palco,The highest score on stage
+recorde.o_maior_ndice_nas_quatro_provas,,Hall da Fama e ranking,O maior índice nas quatro provas,The highest index in the four events
+recorde.quem_subiu_mais_alto,,Hall da Fama e ranking,Quem subiu mais alto,Who climbed the highest
+recorde.vit_rias_no_coliseu,,Hall da Fama e ranking,Vitórias no Coliseu,Colosseum wins
+recorde.vit_rias,,Hall da Fama e ranking,vitórias,wins
+recorde.quem_mais_venceu_na_areia,,Hall da Fama e ranking,Quem mais venceu na areia,Most wins in the sand
+carregamento.ascenda_ao_poder_dos_deuses,,Tela de carregamento,ASCENDA AO PODER DOS DEUSES,ASCEND TO THE POWER OF THE GODS
+carregamento.olympus,,Tela de carregamento,OLYMPUS,OLYMPUS
+carregamento._font_color_e2b64a_dica_font_1_translate_,,Tela de carregamento,"<font color=""#E2B64A"">DICA</font>  {1:translate}","<font color=""#E2B64A"">TIP</font>  {1:translate}"
+carregamento.preparando_o_santu_rio_,,Tela de carregamento,Preparando o santuário...,Preparing the sanctuary...
+carregamento.invocando_as_b_n_os_dos_deuses_,,Tela de carregamento,Invocando as bênçãos dos deuses...,Invoking the blessings of the gods...
+carregamento.organizando_os_equipamentos_,,Tela de carregamento,Organizando os equipamentos...,Arranging the equipment...
+carregamento.preparando_a_arena_,,Tela de carregamento,Preparando a arena...,Preparing the arena...
+carregamento.polindo_o_m_rmore_do_templo_,,Tela de carregamento,Polindo o mármore do templo...,Polishing the temple marble...
+carregamento.finalizando_os_preparativos_,,Tela de carregamento,Finalizando os preparativos...,Finishing preparations...
+carregamento.treine_diferentes_grupos_musculares_para_desenvo,,Tela de carregamento,Treine diferentes grupos musculares para desenvolver um físico equilibrado.,Train different muscle groups to develop a balanced physique.
+carregamento.descubra_classes_divinas_para_desbloquear_b_nus_,,Tela de carregamento,Descubra classes divinas para desbloquear bônus exclusivos.,Discover divine classes to unlock exclusive bonuses.
+carregamento.complete_miss_es_para_conseguir_recompensas_,,Tela de carregamento,Complete missões para conseguir recompensas.,Complete quests to earn rewards.
+carregamento.explore_o_coliseu_e_participe_dos_desafios_,,Tela de carregamento,Explore o Coliseu e participe dos desafios.,Explore the Colosseum and take on its challenges.
+carregamento.quanto_mais_voc_treina_mais_forte_seu_personagem,,Tela de carregamento,"Quanto mais você treina, mais forte seu personagem se torna.","The more you train, the stronger your character becomes."
+carregamento.corra_na_esteira_para_aumentar_sua_estamina_m_xi,,Tela de carregamento,Corra na esteira para aumentar sua estamina máxima.,Run on the treadmill to raise your max stamina.
+carregamento.sem_estamina_voc_falha_a_repeti_o_e_sai_do_apare,,Tela de carregamento,Sem estamina você falha a repetição e sai do aparelho.,Without stamina you fail the rep and leave the machine.

@@ -1,5 +1,5 @@
 --!strict
--- CAPA DO MANTO DO LEÃO: gira na dobradiça dos ombros (o Weld de LeaoCapa, src/server/Acessorios.luau) em cada
+-- CAPAS (Manto do Leão e Manto de Zeus): giram na dobradiça dos ombros (o Weld da peça, src/server/Acessorios.luau) em cada
 -- personagem perto da câmera: abre para trás correndo, sobe na queda e balança parada. Só nesta tela: mudar o C0
 -- no cliente não replica, o servidor não gasta nada.
 -- shortcut: a capa é uma peça só (sem dobrar no meio); se parecer dura, dar ossos a ela como na tanga.
@@ -18,6 +18,21 @@ Players.PlayerRemoving:Connect(function(player)
 	estados[player] = nil
 end)
 
+-- a peça com o atributo "Capa" (guardada por pasta: ela é trocada inteira quando o jogador se veste de novo)
+local capas: { [Instance]: Instance } = setmetatable({}, { __mode = "k" }) :: any
+local function capaDe(pasta: Instance): Instance?
+	if not capas[pasta] or capas[pasta].Parent ~= pasta then
+		for _, p in pasta:GetChildren() do
+			if p:GetAttribute("Capa") then
+				capas[pasta] = p
+				return p
+			end
+		end
+		return nil
+	end
+	return capas[pasta]
+end
+
 RunService.PreRender:Connect(function(dt: number)
 	dt = math.min(dt, 1 / 20)
 	local camera = workspace.CurrentCamera
@@ -25,7 +40,7 @@ RunService.PreRender:Connect(function(dt: number)
 	for _, player in Players:GetPlayers() do
 		local personagem = player.Character
 		local pasta = personagem and personagem:FindFirstChild("Acessorios")
-		local capa = pasta and pasta:FindFirstChild("LeaoCapa")
+		local capa = pasta and capaDe(pasta)
 		local solda = capa and capa:FindFirstChild("Prender") :: Weld?
 		local tronco = solda and solda.Part0
 		local base = solda and solda:GetAttribute("Base")

@@ -34,6 +34,7 @@ Edite os arquivos em `src/` no seu editor: o Studio atualiza sozinho enquanto o 
   aparecem urnas no lugar e um aviso no console
 - `src/server/Atmosfera.luau` → nuvens do céu, mar de nuvens no vale, água das fontes e brilhos no ar (efeitos sem laço)
 - `src/server/Academia.luau` → constrói os aparelhos e diz onde cada um fica (aparece quando você aperta **Play**)
+- `src/server/Sobreposicao.luau` → acha peças com faces no mesmo plano (que piscam) e afasta uma da outra, com o mapa montado
 - `src/server/Ambiente.luau` → decoração: jardim com a oliveira, ranking, loja do Marquinho, recepção, esteiras, pedestal do supino de ouro, enfeites
 - `src/server/Pecas.luau` → medidas do salão (`W`, `D`, `ALTURA`) e as alturas do piso (`CHAO`, `BAIXO`), cores e as funções que criam as peças
 - `src/client/folhas.client.luau` → folhas caindo da oliveira (só na tela de cada jogador)
@@ -107,7 +108,7 @@ As variações são a tabela `ROSCAS` em `src/client/barra.client.luau`. Para fa
 
 **Peso:** no aparelho aparece um painel com **−** e **+**. Nas barras (supino, agachamento, rosca com barra)
 entram anilhas de 20, 10, 5 e 2,5 kg; nos halteres o peso é o do par que ele pegou no rack; na Scott o pino muda de placa na pilha do
-lado. A força de cada exercício vem do nível dos músculos que ele treina e o peso vai até ela. Quanto mais perto
+lado. A força de cada exercício vem do nível dos músculos que ele treina e não aparece na tela: dá para pôr mais, e aí a repetição falha. Quanto mais perto
 da força, mais lenta e tremida fica a repetição (com metade da força é quase normal). Os números ficam em
 `src/shared/Pesos.luau`; o servidor confere tudo (`src/server/Barra.luau`).
 (`src/server/Barra.luau`, `src/client/barra.client.luau`; tempos em `src/shared/TemposBarra.luau`).
@@ -120,6 +121,8 @@ medidas está no começo do arquivo). O norte é -Z e todos os aparelhos olham p
 - **Salão**: a nave com o tapete até o **supino de ouro** na abside; ala oeste com os pesos livres (agachamentos,
   desenvolvimento, supinos, roscas, Scott, halteres e bancos) e ala leste com as máquinas de pilha e as remadas
 - **Pátio dos Deuses** (oeste, a céu aberto): oliveira, Pensador, levantamento terra, arremesso e abdominal
+- **Tutorial guiado** (`src/shared/Tutorial.luau`): obrigatório na primeira vez, com setas no chão; dá para refazer na recepção
+- **Loja do menu**: ofertas, impulsos, bênçãos, classes, visuais, permanentes e dinheiro (`docs/MONETIZACAO.md`). **Presentes**: um por dia. Lançamento: `docs/LANCAMENTO.md` e `docs/DIVULGACAO.md`. Texto novo na tela precisa de uma linha em `src/shared/Textos.luau` (inglês)
 - **Câmara das Relíquias** (leste, a cúpula dourada): a loja do Marquinho
 - **Mirante** (norte): as 14 esteiras
 
@@ -138,7 +141,7 @@ Abdominal: enrola o tronco para a frente. Panturrilha: sobe na ponta dos pés co
 Ao pegar, a mão anda em linha reta até o pegador (os braços nunca cruzam); os assentos ficam na altura do Scott
 e o quadril encosta pela grossura da coxa.
 
-**Esteira**: E sobe na lona; ele caminha (até 7 km/h) ou corre, com o ritmo, os braços e a passada da técnica
+**Esteira**: E sobe na lona; são oito níveis (`Pesos.CORRIDA`): ele caminha (até 7 km/h) ou corre (`src/client/Corrida.luau`), com o ritmo, os braços e a passada da técnica
 de corrida, e o pé mais baixo sempre pisando na lona. O treino conta sozinho enquanto corre (mais rápido = mais
 vezes por segundo, `Barra.luau`); o painel de − e + muda a velocidade (km/h). Espaço sai. As faixas da lona
 andam para trás em cada tela.

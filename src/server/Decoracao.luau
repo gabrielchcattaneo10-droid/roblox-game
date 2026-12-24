@@ -302,18 +302,20 @@ local function nave(pai: Instance)
 	estatua(m, "Zeus", nil, CFrame.new(0, CHAO, -127.8) * CFrame.Angles(0, math.pi, 0), 1.25, 5, 9)
 end
 
--- PÁTIO DOS DEUSES: duas fontes de taça, canteiros na beira dos pórticos e os atletas de bronze a oeste
+-- PÁTIO DOS DEUSES: duas fontes de taça, canteiros na beira dos pórticos e o Discóbolo de bronze a oeste (o Hércules
+-- de bronze fica no Complexo dos Heróis: Herois.luau)
 local function patio(pai: Instance)
 	local m = modelo(pai, "Patio")
 	for _, lado in LADOS do
 		fonteTaca(m, Vector3.new(-152, CHAO, lado * 40), 5.6)
-		canteiro(m, Vector3.new(-152, CHAO, lado * 52.4), 30, 5.6)
-		canteiro(m, Vector3.new(-186, CHAO, lado * 52.4), 24, 5.6)
+		canteiro(m, Vector3.new(if lado < 0 then -152 else -148.5, CHAO, lado * 52.4), if lado < 0 then 30 else 23, 5.6)
+		if lado < 0 then -- (ao sul é o Complexo dos Heróis)
+			canteiro(m, Vector3.new(-186, CHAO, lado * 52.4), 24, 5.6)
+		end
 		canteiro(m, Vector3.new(-117, CHAO, lado * 52.4), 28, 5.6)
 	end
 	local LESTE = CFrame.Angles(0, -math.pi / 2, 0)
 	estatua(m, "Discobolo", "DISCÓBOLO", CFrame.new(-211, CHAO, -27) * LESTE, 1.15, 6, 3.4, BRONZE)
-	estatua(m, "Hercules", "HÉRCULES", CFrame.new(-211, CHAO, 27) * LESTE, 1.15, 6, 3.4, BRONZE)
 	-- MIRANTE: Atlas com o mundo nas costas, de frente para as montanhas
 	estatua(modelo(pai, "Mirante"), "Atlas", "ATLAS", CFrame.new(0, CHAO, -149) * CFrame.Angles(0, math.pi, 0), 1.5, 7.4, 4)
 end

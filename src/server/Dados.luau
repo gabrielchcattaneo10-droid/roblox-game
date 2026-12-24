@@ -12,6 +12,8 @@ local Workspace = game:GetService("Workspace")
 local Musculos = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Musculos"))
 local Loja = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Loja"))
 local Classes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Classes"))
+local Bencaos = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Bencaos"))
+local Premium = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Premium"))
 
 local Dados = {}
 
@@ -32,9 +34,14 @@ export type Perfil = {
 	contadores: { [string]: number }, -- quantas vezes fez cada coisa (desafios das bênçãos, conquistas)
 	bencaos: { [string]: number }, -- nível de cada bênção conquistada (src/shared/Bencaos.luau)
 	bencao: string?, -- a bênção em uso
-	guilda: string?, -- id da guilda (src/server/Guildas.luau)
+	guilda: string?, -- id da guilda (reservado: ainda não existe sistema de guildas)
+	invocacoes: number, -- sorteios de bênção que ele tem para usar
+	impulsos: { [string]: number }, -- segundos que faltam de cada impulso (src/server/Impulsos.luau)
+	presentes: { dia: number, passo: number, semanas: number }, -- presentes diários: último dia, casa (0 a 7) e semanas completas
+	tutorial: boolean, -- já terminou o tutorial guiado (src/server/Tutorial.luau)
+	premios: { [string]: boolean }, -- prêmios que só se recebe uma vez (comunidade)
 	visuais: { [string]: boolean }, -- peças de personalização desbloqueadas (src/shared/Visuais.luau)
-	visual: { [string]: string }, -- peça usada em cada lugar do corpo
+	visual: { [string]: string }, -- peça usada em cada lugar do corpo (a de um Game Pass não está em "visuais")
 }
 
 local VERSAO = 3
@@ -82,7 +89,8 @@ local function perfilPadrao(): Perfil
 		xp[musculo] = 0
 	end
 	return { versao = VERSAO, xp = xp, dinheiro = 0, itens = {}, equipados = {}, ocultos = {}, niveis = {}, diarias = { dia = -1, feitas = {} }, folego = 0, rerolls = Classes.REROLLS_INICIAIS, recibos = {},
-		recordes = {}, contadores = {}, bencaos = {}, visuais = {}, visual = {} }
+		recordes = {}, contadores = {}, bencaos = {}, visuais = {}, visual = {}, invocacoes = Bencaos.INVOCACOES_INICIAIS, impulsos = {},
+		presentes = { dia = -1, passo = 0, semanas = 0 }, premios = {}, tutorial = false }
 end
 
 -- Converte o que veio do DataStore em um perfil válido (e migra versões antigas).
@@ -93,6 +101,13 @@ local function sanear(dado: any): Perfil
 	end
 	local function valido(valor: any): boolean
 		return type(valor) == "number" and valor == valor and valor >= 0 and valor < 1e9
+	end
+	-- (perfil de antes do tutorial guiado: quem já treinou não precisa fazer)
+	perfil.tutorial = dado.tutorial == true
+	if dado.tutorial == nil then
+		for _, valor in dado.xp do
+			perfil.tutorial = perfil.tutorial or (valido(valor) and valor > 0)
+		end
 	end
 	if dado.versao == 1 then
 		-- Versão 1 guardava só 3 grupos: espalha os pontos pelos músculos de cada aparelho.
@@ -142,6 +157,26 @@ local function sanear(dado: any): Perfil
 			end
 		end
 	end
+	for id, nivel in perfil.bencaos do
+		perfil.bencaos[id] = if Bencaos.POR_ID[id] and nivel >= 1 then math.min(math.floor(nivel), Bencaos.NIVEL_MAXIMO) else nil
+	end
+	-- (perfil de antes das bênçãos: fica com as invocações iniciais, como quem começa agora)
+	if valido(dado.invocacoes) then
+		perfil.invocacoes = math.floor(dado.invocacoes)
+	end
+	if type(dado.impulsos) == "table" then
+		for tipo in Premium.IMPULSOS do
+			local falta = dado.impulsos[tipo]
+			perfil.impulsos[tipo] = if valido(falta) and falta > 0 then falta else nil
+		end
+	end
+	local presentes = dado.presentes
+	if type(presentes) == "table" and valido(presentes.dia) and valido(presentes.passo) and valido(presentes.semanas) then
+		perfil.presentes = { dia = math.floor(presentes.dia), passo = math.min(math.floor(presentes.passo), 7), semanas = math.floor(presentes.semanas) }
+	end
+	if type(dado.premios) == "table" then
+		perfil.premios.comunidade = dado.premios.comunidade == true or nil
+	end
 	if type(dado.bencao) == "string" and perfil.bencaos[dado.bencao] then
 		perfil.bencao = dado.bencao
 	end
@@ -157,7 +192,7 @@ local function sanear(dado: any): Perfil
 	end
 	if type(dado.visual) == "table" then
 		for lugar, id in dado.visual do
-			if type(lugar) == "string" and type(id) == "string" and perfil.visuais[id] then
+			if type(lugar) == "string" and type(id) == "string" then
 				perfil.visual[lugar] = id
 			end
 		end
@@ -231,7 +266,7 @@ local function carregar(player: Player): Perfil?
 				end
 				local perfil = sanear(dado) :: any
 				perfil.trava = { servidor = game.JobId, tempo = os.time() }
-				return perfil
+				return perfil, { player.UserId } -- (liga a chave ao jogador: pedidos de apagar dados)
 			end)
 		end)
 		if not ok then
@@ -275,6 +310,11 @@ local function salvar(player: Player, liberarTrava: boolean): boolean
 		guilda = perfil.guilda,
 		visuais = table.clone(perfil.visuais),
 		visual = table.clone(perfil.visual),
+		invocacoes = perfil.invocacoes,
+		impulsos = table.clone(perfil.impulsos),
+		presentes = table.clone(perfil.presentes),
+		premios = table.clone(perfil.premios),
+		tutorial = perfil.tutorial,
 		trava = if liberarTrava then nil else { servidor = game.JobId, tempo = os.time() },
 	}
 	local dono = true
@@ -285,7 +325,7 @@ local function salvar(player: Player, liberarTrava: boolean): boolean
 				dono = false
 				return nil -- outro servidor é o dono agora: não sobrescrever
 			end
-			return copia
+			return copia, { player.UserId }
 		end)
 	end)
 	return ok and dono

@@ -6,6 +6,8 @@
 
 local TweenService = game:GetService("TweenService")
 
+local Textos = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Textos"))
+
 local Estilo = {}
 
 local rgb = Color3.fromRGB
@@ -68,6 +70,12 @@ Estilo.IMG = {
 	Proxima = "rbxassetid://132638914092942",
 	Pausa = "rbxassetid://97439491638741",
 	Subir = "rbxassetid://83976714743645",
+	-- loja de Robux, presentes e comunidade (tools/icones/premium.py)
+	Cadeado = "rbxassetid://78845305026252",
+	Comunidade = "rbxassetid://80026260238197",
+	Oferta = "rbxassetid://138443770226740",
+	Presente = "rbxassetid://76133585546220",
+	Patrono = "rbxassetid://74686866277250",
 	-- texturas
 	Marmore = "rbxassetid://139449028307032", -- 256 px, emenda sem costura (tingida pela ImageColor3)
 	Meandro = "rbxassetid://88776936334137", -- uma volta da grega, branca (tingida), repete em Tile
@@ -90,11 +98,7 @@ function Estilo.novo(classe: string, props: { [string]: any }, filhos: { Instanc
 end
 local novo = Estilo.novo
 
--- maiúsculas com acento (o upper do Luau só conhece letras sem acento: "Mítica" viraria "MíTICA")
-local ACENTOS = { ["á"] = "Á", ["â"] = "Â", ["ã"] = "Ã", ["é"] = "É", ["ê"] = "Ê", ["í"] = "Í", ["ó"] = "Ó", ["ô"] = "Ô", ["õ"] = "Õ", ["ú"] = "Ú", ["ç"] = "Ç" }
-function Estilo.maiusculas(t: string): string
-	return (t:upper():gsub(utf8.charpattern, ACENTOS))
-end
+Estilo.maiusculas = Textos.maiusculas
 
 function Estilo.canto(r: number): UICorner
 	return novo("UICorner", { CornerRadius = UDim.new(0, r) })

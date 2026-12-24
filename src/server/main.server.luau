@@ -9,6 +9,7 @@ local Workspace = game:GetService("Workspace")
 local TweenService = game:GetService("TweenService")
 
 local pasta = script.Parent :: Instance
+require(pasta:WaitForChild("Idiomas")) -- antes de qualquer tela aparecer
 -- o Corpo primeiro: ele tira o corpo antigo (StarterCharacter) antes de alguém nascer
 local Corpo = require(pasta:WaitForChild("Corpo"))
 local Academia = require(pasta:WaitForChild("Academia"))
@@ -48,9 +49,14 @@ local Pesos = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Pes
 local TemposBarra = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("TemposBarra"))
 local Halteres = require(pasta:WaitForChild("Halteres")) -- rack de halteres e banco ajustável (se liga sozinho)
 local Economia = require(pasta:WaitForChild("Economia"))
+local Efeitos = require(pasta:WaitForChild("Efeitos"))
 local Musculos = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Musculos"))
 local MusculosConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("MusculosConfig"))
 local ClassesConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Classes"))
+
+local Entrega = require(pasta:WaitForChild("Entrega"))
+local Tutorial = require(pasta:WaitForChild("Tutorial"))
+local Visuais = require(pasta:WaitForChild("Visuais"))
 
 local INTERVALO_MINIMO_REP = 0.6 -- segundos entre repetições
 local DISTANCIA_MAXIMA = 12 -- studs até o aparelho
@@ -146,7 +152,7 @@ local function estaminaMax(player: Player): number
 	local perfil = Dados.obter(player)
 	local daClasse = ClassesConfig.bonusEstamina(if perfil then perfil.classe else nil)
 	local total = ESTAMINA_BASE + math.floor(if perfil then perfil.folego else 0) + Economia.estamina(player) + daClasse
-	return if Economia.tem(player, "EstaminaDobro") then total * 2 else total
+	return (if Economia.tem(player, "EstaminaDobro") then total * 2 else total) + Efeitos.bencao(player, "estamina")
 end
 
 local function mudarEstamina(player: Player, valor: number)
@@ -157,8 +163,10 @@ local function mudarEstamina(player: Player, valor: number)
 	player:SetAttribute("EstaminaMax", maximo)
 end
 
-local function custoEstamina(relacao: number): number
-	return 2 + 10 * math.clamp(relacao, 0, 1) ^ 2 -- metade da força: 4,5; na força máxima: 12
+-- metade da força: 4,5; na força máxima: 12. A bênção de Hefesto e o impulso Vigor diminuem.
+local function custoEstamina(player: Player, relacao: number): number
+	local custo = (2 + 10 * math.clamp(relacao, 0, 1) ^ 2) * (1 - Efeitos.bencao(player, "eficiencia") / 100)
+	return if Efeitos.impulso(player, "vigor") then custo / 2 else custo
 end
 
 local function falhar(player: Player, estacao: Academia.Estacao, texto: string)
@@ -196,7 +204,10 @@ local function contarRepeticao(player: Player, perfil: Dados.Perfil, personagem:
 	local relacao = personagem:GetAttribute("Dificuldade")
 	relacao = if typeof(relacao) == "number" then relacao else 0.5
 	local folego = estamina[player] or estaminaMax(player)
-	if nome == "Corrida" then
+	if nome == "Corrida" and relacao > 1 then
+		aoFalhar("Rápido demais! Você perdeu o passo.")
+		return false
+	elseif nome == "Corrida" then
 		local antes = perfil.folego
 		perfil.folego = math.min(FOLEGO_LIMITE, perfil.folego + FOLEGO_POR_PASSO)
 		mudarEstamina(player, folego + ESTAMINA_CORRIDA)
@@ -208,18 +219,28 @@ local function contarRepeticao(player: Player, perfil: Dados.Perfil, personagem:
 	elseif relacao > 1 then
 		aoFalhar("Pesado demais! Você não aguentou o peso.")
 		return false
-	elseif folego < custoEstamina(relacao) then
+	elseif folego < custoEstamina(player, relacao) then
 		mudarEstamina(player, 0)
 		aoFalhar("Sem estamina! Descanse um pouco ou corra na esteira.")
 		return false
 	else
-		mudarEstamina(player, folego - custoEstamina(relacao))
+		mudarEstamina(player, folego - custoEstamina(player, relacao))
 	end
 	local ganhou = 0
 	-- acessórios com força, o buff "Força em dobro" e o bônus da classe (src/shared/Classes.luau)
 	local multiplicador = Economia.multiplicadorForca(player) * ClassesConfig.multiplicador(perfil.classe)
+	-- bênção de Ares: mais força nos músculos abaixo da média dele (o tamanho continua saindo só da força)
+	local ares, media = Efeitos.bencao(player, "atrasados"), 0
+	if ares > 0 then
+		for _, musculo in Musculos.LISTA do
+			media += Musculos.forca(perfil.xp[musculo] or 0) / #Musculos.LISTA
+		end
+	end
 	for musculo, peso in exercicio.pesos do
 		local g = peso * Musculos.ganho(Musculos.forca(perfil.xp[musculo] or 0), relacao) * (if dourado then 2 else 1) * multiplicador
+		if Musculos.forca(perfil.xp[musculo] or 0) < media then
+			g *= 1 + ares / 100
+		end
 		perfil.xp[musculo] = (perfil.xp[musculo] or 0) + g
 		ganhou += g
 	end
@@ -292,9 +313,13 @@ end
 
 -- Liga os aparelhos (nos pesos livres o clique do mouse também é uma repetição)
 Barra.aoRepetir = treinar
+-- nas estações do Complexo dos Heróis o E abre a escolha da versão (src/server/Familias.luau)
+local escolher = require(pasta:WaitForChild("Familias")).ligar(estacoes, treinar)
 for _, estacao in estacoes do
 	estacao.prompt.Triggered:Connect(function(player: Player)
-		treinar(player, estacao)
+		if not escolher(player, estacao) then
+			treinar(player, estacao)
+		end
 	end)
 end
 
@@ -318,6 +343,7 @@ local function prepararPersonagem(player: Player, personagem: Model)
 		-- shortcut: os acessórios pegam o tamanho do corpo ao nascer; se ele crescer muito durante a vida, ficam
 		-- um pouco justos até renascer (refazer a cada repetição seria caro)
 		Economia.vestir(player)
+		Halteres.ajustarVelocidade(player) -- (bênção de Hermes)
 		Economia.ajustar(player) -- e de novo depois que o corpo terminar de crescer para o tamanho dele
 		personagem:SetAttribute("Preparado", true)
 		marcarCorpoPronto(player)
@@ -336,6 +362,11 @@ local function aoEntrar(player: Player)
 		prepararPersonagem(player, personagem)
 	end)
 	if player.Character then
+		-- (nasceu antes de o mapa existir, no meio do nada: vai para a entrada)
+		local entrada = Workspace:FindFirstChild("Entrada", true)
+		if entrada and entrada:IsA("BasePart") then
+			player.Character:PivotTo(entrada.CFrame + Vector3.yAxis * 4)
+		end
 		task.spawn(prepararPersonagem, player, player.Character)
 	end
 end
@@ -357,7 +388,12 @@ end)
 Dados.aoCarregar(function(player: Player, perfil: Dados.Perfil)
 	publicar(player, perfil)
 	atualizarCorpo(player, true)
+	Visuais.vestir(player)
 	Economia.carregou(player)
+	Entrega.trocarSobras(player)
+	Entrega.publicar(player)
+	Tutorial.carregou(player)
+	Halteres.ajustarVelocidade(player)
 	mudarEstamina(player, estaminaMax(player))
 	marcarCorpoPronto(player)
 end)
@@ -369,6 +405,11 @@ require(pasta:WaitForChild("Competicoes")).iniciar() -- as quatro provas: arenas
 require(pasta:WaitForChild("Oficial")).iniciar() -- o calendário das competições oficiais
 require(pasta:WaitForChild("Evento")).iniciar() -- evento "Espada na Areia" no coliseu
 require(pasta:WaitForChild("Classes")).iniciar() -- classes sorteadas no reroll (bônus de força e estamina, aura)
+require(pasta:WaitForChild("Compras")).iniciar() -- loja de Robux: recibos, passes e o que cada um pode comprar
+require(pasta:WaitForChild("Bencaos"))
+require(pasta:WaitForChild("Impulsos"))
+require(pasta:WaitForChild("Presentes"))
+Tutorial.iniciar()
 -- painel de desenvolvedor (F7, só UserIds autorizados; o servidor valida tudo): usa os mesmos caminhos do treino
 require(pasta:WaitForChild("Dev")).iniciar(function(player: Player)
 	local perfil = Dados.obter(player)
@@ -377,6 +418,13 @@ require(pasta:WaitForChild("Dev")).iniciar(function(player: Player)
 		atualizarCorpo(player)
 		mudarEstamina(player, estaminaMax(player))
 	end
+end)
+
+-- faces no mesmo plano piscam: com tudo montado, afasta uma da outra, aos poucos (src/server/Sobreposicao.luau)
+task.delay(3, function()
+	local inicio = os.clock()
+	local quantas, sobrou, maior = require(pasta:WaitForChild("Sobreposicao")).corrigir(Workspace)
+	print(`[mapa] {quantas} peças sobrepostas ajustadas em {math.floor(os.clock() - inicio)} s; {sobrou} pares restantes, maior mudança {maior}`)
 end)
 
 -- REGEN DE ESTAMINA: sem fazer repetição há DESCANSO segundos (mesmo parado no aparelho), recupera aos poucos;

@@ -4,7 +4,7 @@
 -- (src/server/main.server.luau), mais estamina máxima e regen de estamina; as raras têm aura (só visual:
 -- src/client/Auras.luau). A classe NUNCA muda o tamanho dos músculos nem do corpo: isso é só do treino.
 -- As chances de todas as classes somam 100% (conferido abaixo).
--- Rerolls: REROLLS_INICIAIS de graça; mais com Robux (PACOTES, Developer Products; produto 0 = ainda não criado).
+-- Rerolls: REROLLS_INICIAIS de graça; mais nos presentes diários ou com Robux (src/shared/Premium.luau).
 
 local Classes = {}
 
@@ -53,16 +53,16 @@ Classes.LISTA = {
 	{ id = "TitaDeFerro", nome = "Titã de Ferro", raridade = "epica", chance = 3, buff = 13, estamina = 35, regen = 1.5, icone = "rbxassetid://112076278651325" },
 	{ id = "Barbaro", nome = "Bárbaro", raridade = "epica", chance = 2, buff = 15, estamina = 40, regen = 1.5, icone = "rbxassetid://121831789001057" },
 	{ id = "SamuraiDeAco", nome = "Samurai de Aço", raridade = "epica", chance = 1, buff = 17, estamina = 40, regen = 2, icone = "rbxassetid://119333391350249" },
-	-- LENDÁRIA (4%): lendas do fisiculturismo (com nome trocado)
-	{ id = "JayCutelo", nome = "Jay Cutelo", raridade = "lendaria", chance = 1.4, buff = 20, estamina = 50, regen = 2, icone = "rbxassetid://113844326187690" },
-	{ id = "BigRamao", nome = "Big Ramão", raridade = "lendaria", chance = 1.1, buff = 22, estamina = 60, regen = 2, icone = "rbxassetid://116422648988817" },
-	{ id = "KaiGrenade", nome = "Kai Grenade", raridade = "lendaria", chance = 0.9, buff = 25, estamina = 60, regen = 2.5, icone = "rbxassetid://115975200807471" },
-	{ id = "ChrisBumpstrong", nome = "Chris Bumpstrong", raridade = "lendaria", chance = 0.6, buff = 28, estamina = 70, regen = 3, icone = "rbxassetid://97888109153108" },
-	-- MÍTICA (0,9%): os homens mais fortes de todos (com nome trocado)
-	{ id = "RonnieColemao", nome = "Ronnie Colemão", raridade = "mitica", chance = 0.35, buff = 32, estamina = 80, regen = 3, icone = "rbxassetid://74084344834448" },
-	{ id = "EddieHalk", nome = "Eddie \"Besta\" Halk", raridade = "mitica", chance = 0.25, buff = 36, estamina = 90, regen = 3.5, icone = "rbxassetid://130394298123388" },
-	{ id = "AMontanha", nome = "A Montanha", raridade = "mitica", chance = 0.2, buff = 40, estamina = 100, regen = 4, icone = "rbxassetid://91073113990988" },
-	{ id = "Arnoldao", nome = "Arnoldo Schwarzenegão", raridade = "mitica", chance = 0.1, buff = 45, estamina = 120, regen = 4, icone = "rbxassetid://74946686908966" },
+	-- LENDÁRIA (4%): lendas do palco (nomes inventados; os ids antigos ficam por causa dos perfis salvos)
+	{ id = "JayCutelo", nome = "Dono do Pódio", raridade = "lendaria", chance = 1.4, buff = 20, estamina = 50, regen = 2, icone = "rbxassetid://113844326187690" },
+	{ id = "BigRamao", nome = "Esmaga-Anilha", raridade = "lendaria", chance = 1.1, buff = 22, estamina = 60, regen = 2, icone = "rbxassetid://116422648988817" },
+	{ id = "KaiGrenade", nome = "Ombros de Granada", raridade = "lendaria", chance = 0.9, buff = 25, estamina = 60, regen = 2.5, icone = "rbxassetid://115975200807471" },
+	{ id = "ChrisBumpstrong", nome = "Rei da Pose", raridade = "lendaria", chance = 0.6, buff = 28, estamina = 70, regen = 3, icone = "rbxassetid://97888109153108" },
+	-- MÍTICA (0,9%): os mais fortes de todos (nomes inventados)
+	{ id = "RonnieColemao", nome = "Minotauro", raridade = "mitica", chance = 0.35, buff = 32, estamina = 80, regen = 3, icone = "rbxassetid://74084344834448" },
+	{ id = "EddieHalk", nome = "Demônio do Ferro", raridade = "mitica", chance = 0.25, buff = 36, estamina = 90, regen = 3.5, icone = "rbxassetid://130394298123388" },
+	{ id = "AMontanha", nome = "Colosso da Neve", raridade = "mitica", chance = 0.2, buff = 40, estamina = 100, regen = 4, icone = "rbxassetid://91073113990988" },
+	{ id = "Arnoldao", nome = "Lenda Imortal", raridade = "mitica", chance = 0.1, buff = 45, estamina = 120, regen = 4, icone = "rbxassetid://74946686908966" },
 	-- GOD (0,0999%): deuses
 	{ id = "Hercules", nome = "Hércules", raridade = "god", chance = 0.04, buff = 50, estamina = 150, regen = 5, icone = "rbxassetid://127500188874124" },
 	{ id = "Ares", nome = "Ares, Deus da Guerra", raridade = "god", chance = 0.03, buff = 58, estamina = 160, regen = 5, icone = "rbxassetid://94526334072314" },
@@ -76,11 +76,6 @@ Classes.LISTA = {
 Classes.REROLLS_INICIAIS = 3
 
 -- pacotes de rerolls por Robux (Developer Products criados no Creator Dashboard; 0 = ainda não criado)
-Classes.PACOTES = {
-	{ id = "Rerolls1", quantidade = 1, robux = 15, produto = 3743568703 },
-	{ id = "Rerolls5", quantidade = 5, robux = 69, produto = 3743568763 },
-	{ id = "Rerolls15", quantidade = 15, robux = 179, produto = 3743568771 },
-}
 
 local porId: { [string]: Classe } = {}
 for _, c in Classes.LISTA do

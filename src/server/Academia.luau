@@ -9,9 +9,11 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Pesos = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Pesos"))
+local FAMILIAS = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Estagios")).FAMILIAS
 local Ambiente = require(script.Parent:WaitForChild("Ambiente"))
 local Atmosfera = require(script.Parent:WaitForChild("Atmosfera"))
 local Decoracao = require(script.Parent:WaitForChild("Decoracao"))
+local Herois = require(script.Parent:WaitForChild("Herois"))
 local Jardins = require(script.Parent:WaitForChild("Jardins"))
 
 local Academia = {}
@@ -31,6 +33,7 @@ export type Estacao = {
 	continuo: boolean?, -- esteira: conta sozinho enquanto ele corre (sem clique); o peso é a velocidade
 	prova: ((player: Player) -> ())?, -- aparelho de competição: recebe os cliques do atleta (src/server/Barra.luau)
 	kgProva: number?,
+	estagio: number?, -- Complexo dos Heróis: a versão que está na estação (src/shared/Estagios.luau)
 	costas: boolean?, -- deitado de costas no apoio (tatame), com a cabeça para "olhar"
 }
 
@@ -340,28 +343,29 @@ local function construirMaquina(mapa: Model, nome: string, exercicio: string, ti
 		end
 	elseif exercicio == "Desenvolvimento" then
 		-- sentado de costas para a torre. O eixo fica na frente das colunas, na altura do meio do caminho das mãos,
-		-- e as alavancas vêm dele por fora dos ombros até os pegadores: o arco leva as mãos do lado do ombro (4,2)
-		-- até em cima da cabeça (5,75), com o meio um pouco para a frente (como na máquina de verdade)
+		-- e as alavancas vêm dele por fora dos ombros até os pegadores: o arco leva as mãos da altura do queixo (4,6)
+		-- até em cima da cabeça (5,8), quase reto (como na máquina de verdade). O pegador é comprido: cada um segura na
+		-- largura dos próprios ombros
 		local banco = assento(1.2)
 		encosto(0.54, 1.95, 5.15)
 		ferro("Trilho", Vector3.new(0.6, 0.3, 4.6), CFrame.new(P(0, 0.45, 1.6)))
 		ferro("ApoioPes", Vector3.new(2.6, 0.3, 1.6), CFrame.new(P(0, 0.15, 3.2)))
-		local pivo = P(0, 4.975, zt - cz + 0.5)
+		local pivo = P(0, 5.2, zt - cz + 0.5)
 		for _, s in { -1, 1 } do
 			mancal(Vector3.new(cx + s * 1.35, pivo.Y, pivo.Z))
 		end
-		local eixo = movel("Barra", Vector3.new(5.6, 0.3, 0.3), CFrame.new(pivo), CORES.cromado, Enum.Material.Metal, cilindro)
+		local eixo = movel("Barra", Vector3.new(4.9, 0.3, 0.3), CFrame.new(pivo), CORES.cromado, Enum.Material.Metal, cilindro)
 		eixo:SetAttribute("Pivo", pivo)
 		for _, s in { -1, 1 } do
-			local fim = P(s * 2.6, 4.2, 1.35)
-			tuboMovel(eixo, "Alavanca", Vector3.new(cx + s * 2.6, pivo.Y, pivo.Z), fim, 0.32)
-			pegador(eixo, P(s * 2.15, 4.2, 1.35), 0.9)
+			local fim = P(s * 2.3, 4.6, 1.4)
+			tuboMovel(eixo, "Alavanca", Vector3.new(cx + s * 2.3, pivo.Y, pivo.Z), fim, 0.32)
+			pegador(eixo, P(s * 1.6, 4.6, 1.4), 1.3)
 		end
 		-- came para baixo: subindo as alavancas, a ponta vai para a frente e puxa o cabo
 		noMovel(eixo, { Name = "Came", Size = Vector3.new(0.3, 0.9, 0.3), Color = CORES.metal, Material = Enum.Material.Metal }, CFrame.new(pivo - Vector3.new(0, 0.45, 0)))
 		caboMovel(poliaFrente + Vector3.new(0, -0.4, 0), eixo, Vector3.new(0, -0.9, 0))
 		-- quem senta olha para +Z: a direita dele é -X
-		pegas(eixo, P(-2.15, 4.2, 1.35), P(2.15, 4.2, 1.35))
+		pegas(eixo, P(-1.6, 4.6, 1.4), P(1.6, 4.6, 1.4))
 		estacao = { exercicio = exercicio, prompt = nil :: any, barra = eixo, apoio = banco, rack = eixo.CFrame, sentado = true, olhar = Vector3.zAxis }
 	elseif exercicio == "Abdominal" then
 		-- sentado de costas para a torre. A alavanca gira em volta da cintura (eixo nos mancais dos dois lados do
@@ -746,7 +750,7 @@ end
 
 -- Banco Scott (máquina): sentado, com a parte de trás dos braços apoiada numa almofada inclinada, e uma
 -- alavanca com pegada que gira em volta do cotovelo. As medidas são para um corpo de escala ~1,1.
-local SCOTT_BRACO = 55 -- graus do braço (ombro -> cotovelo) com a vertical, para a frente (o cliente usa o mesmo)
+local SCOTT_BRACO = 55 -- graus do braço (ombro -> cotovelo) com a vertical, para a frente
 local function construirScott(mapa: Model, nome: string, cx: number, cz: number): Estacao
 	local m = Instance.new("Model")
 	m.Name = nome
@@ -787,23 +791,23 @@ local function construirScott(mapa: Model, nome: string, cx: number, cz: number)
 	detalhe("Manipulo", Vector3.one * 0.24, CFrame.new(cx + 0.58, CHAO + 0.85, cz), escuro, nil, Enum.PartType.Ball)
 	local assento = parte({ Name = "Assento", Size = Vector3.new(1.6, 0.5, 1.4), CFrame = CFrame.new(cx, topoAssento - 0.25, cz), Color = CORES.estofado, Material = Enum.Material.Leather }, m)
 	debrum(assento.Size, assento.CFrame)
-	-- ombro de quem senta (escala 1), o braço apoiado e o cotovelo. A borda de cima da almofada fica um pouco
-	-- abaixo do ombro (na axila): quem é maior apoia com o braço mais deitado (a animação calcula pela almofada)
+	-- ombro de quem senta inclinado na almofada (medido no corpo "Man"), o braço deitado nela e o cotovelo, que fica no
+	-- eixo da alavanca (a animação inclina o tronco de cada um até o cotovelo cair nele)
 	local a = math.rad(SCOTT_BRACO)
 	local frente, cima = Vector3.new(0, 0, -1), Vector3.yAxis
 	local braco = frente * math.sin(a) - cima * math.cos(a)
 	local normal = frente * math.cos(a) + cima * math.sin(a) -- lado de cima da almofada
-	local ombro = Vector3.new(cx, topoAssento + 1.82, cz)
-	local cotovelo = ombro + braco * 1.28
-	-- almofada embaixo da metade de baixo do braço, com borda arredondada em cima (onde fica a axila)
-	local centroAlmofada = ombro + braco * 1.02 - normal * 0.42
+	local ombro = Vector3.new(cx, topoAssento + 2.11, cz - 0.34)
+	local cotovelo = ombro + braco * 0.7
+	-- almofada embaixo do cotovelo e do começo do antebraço, com borda arredondada em cima (encostada no peito)
+	local centroAlmofada = ombro + braco * 0.85 - normal * 0.52
 	local cfAlmofada = CFrame.fromMatrix(centroAlmofada, Vector3.xAxis, normal)
 	local almofada = parte({ Name = "Almofada", Size = Vector3.new(3.2, 0.3, 0.9), CFrame = cfAlmofada, Color = CORES.estofado, Material = Enum.Material.Leather }, m)
 	debrum(almofada.Size, cfAlmofada)
 	detalhe("RoloAlmofada", Vector3.new(3.2, 0.42, 0.42), cfAlmofada * CFrame.new(0, -0.03, -0.45), CORES.estofado, Enum.Material.Leather, Enum.PartType.Cylinder)
 	local baixoAlmofada = centroAlmofada - normal * 0.25
 	ferro("PeAlmofada", Vector3.new(0.4, baixoAlmofada.Y - CHAO, 0.4), CFrame.new(cx, (CHAO + baixoAlmofada.Y) / 2, baixoAlmofada.Z))
-	tubo("MaoFrancesa", Vector3.new(cx, CHAO + 0.3, cz - 0.2), Vector3.new(cx, CHAO + 1.6, baixoAlmofada.Z), 0.22).CanCollide = false -- fica entre as pernas de quem senta
+	tubo("MaoFrancesa", Vector3.new(cx, CHAO + 0.3, cz - 0.2), Vector3.new(cx, CHAO + 2.2, baixoAlmofada.Z), 0.22).CanCollide = false -- fica entre as pernas de quem senta
 	detalhe("FrisoPe", Vector3.new(0.44, 0.1, 0.44), CFrame.new(cx, baixoAlmofada.Y - 0.3, baixoAlmofada.Z), CORES.ouro)
 	-- laterais em A com o eixo da alavanca na altura do cotovelo, mancal cromado e tampa de ouro
 	for _, lado in { -1, 1 } do
@@ -816,10 +820,13 @@ local function construirScott(mapa: Model, nome: string, cx: number, cz: number)
 		detalhe("Tampa", Vector3.new(0.12, 0.4, 0.4), CFrame.new(topo + Vector3.new(lado * 0.3, 0, 0)), CORES.ouro, nil, Enum.PartType.Cylinder)
 	end
 	-- alavanca: pegada (Barra) + dois braços até o eixo, soldados nela; parada com o braço quase esticado
-	local antebraco = 1.1
-	local dobra = math.rad(25)
+	local antebraco = 1.28
+	local dobra = math.rad(7)
 	local f = braco * math.cos(dobra) + normal * math.sin(dobra)
 	local pegada = parte({ Name = "Barra", Shape = Enum.PartType.Cylinder, Size = Vector3.new(4.2, 0.25, 0.25), CFrame = CFrame.fromMatrix(cotovelo + f * antebraco, Vector3.xAxis, f), Color = CORES.cromado, Material = Enum.Material.Metal, CanCollide = false }, m)
+	pegada:SetAttribute("Pivo", cotovelo)
+	-- o eixo continua até a torre das placas
+	detalhe("EixoTorre", Vector3.new(0.7, 0.24, 0.24), CFrame.new(cotovelo + Vector3.xAxis * 2.5), CORES.cromado, nil, Enum.PartType.Cylinder)
 	local function soldar(p: BasePart)
 		p.Anchored = false
 		p.CanCollide = false
@@ -1004,6 +1011,36 @@ local function placasPeito(nucleo: BasePart, kg: number)
 	end
 end
 
+-- VERSÕES dos equipamentos do Complexo dos Heróis (src/shared/Estagios.luau): o atributo "Estagio" da barra (1 a 4)
+-- escolhe a aparência. Sem ele (aparelhos das provas) vale o desenho clássico.
+local rgb = Color3.fromRGB
+local MT = Enum.Material
+type VisualPedra = { cor: Color3?, material: Enum.Material, aros: Color3?, estrelas: boolean? }
+local VISUAL_PEDRA: { VisualPedra } = {
+	{ material = MT.Rock },
+	{ cor = rgb(124, 122, 126), material = MT.Granite, aros = rgb(168, 112, 58) },
+	{ cor = rgb(255, 120, 50), material = MT.CrackedLava },
+	{ cor = rgb(24, 44, 92), material = MT.SmoothPlastic, aros = rgb(226, 182, 74), estrelas = true },
+}
+type VisualEscudo = { borda: Color3, corpo: Color3, campo: Color3, material: Enum.Material, detalhe: Color3, brilho: boolean?, raios: number, cravos: number, pontas: boolean? }
+local VISUAL_ESCUDO: { VisualEscudo } = {
+	{ borda = rgb(96, 62, 36), corpo = rgb(166, 110, 56), campo = rgb(122, 80, 46), material = MT.Wood, detalhe = rgb(166, 110, 56), raios = 0, cravos = 8 },
+	{ borda = rgb(88, 56, 32), corpo = rgb(176, 116, 58), campo = rgb(120, 24, 28), material = MT.SmoothPlastic, detalhe = CORES.ouro, raios = 8, cravos = 16 },
+	{ borda = rgb(26, 26, 30), corpo = rgb(104, 108, 118), campo = rgb(40, 40, 46), material = MT.Metal, detalhe = rgb(164, 34, 38), raios = 4, cravos = 16, pontas = true },
+	{ borda = rgb(120, 78, 26), corpo = rgb(232, 184, 74), campo = rgb(190, 136, 44), material = MT.Metal, detalhe = rgb(196, 74, 22), brilho = true, raios = 8, cravos = 16, pontas = true },
+}
+type VisualColuna = { fuste: Color3, sulco: Color3, material: Enum.Material, materialSulco: Enum.Material, anel: Color3, capitel: Color3, brilho: boolean? }
+local VISUAL_COLUNA: { VisualColuna } = {
+	{ fuste = rgb(176, 168, 152), sulco = rgb(146, 138, 124), material = MT.Concrete, materialSulco = MT.Concrete, anel = rgb(150, 98, 50), capitel = rgb(160, 152, 136) },
+	{ fuste = rgb(236, 226, 206), sulco = rgb(196, 184, 162), material = MT.Marble, materialSulco = MT.Marble, anel = CORES.ouro, capitel = rgb(236, 226, 206) },
+	{ fuste = rgb(116, 38, 42), sulco = rgb(82, 24, 30), material = MT.Marble, materialSulco = MT.Marble, anel = CORES.ouro, capitel = rgb(214, 168, 72) },
+	{ fuste = rgb(244, 240, 230), sulco = rgb(230, 184, 78), material = MT.SmoothPlastic, materialSulco = MT.Metal, anel = rgb(168, 104, 34), capitel = rgb(230, 184, 78), brilho = true },
+}
+local function visual<T>(lista: { T }, barra: BasePart, classico: number): T
+	local n = barra:GetAttribute("Estagio")
+	return lista[if typeof(n) == "number" then n else classico]
+end
+
 -- PEDRA DE ATLAS: um chão de terra batida com borda de pedra e a rocha no meio. A "Barra" é a esfera (medida e
 -- contato); por cima dela vai a malha de rocha (tools/pedra/pedra.py) assim que carrega.
 local MALHA_PEDRA = "rbxassetid://97671226671935"
@@ -1016,11 +1053,30 @@ local function tamanhoDaPedra(pedra: BasePart, kg: number, escala: number)
 	pedra:SetAttribute("Lugar", cf) -- a animação lê daqui (e devolve a pedra para cá)
 	-- mais pesada = rocha mais escura e densa
 	local cor = Color3.fromRGB(186, 176, 160):Lerp(Color3.fromRGB(112, 106, 104), math.clamp((raio / escala - Pesos.PEDRA_MINIMO) / (Pesos.PEDRA_MAXIMO - Pesos.PEDRA_MINIMO), 0, 1))
-	pedra.Color = cor
+	local v = visual(VISUAL_PEDRA, pedra, 1)
+	pedra.Color, pedra.Material = v.cor or cor, v.material
 	local malha = pedra:FindFirstChild("Rocha")
 	if malha and malha:IsA("BasePart") then
-		malha.Size = pedra.Size
-		malha.Color = cor
+		malha.Size, malha.Color, malha.Material = pedra.Size, pedra.Color, pedra.Material
+		malha.Transparency = if v.estrelas then 1 else 0 -- a Esfera Celeste é lisa
+	end
+	pedra.Transparency = if malha and not v.estrelas then 1 else 0
+	for _, filho in pedra:GetChildren() do
+		if filho.Name == "Adorno" then
+			filho:Destroy()
+		end
+	end
+	if v.aros then
+		for k, giro in { CFrame.identity, CFrame.Angles(0, math.pi / 2, 0), CFrame.Angles(0, 0, math.pi / 2) } do
+			presa(pedra, { Name = "Adorno", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.12 + 0.02 * k, raio * 2.04, raio * 2.04), Color = v.aros, Material = MT.Metal }, giro)
+		end
+	end
+	if v.estrelas then
+		local sorteio = Random.new(7)
+		for _ = 1, 22 do
+			presa(pedra, { Name = "Adorno", Shape = Enum.PartType.Ball, Size = Vector3.one * raio * sorteio:NextNumber(0.06, 0.13), Color = rgb(255, 232, 170), Material = MT.Neon, CastShadow = false },
+				CFrame.new(sorteio:NextUnitVector() * raio * 0.99))
+		end
 	end
 end
 
@@ -1051,13 +1107,14 @@ local function construirPedra(mapa: Model, nome: string, cx: number, cz: number)
 		end
 		malha.Name = "Rocha"
 		malha.Anchored, malha.CanCollide, malha.CanQuery, malha.Massless = false, false, false, true
-		malha.Material = Enum.Material.Rock
-		malha.Size, malha.Color, malha.CFrame = pedra.Size, pedra.Color, pedra.CFrame
+		malha.Size, malha.Color, malha.Material, malha.CFrame = pedra.Size, pedra.Color, pedra.Material, pedra.CFrame
 		local solda = Instance.new("Weld")
 		solda.Part0, solda.Part1 = pedra, malha
 		solda.Parent = malha
+		local lisa = pedra:GetAttribute("Estagio") == 4
+		malha.Transparency = if lisa then 1 else 0
 		malha.Parent = pedra
-		pedra.Transparency = 1
+		pedra.Transparency = if lisa then 0 else 1
 	end)
 	local poste = enfeite({ Name = "PostePlaca", Size = Vector3.new(0.2, 2.6, 0.2), CFrame = CFrame.new(cx - 3.2, topo + 1.3, cz + 3.4), Color = CORES.metal, Material = Enum.Material.Metal }, m)
 	local placa = enfeite({ Name = "Placa", Size = Vector3.new(2.6, 0.7, 0.08), CFrame = CFrame.new(cx - 3.2, poste.Position.Y + 1.6, cz + 3.4), Color = CORES.ouro, Material = Enum.Material.Metal }, m)
@@ -1101,29 +1158,34 @@ local function tamanhoDoEscudo(barra: BasePart, kg: number, escala: number)
 	local cf = CFrame.new(pe + Vector3.new(0, r, 0))
 	barra.CFrame = cf
 	barra:SetAttribute("Lugar", cf) -- a animação lê daqui
-	local vinho, bronze, escuro = Color3.fromRGB(120, 24, 28), Color3.fromRGB(176, 116, 58), Color3.fromRGB(88, 56, 32)
+	local v = visual(VISUAL_ESCUDO, barra, 2)
+	local brasa = if v.brilho then MT.Neon else MT.Metal
 	local deitado = CFrame.Angles(0, math.pi / 2, 0) -- cilindro com o eixo no Z (de frente)
 	local function disco(raio: number, grossura: number, z: number, cor: Color3, material: Enum.Material)
 		presa(barra, { Name = "Escudo", Shape = Enum.PartType.Cylinder, Size = Vector3.new(grossura, raio * 2, raio * 2), Color = cor, Material = material }, CFrame.new(0, 0, z) * deitado)
 	end
-	disco(r, 0.16, -0.5, escuro, Enum.Material.Metal)
-	disco(r * 0.97, 0.2, -0.56, bronze, Enum.Material.Metal)
-	disco(r * 0.84, 0.2, -0.61, vinho, Enum.Material.SmoothPlastic)
-	disco(r * 0.5, 0.2, -0.66, bronze, Enum.Material.Metal)
-	disco(r * 0.42, 0.2, -0.7, escuro, Enum.Material.Metal)
-	presa(barra, { Name = "Escudo", Shape = Enum.PartType.Ball, Size = Vector3.one * r * 0.42, Color = CORES.ouro, Material = Enum.Material.Metal }, CFrame.new(0, 0, -0.76))
+	disco(r, 0.16, -0.5, v.borda, Enum.Material.Metal)
+	disco(r * 0.97, 0.2, -0.56, v.corpo, Enum.Material.Metal)
+	disco(r * 0.84, 0.2, -0.61, v.campo, v.material)
+	disco(r * 0.5, 0.2, -0.66, v.corpo, Enum.Material.Metal)
+	disco(r * 0.42, 0.2, -0.7, v.borda, Enum.Material.Metal)
+	presa(barra, { Name = "Escudo", Shape = Enum.PartType.Ball, Size = Vector3.one * r * 0.42, Color = v.detalhe, Material = brasa }, CFrame.new(0, 0, -0.76))
 	-- raios de lança em volta do centro e cravos na borda
-	for k = 0, 7 do
-		local giro = CFrame.Angles(0, 0, k * math.pi / 4)
-		presa(barra, { Name = "Escudo", Size = Vector3.new(0.12 * r, r * 0.34, 0.1), Color = CORES.ouro, Material = Enum.Material.Metal }, CFrame.new(0, 0, -0.7) * giro * CFrame.new(0, r * 0.65, 0))
-		presa(barra, { Name = "Escudo", Size = Vector3.new(0.17 * r, 0.17 * r, 0.1), Color = CORES.ouro, Material = Enum.Material.Metal }, CFrame.new(0, 0, -0.7) * giro * CFrame.new(0, r * 0.76, 0) * CFrame.Angles(0, 0, math.pi / 4))
+	for k = 0, v.raios - 1 do
+		local giro = CFrame.Angles(0, 0, k * 2 * math.pi / v.raios)
+		presa(barra, { Name = "Escudo", Size = Vector3.new(0.12 * r, r * 0.34, 0.1), Color = if v.brilho then v.borda else v.detalhe, Material = MT.Metal }, CFrame.new(0, 0, -0.7) * giro * CFrame.new(0, r * 0.65, 0))
+		presa(barra, { Name = "Escudo", Size = Vector3.new(0.17 * r, 0.17 * r, 0.1), Color = v.detalhe, Material = brasa }, CFrame.new(0, 0, -0.7) * giro * CFrame.new(0, r * 0.76, 0) * CFrame.Angles(0, 0, math.pi / 4))
 	end
-	for k = 0, 15 do
-		presa(barra, { Name = "Escudo", Shape = Enum.PartType.Ball, Size = Vector3.one * 0.12 * r, Color = CORES.ouro, Material = Enum.Material.Metal }, CFrame.new(0, 0, -0.64) * CFrame.Angles(0, 0, (k + 0.5) * math.pi / 8) * CFrame.new(0, r * 0.905, 0))
+	for k = 0, v.cravos - 1 do
+		local giro = CFrame.Angles(0, 0, (k + 0.5) * 2 * math.pi / v.cravos)
+		presa(barra, { Name = "Escudo", Shape = Enum.PartType.Ball, Size = Vector3.one * 0.12 * r, Color = if v.brilho then CORES.ouro else v.detalhe, Material = Enum.Material.Metal }, CFrame.new(0, 0, -0.64) * giro * CFrame.new(0, r * 0.905, 0))
+		if v.pontas and k % 2 == 0 then -- lâminas em volta da borda (viradas de quina, meio para fora)
+			presa(barra, { Name = "Escudo", Size = Vector3.new(0.2 * r, 0.2 * r, 0.1), Color = v.corpo, Material = Enum.Material.Metal }, CFrame.new(0, 0, -0.53) * giro * CFrame.new(0, r * 0.99, 0) * CFrame.Angles(0, 0, math.pi / 4))
+		end
 	end
 	-- os braços de ferro que prendem a barra no escudo (por fora das mãos e no meio)
 	for _, x in { -1, 0, 1 } do
-		presa(barra, { Name = "Escudo", Size = Vector3.new(0.14, 0.16, 0.5), Color = escuro, Material = Enum.Material.Metal }, CFrame.new(x * (barra.Size.X / 2 - 0.08), 0, -0.24))
+		presa(barra, { Name = "Escudo", Size = Vector3.new(0.14, 0.16, 0.5), Color = v.borda, Material = Enum.Material.Metal }, CFrame.new(x * (barra.Size.X / 2 - 0.08), 0, -0.24))
 	end
 end
 
@@ -1139,9 +1201,9 @@ local function construirEscudo(mapa: Model, nome: string, cx: number, cz: number
 	for _, s in { -1, 1 } do -- os calços que não deixam ele rolar
 		enfeite({ Name = "Calco", Size = Vector3.new(0.5, 0.5, 1), CFrame = CFrame.new(cx + s * 1.05, topo + PEDESTAL_ESCUDO + 0.12, zEscudo - 0.55) * CFrame.Angles(0, 0, s * 0.6), Color = pedra, Material = Enum.Material.Limestone }, m)
 	end
-	-- duas lanças cruzadas atrás, a marca do deus da guerra
+	-- duas lanças fincadas, uma de cada lado do escudo: a marca do deus da guerra
 	for _, s in { -1, 1 } do
-		local lanca = CFrame.new(cx, topo + 3.2, cz - 3.6) * CFrame.Angles(0, 0, s * math.rad(28))
+		local lanca = CFrame.new(cx + s * 3.3, topo + 3.4, zEscudo - 0.9) * CFrame.Angles(0, 0, -s * math.rad(6))
 		enfeite({ Name = "Lanca", Shape = Enum.PartType.Cylinder, Size = Vector3.new(7, 0.16, 0.16), CFrame = lanca * Pecas.VERTICAL, Color = CORES.madeiraEscura, Material = Enum.Material.Wood }, m)
 		enfeite({ Name = "Ponta", Size = Vector3.new(0.34, 0.34, 0.08), CFrame = lanca * CFrame.new(0, 3.6, 0) * CFrame.Angles(0, 0, math.pi / 4), Color = CORES.cromado, Material = Enum.Material.Metal }, m)
 	end
@@ -1171,21 +1233,21 @@ local function tamboresDaColuna(barra: BasePart, kg: number)
 	end
 	local c = Pesos.tamborColuna(kg)
 	barra.Size = Vector3.new((INICIO_COLUNA + c) * 2 - 0.3, barra.Size.Y, barra.Size.Z)
-	local marmore, sombra = Color3.fromRGB(236, 226, 206), Color3.fromRGB(196, 184, 162)
+	local v = visual(VISUAL_COLUNA, barra, 2)
 	for _, lado in { -1, 1 } do
 		local function cil(x: number, comprimento: number, raio: number, cor: Color3, material: Enum.Material)
 			presa(barra, { Name = "Tambor", Shape = Enum.PartType.Cylinder, Size = Vector3.new(comprimento, raio * 2, raio * 2), Color = cor, Material = material }, CFrame.new(lado * x, 0, 0))
 		end
-		cil(INICIO_COLUNA + 0.09, 0.18, RAIO_COLUNA * 0.98, CORES.ouro, Enum.Material.Metal)
-		cil(INICIO_COLUNA + 0.18 + (c - 0.5) / 2, c - 0.5, RAIO_COLUNA * 0.86, marmore, Enum.Material.Marble)
+		cil(INICIO_COLUNA + 0.09, 0.18, RAIO_COLUNA * 0.98, v.anel, if v.brilho then MT.Neon else MT.Metal)
+		cil(INICIO_COLUNA + 0.18 + (c - 0.5) / 2, c - 0.5, RAIO_COLUNA * 0.86, v.fuste, v.material)
 		-- caneluras: réguas em volta do fuste
 		for k = 0, 11 do
-			presa(barra, { Name = "Tambor", Size = Vector3.new(c - 0.52, 0.14, 0.2), Color = sombra, Material = Enum.Material.Marble, CastShadow = false },
+			presa(barra, { Name = "Tambor", Size = Vector3.new(c - 0.52, 0.14, 0.2), Color = v.sulco, Material = v.materialSulco, CastShadow = false },
 				CFrame.new(lado * (INICIO_COLUNA + 0.18 + (c - 0.5) / 2), 0, 0) * CFrame.Angles(k * math.pi / 6, 0, 0) * CFrame.new(0, RAIO_COLUNA * 0.84, 0))
 		end
 		-- capitel de um lado, base do outro
-		cil(INICIO_COLUNA + c - 0.22, 0.2, RAIO_COLUNA * 0.94, marmore, Enum.Material.Marble)
-		presa(barra, { Name = "Tambor", Size = Vector3.new(0.24, RAIO_COLUNA * 1.42, RAIO_COLUNA * 1.42), Color = marmore, Material = Enum.Material.Marble }, CFrame.new(lado * (INICIO_COLUNA + c - 0.02), 0, 0) * CFrame.Angles(math.pi / 4, 0, 0))
+		cil(INICIO_COLUNA + c - 0.22, 0.2, RAIO_COLUNA * 0.94, v.capitel, v.material)
+		presa(barra, { Name = "Tambor", Size = Vector3.new(0.24, RAIO_COLUNA * 1.42, RAIO_COLUNA * 1.42), Color = v.capitel, Material = v.material }, CFrame.new(lado * (INICIO_COLUNA + c - 0.02), 0, 0) * CFrame.Angles(math.pi / 4, 0, 0))
 	end
 end
 
@@ -1309,14 +1371,14 @@ function Academia.construir(): { Estacao }
 		-- PÁTIO: levantamento terra, arremesso e os tatames do abdominal, ao ar livre
 		construirPlataforma(mapa, "LevantamentoTerra", "LevantamentoTerra", "Levantamento terra", -110, -38),
 		construirPlataforma(mapa, "LevantamentoTerra2", "LevantamentoTerra", "Levantamento terra", -124, -38),
-		construirPedra(mapa, "PedraAtlas", -134.6, -38),
 		construirPlataforma(mapa, "Arremesso", "Arremesso", "Arremesso", -110, 38),
 		construirPlataforma(mapa, "Arremesso2", "Arremesso", "Arremesso", -124, 38),
 		construirTatame(mapa, "AbdominalSolo", -182, -38),
 		construirTatame(mapa, "AbdominalSolo2", -192, -38),
-		-- os equipamentos mitológicos (a Pedra de Atlas fica do outro lado do pátio)
-		construirColuna(mapa, "ColunaHercules", -176, 36),
-		construirEscudo(mapa, "EscudoAres", -192, 36),
+		-- COMPLEXO DOS HERÓIS: uma estação por família, lado a lado (a arquitetura em volta: Herois.luau)
+		construirEscudo(mapa, "EscudoAres", FAMILIAS.EscudoAres.lugar.X, FAMILIAS.EscudoAres.lugar.Z),
+		construirColuna(mapa, "ColunaHercules", FAMILIAS.ColunaHercules.lugar.X, FAMILIAS.ColunaHercules.lugar.Z),
+		construirPedra(mapa, "PedraAtlas", FAMILIAS.PedraAtlas.lugar.X, FAMILIAS.PedraAtlas.lugar.Z),
 		-- ALA LESTE, parte sul: remadas
 		construirPlataforma(mapa, "RemadaCurvada", "RemadaCurvada", "Remada curvada", 47, 36),
 		construirPlataforma(mapa, "RemadaCurvada2", "RemadaCurvada", "Remada curvada", 63, 36),
@@ -1368,10 +1430,30 @@ function Academia.construir(): { Estacao }
 		construirBanco(mapa, -56, z, if i == 1 then nil else "BancoAjustavel" .. i)
 	end
 	for _, estacao in estacoes do
-		Academia.mostrarPeso(estacao)
+		if FAMILIAS[estacao.exercicio] then
+			Academia.vestir(estacao, 1)
+			estacao.prompt.ActionText = "Escolher versão"
+			local m = estacao.prompt.Parent and estacao.prompt.Parent.Parent
+			for _, nome in { "PostePlaca", "Placa" } do -- aqui o nome vai gravado no pedestal da estátua
+				local p = m and m:FindFirstChild(nome)
+				if p then
+					p:Destroy()
+				end
+			end
+		else
+			Academia.mostrarPeso(estacao)
+		end
 	end
+	Herois.construir(mapa)
 	mapa.Parent = Workspace
 	return estacoes
+end
+
+-- põe na estação a versão n da família (1 a 4, src/shared/Estagios.luau)
+function Academia.vestir(estacao: Estacao, n: number)
+	estacao.estagio = n
+	estacao.barra:SetAttribute("Estagio", n)
+	Academia.mostrarPeso(estacao)
 end
 
 -- Mostra o peso no aparelho: anilhas na barra (a lista de um lado, ou montada para chegar em "kg"), o tamanho dos
@@ -1382,7 +1464,8 @@ function Academia.mostrarPeso(estacao: Estacao, kg: number?, lista: { number }?,
 	if not config or not m or estacao.kgFixo or estacao.continuo then
 		return -- esteira: a velocidade aparece no painel do jogador
 	end
-	local total = kg or config.padrao
+	local e = if estacao.estagio then FAMILIAS[estacao.exercicio].estagios[estacao.estagio] else nil
+	local total = kg or (if e then math.clamp(config.padrao, e.minimo, e.maximo) else config.padrao)
 	local pilha = m:FindFirstChild("Pilha")
 	local pesoBarra = estacao.barra:GetAttribute("PesoBarra")
 	if estacao.barra:GetAttribute("Chao") then

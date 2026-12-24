@@ -8,6 +8,7 @@
 local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -16,9 +17,12 @@ local Missoes = require(Shared:WaitForChild("Missoes"))
 local Dados = require(script.Parent:WaitForChild("Dados"))
 local Acessorios = require(script.Parent:WaitForChild("Acessorios"))
 local Roupa = require(script.Parent:WaitForChild("Roupa"))
+local Efeitos = require(script.Parent:WaitForChild("Efeitos"))
 local MusculosConfig = require(Shared:WaitForChild("MusculosConfig"))
 
 local Economia = {}
+
+task.spawn(Acessorios.vitrine) -- prévias da tela de evolução
 
 -- aviso no canto da tela (src/client/interface.client.luau)
 local notificar = Instance.new("RemoteEvent")
@@ -46,7 +50,12 @@ abrirRecepcao.Parent = ReplicatedStorage
 local DISTANCIA_MARQUINHO = 22 -- do balcão do Marquinho: só aqui se compram e evoluem acessórios
 
 -- Classes (src/server/Classes.luau) liga isto: muda a classe do jogador (comprar/usar a classe Zeus)
+-- (o tutorial guiado usa a conversa com a recepcionista: devolve true para não abrir a janela dela)
+Economia.aoFalarRecepcao = nil :: ((Player) -> boolean)?
 Economia.mudarClasse = nil :: ((Player, string) -> ())?
+
+-- Visuais (src/server/Visuais.luau) liga isto: asas, halo e rastro, medidos junto com os acessórios
+Economia.vestirVisuais = nil :: ((Player, Model) -> ())?
 
 type Progresso = { rodada: number, feitas: { number } }
 local progresso: { [Player]: Progresso } = {}
@@ -158,10 +167,12 @@ function Economia.estamina(player: Player): number
 	return (select(2, bonusEquipados(player)))
 end
 
--- quanto a força ganha por repetição é multiplicada: acessórios (% somados) e o buff "Força em dobro"
+-- quanto a força ganha por repetição é multiplicada: acessórios e bênção de Zeus (% somados), o buff "Força em dobro" e
+-- o impulso de força
 function Economia.multiplicadorForca(player: Player): number
 	local _, _, forca = bonusEquipados(player)
-	return (1 + forca / 100) * (if Economia.tem(player, "ForcaDobro") then 2 else 1)
+	return (1 + (forca + Efeitos.bencao(player, "forca")) / 100) * (if Economia.tem(player, "ForcaDobro") then 2 else 1)
+		* (if Efeitos.impulso(player, "forca") then 2 else 1)
 end
 
 function Economia.tem(player: Player, id: string): boolean
@@ -176,6 +187,13 @@ function Economia.darDinheiro(player: Player, valor: number)
 		publicar(player)
 		Dados.salvarEmBreve(player)
 	end
+end
+
+-- paga uma missão (bênção de Apolo, impulso de dinheiro e Patrono aumentam) e devolve quanto pagou
+local function pagarMissao(player: Player, recompensa: number): number
+	local valor = math.floor(recompensa * Efeitos.fatorMissoes(player))
+	Economia.darDinheiro(player, valor)
+	return valor
 end
 
 local function rodadaAtual(): number
@@ -203,8 +221,8 @@ function Economia.contarDiaria(player: Player, tipo: string, exercicio: string?,
 			diarias.feitas[i] = math.min(missao.alvo, feito + (quantidade or 1))
 			mudou = true
 			if diarias.feitas[i] >= missao.alvo then
-				Economia.darDinheiro(player, missao.recompensa)
-				Economia.notificar(player, `Missão diária completa! +$ {Loja.formatar(missao.recompensa)}`, Color3.fromRGB(255, 200, 80))
+				local valor = pagarMissao(player, missao.recompensa)
+				Economia.notificar(player, `Missão diária completa! +$ {Loja.formatar(valor)}`, Color3.fromRGB(255, 200, 80))
 			end
 		end
 	end
@@ -234,8 +252,8 @@ function Economia.aoRepetir(player: Player, exercicio: string)
 		if missao.exercicio == exercicio and p.feitas[i] < missao.alvo then
 			p.feitas[i] += 1
 			if p.feitas[i] == missao.alvo then
-				Economia.darDinheiro(player, missao.recompensa)
-				Economia.notificar(player, `Missão completa! +$ {Loja.formatar(missao.recompensa)}`, Color3.fromRGB(110, 210, 110))
+				local valor = pagarMissao(player, missao.recompensa)
+				Economia.notificar(player, `Missão completa! +$ {Loja.formatar(valor)}`, Color3.fromRGB(110, 210, 110))
 				Economia.contarDiaria(player, "missoes")
 			end
 		end
@@ -258,13 +276,19 @@ function Economia.vestir(player: Player)
 	if not personagem or not perfil then
 		return
 	end
-	local ids = {}
+	local usados = {}
 	for _, id in perfil.equipados do
 		if not perfil.ocultos[id] then -- escondido: continua equipado (bônus), só não aparece
-			table.insert(ids, id)
+			usados[id] = nivelDe(perfil, id)
 		end
 	end
-	Acessorios.vestir(personagem, ids)
+	Acessorios.vestir(personagem, usados)
+	if Economia.vestirVisuais then
+		local ok, erro = pcall(Economia.vestirVisuais, player, personagem)
+		if not ok then
+			warn("[Visuais]", erro)
+		end
+	end
 end
 
 -- os músculos mudaram de tamanho: veste de novo quando o crescimento (animado) terminar, no máximo um por vez
@@ -286,6 +310,9 @@ local function dar(player: Player, id: string)
 	local perfil = Dados.obter(player)
 	if perfil and not perfil.itens[id] then
 		perfil.itens[id] = true
+		if id == "ClasseZeus" and Economia.mudarClasse then
+			Economia.mudarClasse(player, "Zeus")
+		end
 		publicar(player)
 		Dados.salvarEmBreve(player)
 	end
@@ -325,7 +352,9 @@ acaoLoja.OnServerInvoke = function(player: Player, acao: unknown, id: unknown): 
 		end
 		if acao == "comprar" and item.lugar then
 			perfil.equipados[item.lugar] = item.id
-			Economia.vestir(player)
+		end
+		if item.lugar and perfil.equipados[item.lugar] == item.id then
+			Economia.vestir(player) -- (comprou ou evoluiu: o visual do nível novo aparece na hora)
 		end
 		if item.id == "ClasseZeus" and Economia.mudarClasse then
 			Economia.mudarClasse(player, "Zeus")
@@ -350,6 +379,10 @@ acaoLoja.OnServerInvoke = function(player: Player, acao: unknown, id: unknown): 
 	elseif acao == "robux" then
 		if perfil.itens[item.id] then
 			return false, "Você já tem"
+		end
+		if item.passe == 0 and RunService:IsStudio() then -- (teste: o mesmo caminho do passe comprado)
+			dar(player, item.id)
+			return true, `TESTE: {item.nome}`
 		end
 		if not item.passe or item.passe == 0 then
 			return false, "Compra com Robux ainda não disponível"
@@ -383,7 +416,7 @@ MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player: Playe
 		return
 	end
 	for _, item in Loja.ITENS do
-		if item.passe == passe then
+		if item.passe == passe and Efeitos.comprouPasse(player, passe) then
 			dar(player, item.id)
 			Economia.notificar(player, `Comprou: {item.nome}`, item.cor)
 		end
@@ -396,8 +429,7 @@ function Economia.carregou(player: Player)
 	for _, item in Loja.ITENS do
 		if item.passe and item.passe ~= 0 then
 			task.spawn(function()
-				local ok, tem = pcall(MarketplaceService.UserOwnsGamePassAsync, MarketplaceService, player.UserId, item.passe)
-				if ok and tem then
+				if Efeitos.comprouPasse(player, item.passe) then
 					dar(player, item.id)
 				end
 			end)
@@ -476,6 +508,9 @@ task.spawn(function()
 	prompt.RequiresLineOfSight = false
 	prompt.Parent = raiz
 	prompt.Triggered:Connect(function(player: Player)
+		if Economia.aoFalarRecepcao and Economia.aoFalarRecepcao(player) then
+			return
+		end
 		Economia.abrirRecepcao(player) -- tutorial e missões diárias (a loja de acessórios é a do Marquinho)
 	end)
 end)

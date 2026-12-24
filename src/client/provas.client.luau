@@ -135,14 +135,11 @@ local listaPodio = novo("Frame", { Position = UDim2.fromOffset(16, 82), Size = U
 -- ------------------------------------------------------------------ powerlifting: carga e luzes
 local carga = Estilo.painel({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -24), Size = UDim2.fromOffset(620, 170), Visible = false, Parent = raiz }, 12)
 local textoKg = Estilo.titulo({ Text = "", Size = UDim2.fromOffset(240, 56), Position = UDim2.fromOffset(190, 12), TextSize = 48, Parent = carga })
-local textoForca = rotulo({ Text = "", Size = UDim2.fromOffset(560, 24), Position = UDim2.fromOffset(30, 70), TextColor3 = COR.apagado, TextSize = 18, Parent = carga })
+rotulo({ Text = "Só você sabe o quanto aguenta: escolha a carga da tentativa.", Size = UDim2.fromOffset(560, 24), Position = UDim2.fromOffset(30, 70), TextColor3 = COR.apagado, TextSize = 18, Parent = carga })
 local dadosCarga: any = nil
 local function mostrarCarga()
 	local d = dadosCarga
 	textoKg.Text = `{Loja.formatar(d.kg)} kg`
-	local r = d.kg / math.max(d.forca, 1)
-	textoForca.Text = `sua força: {Loja.formatar(d.forca)} kg    esta carga: {math.floor(r * 100 + 0.5)}%` .. (if r > 1.08 then "  (não sobe)" elseif r > 1 then "  (só com três luzes)" else "")
-	textoForca.TextColor3 = if r > 1.08 then VERMELHA elseif r > 1 then COR.ouro else COR.apagado
 end
 local function mudarCarga(passos: number)
 	local d = dadosCarga

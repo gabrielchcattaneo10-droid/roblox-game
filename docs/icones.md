@@ -24,14 +24,14 @@ de novo e pôr o id novo no campo `icone` e aqui.
 | Titã de Ferro | kettlebell de ferro | TitaDeFerro.png | rbxassetid://112076278651325 |
 | Bárbaro | chama | Barbaro.png | rbxassetid://121831789001057 |
 | Samurai de Aço | katana | SamuraiDeAco.png | rbxassetid://119333391350249 |
-| Jay Cutelo | troféu de ouro | JayCutelo.png | rbxassetid://113844326187690 |
-| Big Ramão | anilha de ferro enorme | BigRamao.png | rbxassetid://116422648988817 |
-| Kai Grenade | granada | KaiGrenade.png | rbxassetid://115975200807471 |
-| Chris Bumpstrong | coroa de ouro com gemas | ChrisBumpstrong.png | rbxassetid://97888109153108 |
-| Ronnie Colemão | cabeça de touro com argola | RonnieColemao.png | rbxassetid://74084344834448 |
-| Eddie "Besta" Halk | máscara de demônio | EddieHalk.png | rbxassetid://130394298123388 |
-| A Montanha | montanha nevada | AMontanha.png | rbxassetid://91073113990988 |
-| Arnoldo Schwarzenegão | coroa de louros com estrela | Arnoldao.png | rbxassetid://74946686908966 |
+| Dono do Pódio | troféu de ouro | JayCutelo.png | rbxassetid://113844326187690 |
+| Esmaga-Anilha | anilha de ferro enorme | BigRamao.png | rbxassetid://116422648988817 |
+| Ombros de Granada | granada | KaiGrenade.png | rbxassetid://115975200807471 |
+| Rei da Pose | coroa de ouro com gemas | ChrisBumpstrong.png | rbxassetid://97888109153108 |
+| Minotauro | cabeça de touro com argola | RonnieColemao.png | rbxassetid://74084344834448 |
+| Demônio do Ferro | máscara de demônio | EddieHalk.png | rbxassetid://130394298123388 |
+| Colosso da Neve | montanha nevada | AMontanha.png | rbxassetid://91073113990988 |
+| Lenda Imortal | coroa de louros com estrela | Arnoldao.png | rbxassetid://74946686908966 |
 | Hércules | cabeça de leão | Hercules.png | rbxassetid://127500188874124 |
 | Ares, Deus da Guerra | elmo de guerra de bronze com crista vermelha | Ares.png | rbxassetid://94526334072314 |
 | Thor, Deus do Trovão | raio azul | Thor.png | rbxassetid://125641294003499 |
@@ -51,6 +51,14 @@ de novo e pôr o id novo no campo `icone` e aqui.
 | Colar de Hércules | colar de contas com o medalhão do leão | ColarHercules.png | rbxassetid://101716442369894 |
 | Elmo espartano | elmo espartano de aço escuro | Elmo.png | rbxassetid://75457885235968 |
 | Manto do Leão de Nemeia | manto de pele com a cabeça do leão | MantoLeao.png | rbxassetid://112085741367003 |
+| Braceletes de Hefesto | bracelete de ouro com a chama | BraceletesHefesto.png | rbxassetid://117145002901300 |
+| Cinturão de Hipólita | cinto de ouro com o machado duplo | CinturaoHipolita.png | rbxassetid://121028079128796 |
+| Grevas de Aquiles | greva de ouro com a palmeta | GrevasAquiles.png | rbxassetid://99224540958744 |
+| Coroa de Apolo | coroa de raios com o sol | CoroaApolo.png | rbxassetid://98166913872713 |
+| Ombreiras de Atlas | ombreira de ouro com o globo | OmbreirasAtlas.png | rbxassetid://130996574118289 |
+| Manto de Zeus | manto azul com a águia | MantoZeus.png | rbxassetid://136498180212468 |
+
+Os seis últimos são a própria malha do nível 4, fotografada no Blender por `tools/equipamentos/evolucao_previa.py`.
 
 ## Invocação de classe (a roleta)
 
@@ -120,7 +128,7 @@ Paleta: mármore escuro, bronze, ouro; vinho nas ações especiais (fechar, even
 | Regen | gota verde com + | `rbxassetid://113611260041968` |
 | Altura | coluna com régua | `rbxassetid://79762720219647` |
 | Dado | dado de marfim (rerolls) | `rbxassetid://111366763691223` |
-| Trofeu | taça (mesma imagem de Jay Cutelo) | `rbxassetid://113844326187690` |
+| Trofeu | taça (mesma imagem de Dono do Pódio) | `rbxassetid://113844326187690` |
 | Ouro | medalha 1 | `rbxassetid://105798066549324` |
 | Prata | medalha 2 | `rbxassetid://100265889121165` |
 | Bronze | medalha 3 | `rbxassetid://136782004846629` |
@@ -159,3 +167,34 @@ Usadas em `src/first/TelaCarregamento.luau`.
 | titulo | 92594817327353 |
 | simbolo | 85940991588372 |
 | folha | 74896233531970 |
+
+## Minimapa e Mapa do Olimpo
+
+Feitos por `tools/mapa/` (veja `docs/COMPLEXO_DOS_HEROIS.md`), PNGs em `assets/mapa`.
+
+| Imagem | Id |
+| --- | --- |
+| carta_1_1 / carta_1_2 | 84154628495920 / 95540875081858 |
+| carta_2_1 / carta_2_2 | 111387724782977 / 126850368317749 |
+| carta_3_1 / carta_3_2 | 115526257562902 / 125169297093122 |
+| moldura | 88722505997384 |
+| placa | 107544839666443 |
+| marcadores (folha 4x4) | 134319649137241 |
+
+## Loja de Robux, presentes e comunidade
+
+Feitos por `tools/icones/premium.py`, PNGs em `assets/icones_premium`. As malhas das Asas de Nike e do Halo solar vêm de
+`tools/premium/asas_halo.py` (`assets/premium/visuais.glb`, modelo 103707164758295, em `ServerStorage.ModelosVisuais`).
+
+| Imagem | Id |
+| --- | --- |
+| Tridente | 80833318411256 |
+| Cadeado | 78845305026252 |
+| Comunidade | 80026260238197 |
+| Asas | 76574954039008 |
+| Oferta | 138443770226740 |
+| Tanga | 123260255871905 |
+| Rastro | 86649569946179 |
+| Presente | 76133585546220 |
+| Patrono | 74686866277250 |
+| Halo | 121869889001848 |

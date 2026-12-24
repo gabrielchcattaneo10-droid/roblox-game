@@ -19,6 +19,7 @@ local Musculos = require(Shared:WaitForChild("Musculos"))
 local Academia = require(script.Parent:WaitForChild("Academia"))
 local Barra = require(script.Parent:WaitForChild("Barra"))
 local Dados = require(script.Parent:WaitForChild("Dados"))
+local Efeitos = require(script.Parent:WaitForChild("Efeitos"))
 
 local LONGE = 1.9 -- do meio do par até a raiz de quem pega (escala 1)
 local DISTANCIA_RACK = 10 -- até o par, para poder pegar
@@ -63,7 +64,7 @@ local function forcaMaxima(player: Player): number
 end
 
 -- com halter pesado para ele, anda mais devagar: perto da força dele só uns passinhos (1/4 da velocidade)
-local function ajustarVelocidade(player: Player)
+function Halteres.ajustarVelocidade(player: Player)
 	local personagem = player.Character
 	local humanoid = personagem and personagem:FindFirstChildOfClass("Humanoid")
 	if not humanoid then
@@ -71,7 +72,11 @@ local function ajustarVelocidade(player: Player)
 	end
 	local par = segurando[player]
 	local relacao = if par then (par:GetAttribute("Kg") :: number) / forcaMaxima(player) else 0
-	humanoid.WalkSpeed = VELOCIDADE * math.clamp(1.15 - 0.9 * relacao, 0.25, 1)
+	-- (na prova ou no evento quem manda na velocidade é a prova)
+	if player:GetAttribute("Competindo") or player:GetAttribute("NoEvento") then
+		return
+	end
+	humanoid.WalkSpeed = VELOCIDADE * math.clamp(1.15 - 0.9 * relacao, 0.25, 1) * (1 + Efeitos.bencao(player, "velocidade") / 100) -- (bênção de Hermes)
 end
 
 -- devolve tudo que é dele (sem animação): os halteres voltam para o lugar no rack em cada tela
@@ -86,7 +91,7 @@ local function soltar(player: Player)
 	if personagem then
 		personagem:SetAttribute("ParHalter", nil)
 	end
-	ajustarVelocidade(player)
+	Halteres.ajustarVelocidade(player)
 end
 
 local function meioDoPar(par: Model): Vector3?
@@ -145,7 +150,7 @@ eventoPegar.OnServerEvent:Connect(function(player: Player, par: unknown)
 		personagem:SetAttribute("ParTentado", nil)
 		if not pesado and dono[par] == player then
 			segurando[player] = par
-			ajustarVelocidade(player)
+			Halteres.ajustarVelocidade(player)
 			Barra.avisar(player, "Clique para fazer rosca direta")
 		end
 	end)

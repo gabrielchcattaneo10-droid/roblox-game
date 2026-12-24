@@ -197,7 +197,7 @@ function OlimpoTela.montar(corpo: Frame, aberta: () -> boolean, fechar: () -> ()
 			end
 			for k = 1, math.min(5, #linhas) do
 				local l = linhas[k]
-				local quando = DateTime.fromUnixTimestamp(l.hora):FormatLocalTime("DD/MM HH:mm", "pt-br")
+				local quando = DateTime.fromUnixTimestamp(l.hora):FormatLocalTime("D MMM HH:mm", game:GetService("LocalizationService").RobloxLocaleId)
 				local p = l.podio[1]
 				linha(q, (k - 1) * 42, if p then p.n else "Sem marca válida", if p then `{numero(p.m)} {m.unidade}` else "")
 				rotulo({ Text = `{quando}, {l.atletas} {if l.atletas == 1 then "atleta" else "atletas"}{if l.alcance == "servidor" then ", só um servidor" else ""}`, Position = UDim2.fromOffset(0, (k - 1) * 42 + 19), Size = UDim2.new(1, 0, 0, 16), TextXAlignment = ESQ, TextColor3 = COR.apagado, TextSize = 14, Parent = q })
